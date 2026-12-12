@@ -11,7 +11,8 @@ with a Vulkan renderer, not under an emulator.
 **This repository contains no game code or data, and the APK contains no game
 assets.** You need your own disc: the app installs the game's files from it.
 
-> **Performance:** a Snapdragon 8 Gen 2 class device (Adreno 740 with a Mesa
+> [!IMPORTANT] 
+> A Snapdragon 8 Gen 2 class device (Adreno 740 with a Mesa
 > Turnip driver) runs the game at the default settings, 30 fps in the ring.
 > Mid-range Adreno 7-series devices currently sit around 15 to 20 fps in fights,
 > and Mali GPUs are not optimized yet. Details in

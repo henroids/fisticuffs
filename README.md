@@ -46,6 +46,11 @@ Tested on a Retroid Pocket 6. Gameplay runs fine.
   and unzip. About 20 GB of free disk space.
 - An ARM64 Android 13 (or newer) device with Vulkan. An Adreno GPU with a
   Mesa Turnip driver is what the port is tested with.
+- Snapdragon 8 Gen 2 class hardware (Adreno 740 with Turnip) runs the game at
+  the default settings, 30 fps in the ring. Slower hardware needs lower
+  settings or is not playable yet.
+- Mali GPUs are not tuned yet: the system driver may not start the game, and
+  speed is low. Mali work is in progress, so this is subject to change.
 
 ### Checking your disc
 

@@ -11,6 +11,13 @@ with a Vulkan renderer, not under an emulator.
 **This repository contains no game code or data, and the APK contains no game
 assets.** You need your own disc: the app installs the game's files from it.
 
+> [!IMPORTANT] 
+> A Snapdragon 8 Gen 2 class device (Adreno 740 with a Mesa
+> Turnip driver) runs the game at the default settings, 30 fps in the ring.
+> Mid-range Adreno 7-series devices currently sit around 15 to 20 fps in fights,
+> and Mali GPUs are not optimized yet. Details in
+> [Requirements](#requirements).
+
 > FNC Reborn Android is a fan project. It is not affiliated with, endorsed by or
 > sponsored by Electronic Arts, EA Sports, Microsoft or Whompay.
 
@@ -49,9 +56,13 @@ Tested on a Retroid Pocket 6. Gameplay runs fine.
 - A GPU from roughly the last few years: **Adreno 6xx or newer, or Mali-G610
   or newer.** The GPU emulation is heavy, and entry-level GPUs such as the
   Mali-G57 MC2 (Helio G99) run the game at only a few frames per second.
-- Mali GPUs: the system driver may not start the game; a PanVK driver
-  installed with **Install GPU driver (.zip)** usually does. Performance is
-  low on some Mali chips, as the port is tuned on Adreno.
+- Snapdragon 8 Gen 2 class hardware (Adreno 740 with Turnip) runs the game at
+  the default settings, 30 fps in the ring. Mid-range Adreno 7-series devices
+  sit around 15 to 20 fps in fights; slower hardware needs lower settings or
+  is not playable yet.
+- Mali GPUs are not tuned yet: the system driver may not start the game, and
+  speed is low. A PanVK driver installed with **Install GPU driver (.zip)**
+  usually works. Mali work is in progress, so this is subject to change.
 
 ### Checking your disc
 

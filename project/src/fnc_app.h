@@ -33,6 +33,11 @@ void Start();  // src/fnc_pgo.cpp (profile-guided optimization recording)
 namespace fnc_perf {
 void Start();  // src/fnc_perf_log.cpp ([FNC-PERF] lines in the log)
 }
+#if defined(__ANDROID__)
+namespace fnc_android {
+void RecordSdlThread();  // src/fnc_android_jni.cpp
+}
+#endif
 namespace rex::ui { class ImGuiDrawer; class Window; }
 namespace fnc_fps {
 void Install(rex::ui::ImGuiDrawer* drawer, rex::ui::Window* window);  // src/fnc_fps_overlay.cpp (F1 FPS, F11 windowed)
@@ -51,6 +56,9 @@ class FncApp : public rex::ReXApp {
 
   // Override virtual hooks for customization:
   void OnPostInitLogging() override {
+#if defined(__ANDROID__)
+    fnc_android::RecordSdlThread();
+#endif
     // The Android launcher describes the app version, device and GPU in
     // FNC_APP_INFO, so a log says which version it came from.
     if (const char* info = std::getenv("FNC_APP_INFO")) {

@@ -150,7 +150,7 @@ public class LauncherActivity extends Activity {
             refresh();
         });
         hintsButton = Ui.row(this, column, "Performance hints", v -> {
-            PerformanceHints.setEnabled(this, !PerformanceHints.enabled(this));
+            FramePerformance.setEnabled(this, !FramePerformance.enabled(this));
             refresh();
         });
 
@@ -337,7 +337,7 @@ public class LauncherActivity extends Activity {
                 fpsCounter == GameActivity.FPS_STATS ? "What the phone lets the app read" : null);
         touchVibrationButton.set(GameActivity.touchVibration(this) ? "On" : "Off",
                 "A short buzz when you press a touch button");
-        hintsButton.set(PerformanceHints.enabled(this) ? "On" : "Off",
+        hintsButton.set(FramePerformance.enabled(this) ? "On" : "Off",
                 "Asks Android for higher clocks when frames run late");
         String touch = GameActivity.touchControls(this);
         touchButton.set(touch.equals(GameActivity.TOUCH_AUTO) ? "Auto"

@@ -2,6 +2,7 @@ package io.github.fncreborn.android;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -15,6 +16,9 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The look shared by the launcher's screens: the colours of the app icon, and
@@ -60,6 +64,21 @@ final class Ui {
 
     /** Dark window with a centred, scrollable column; returns the column to fill. */
     static LinearLayout page(Activity activity) {
+        return pageWithScroll(activity).column;
+    }
+
+    /** A page and its scroll view, so a tab switch can return to the top. */
+    static final class Page {
+        final LinearLayout column;
+        final ScrollView scroll;
+
+        private Page(LinearLayout column, ScrollView scroll) {
+            this.column = column;
+            this.scroll = scroll;
+        }
+    }
+
+    static Page pageWithScroll(Activity activity) {
         activity.getWindow().setStatusBarColor(BACKGROUND);
         activity.getWindow().setNavigationBarColor(BACKGROUND);
 
@@ -79,7 +98,106 @@ final class Ui {
         scroll.setFillViewport(true);
         scroll.addView(centre);
         activity.setContentView(scroll);
-        return column;
+        return new Page(column, scroll);
+    }
+
+    /** A row of tab chips above one column per tab, with only one column shown. */
+    static final class Tabs {
+        private final ScrollView scroll;
+        private final List<LinearLayout> pages = new ArrayList<>();
+        private final List<TextView> buttons = new ArrayList<>();
+        private int selected;
+
+        private Tabs(ScrollView scroll) {
+            this.scroll = scroll;
+        }
+
+        LinearLayout page(int index) {
+            return pages.get(index);
+        }
+
+        int selected() {
+            return selected;
+        }
+
+        void select(int index) {
+            if (index < 0 || index >= pages.size()) {
+                return;
+            }
+            selected = index;
+            for (int i = 0; i < pages.size(); i++) {
+                pages.get(i).setVisibility(i == index ? View.VISIBLE : View.GONE);
+                buttons.get(i).setSelected(i == index);
+            }
+            if (scroll != null) {
+                scroll.smoothScrollTo(0, 0);
+            }
+        }
+    }
+
+    static Tabs tabs(Activity activity, LinearLayout parent, Page page, String[] labels) {
+        Tabs tabs = new Tabs(page.scroll);
+
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        int gap = dp(activity, 6);
+        for (int i = 0; i < labels.length; i++) {
+            final int index = i;
+            TextView chip = text(activity, labels[i], 15, TEXT);
+            chip.setTypeface(Typeface.DEFAULT_BOLD);
+            chip.setGravity(Gravity.CENTER);
+            chip.setMinHeight(dp(activity, 44));
+            chip.setPadding(dp(activity, 10), dp(activity, 10), dp(activity, 10), dp(activity, 10));
+            chip.setFocusable(true);
+            chip.setClickable(true);
+            chip.setBackground(tabBackground(activity));
+            chip.setTextColor(new ColorStateList(new int[][] {
+                    {android.R.attr.state_selected},
+                    {},
+            }, new int[] {TEXT, MUTED}));
+            chip.setOnClickListener(v -> tabs.select(index));
+            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) {
+                chipParams.leftMargin = gap;
+            }
+            bar.addView(chip, chipParams);
+            tabs.buttons.add(chip);
+        }
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        barParams.topMargin = dp(activity, 18);
+        parent.addView(bar, barParams);
+
+        FrameLayout content = new FrameLayout(activity);
+        LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        contentParams.topMargin = dp(activity, 4);
+        parent.addView(content, contentParams);
+        for (int i = 0; i < labels.length; i++) {
+            LinearLayout column = new LinearLayout(activity);
+            column.setOrientation(LinearLayout.VERTICAL);
+            content.addView(column, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            tabs.pages.add(column);
+        }
+        tabs.select(0);
+        return tabs;
+    }
+
+    private static Drawable tabBackground(Context context) {
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_selected, android.R.attr.state_focused},
+                shape(context, RED_FOCUSED, true));
+        states.addState(new int[] {android.R.attr.state_selected, android.R.attr.state_pressed},
+                shape(context, RED_FOCUSED, true));
+        states.addState(new int[] {android.R.attr.state_selected}, shape(context, RED, false));
+        states.addState(new int[] {android.R.attr.state_pressed},
+                shape(context, SURFACE_FOCUSED, true));
+        states.addState(new int[] {android.R.attr.state_focused},
+                shape(context, SURFACE_FOCUSED, true));
+        states.addState(new int[] {}, shape(context, SURFACE, false));
+        return states;
     }
 
     /** The icon, the screen's title and a line under it. */

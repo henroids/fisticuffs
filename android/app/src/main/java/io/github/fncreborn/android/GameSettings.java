@@ -21,6 +21,10 @@ final class GameSettings {
     static final String FRAME_GENERATION_PERFORMANCE = "fnc_frame_generation_performance";
     static final String FRAME_GENERATION_FLOW = "fnc_frame_generation_flow_scale";
     static final String FRAMES_IN_FLIGHT = "vulkan_frames_in_flight";
+    static final String MSAA = "fnc_msaa";
+    static final String OCCLUSION_QUERIES = "occlusion_query_enable";
+    static final String SHADER_STORAGE = "store_shaders";
+    static final String BOUND_DRAW_AREA = "vulkan_bound_draw_render_area";
     static final String SUBMIT_EVERY_DRAWS = "fnc_submit_every_draws";
     static final String BUTTON_MAP = "pad_button_map";
     static final String PRESENT_EFFECT = "present_effect";

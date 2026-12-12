@@ -44,7 +44,7 @@ public class GameActivity extends SDLActivity {
     static final String TOUCH_AUTO = "auto", TOUCH_ON = "on", TOUCH_OFF = "off";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private PerformanceHints performanceHints;
+    private FramePerformance framePerformance;
     private TextView fpsView;
     private DeviceStats deviceStats;
     private long fpsLastCount = -1;
@@ -162,10 +162,8 @@ public class GameActivity extends SDLActivity {
         }
         super.onCreate(savedInstanceState);
         requestFrameGenerationRefreshRate();
-        if (PerformanceHints.enabled(this)) {
-            performanceHints = PerformanceHints.create(this,
-                    GameSettings.get(this, GameSettings.FRAME_RATE, 30), GameActivity::swapCount);
-        }
+        framePerformance = FramePerformance.create(this,
+                GameSettings.get(this, GameSettings.FRAME_RATE, 30), GameActivity::swapCount);
         String touch = touchControls(this);
         if (touch.equals(TOUCH_ON) || (touch.equals(TOUCH_AUTO) && !controllerConnected())) {
             addTouchControls();
@@ -327,15 +325,15 @@ public class GameActivity extends SDLActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (performanceHints != null) {
-            performanceHints.start();
+        if (framePerformance != null) {
+            framePerformance.start();
         }
     }
 
     @Override
     protected void onPause() {
-        if (performanceHints != null) {
-            performanceHints.stop();
+        if (framePerformance != null) {
+            framePerformance.stop();
         }
         try {
             nativeWriteProfile();
@@ -347,9 +345,9 @@ public class GameActivity extends SDLActivity {
 
     @Override
     protected void onDestroy() {
-        if (performanceHints != null) {
-            performanceHints.close();
-            performanceHints = null;
+        if (framePerformance != null) {
+            framePerformance.stop();
+            framePerformance = null;
         }
         fpsView = null;
         touchControls = null;

@@ -9,6 +9,7 @@
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
+#include <rex/memory/utils.h>
 #include <rex/ppc.h>
 
 REXCVAR_DEFINE_DOUBLE(fnc_frame_rate, 60.0, "Game",
@@ -71,3 +72,29 @@ extern "C" void sub_82CE41A8(PPCContext& __restrict ctx, uint8_t* base) {
     last_step = std::chrono::steady_clock::now();
   }
 }
+
+#if defined(__ANDROID__)
+REXCVAR_DEFINE_BOOL(fnc_msaa, false, "Game", "Use the game's original multisample antialiasing")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+
+// Every D3D surface the game makes, render targets and the default colour and
+// depth buffers alike, comes through this one allocator with its sample count
+// in r6 (0 = single sample, 1 = 2x, 2 = 4x). Asking for single sample here means
+// no multisampled image exists at all, so there is no MSAA pass or resolve
+// afterwards, and the surface the game gets back describes what it really has:
+// the EDRAM ownership word, the strip layout and the resolves are all derived
+// from this object rather than from a constant.
+extern "C" void __imp__sub_82CD9B08(PPCContext& __restrict ctx, uint8_t* base);
+extern "C" void sub_82CD9B08(PPCContext& __restrict ctx, uint8_t* base) {
+  if (!REXCVAR_GET(fnc_msaa) && (ctx.r6.u32 == 1 || ctx.r6.u32 == 2)) {
+    static uint32_t logged = 0;
+    if (logged < 3) {
+      ++logged;
+      REXLOG_INFO("[FNC-MSAA] surface requested with {}x MSAA, using single sample",
+                  uint32_t(1) << uint32_t(ctx.r6.u32));
+    }
+    ctx.r6.u64 = 0;
+  }
+  __imp__sub_82CD9B08(ctx, base);
+}
+#endif

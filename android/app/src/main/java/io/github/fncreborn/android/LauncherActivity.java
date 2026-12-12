@@ -86,6 +86,10 @@ public class LauncherActivity extends Activity {
     private boolean dlcCopying;
     private Ui.Row frameRateButton;
     private Ui.Row resolutionButton;
+    private Ui.Row msaaButton;
+    private Ui.Row occlusionButton;
+    private Ui.Row shaderStorageButton;
+    private Ui.Row boundAreaButton;
     private Ui.Row queuedFramesButton;
     private Ui.Row submissionButton;
     private Ui.Row upscalerButton;
@@ -99,6 +103,7 @@ public class LauncherActivity extends Activity {
     private Ui.Row audioBufferButton;
     private Ui.Row audioDriverButton;
     private Ui.Row turnipButton;
+    private Ui.Tabs tabs;
     private ProgressBar progress;
     private IsoInstaller installer;
     private String message = "";
@@ -109,9 +114,12 @@ public class LauncherActivity extends Activity {
 
         useCarefulReadbackOnce();
 
-        LinearLayout column = Ui.page(this);
+        Ui.Page page = Ui.pageWithScroll(this);
+        LinearLayout column = page.column;
         Ui.header(this, column, "FNC Reborn", "Fight Night Champion for Android");
 
+        // Kept above the tabs so install progress and driver messages stay
+        // visible on every tab.
         status = Ui.card(this, column);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(1000);
@@ -121,99 +129,132 @@ public class LauncherActivity extends Activity {
         progressParams.topMargin = Ui.dp(this, 12);
         column.addView(progress, progressParams);
 
-        startButton = Ui.button(this, column, "Start game", true, v -> startGame());
-        accessButton = Ui.button(this, column, "Allow file access", false,
+        tabs = Ui.tabs(this, column, page, new String[] {"Play", "Settings", "Advanced"});
+        LinearLayout play = tabs.page(0);
+        LinearLayout settings = tabs.page(1);
+        LinearLayout advanced = tabs.page(2);
+        if (savedInstanceState != null) {
+            tabs.select(savedInstanceState.getInt("tab", 0));
+        }
+
+        startButton = Ui.button(this, play, "Start game", true, v -> startGame());
+        accessButton = Ui.button(this, play, "Allow file access", false,
                 v -> requestAllFilesAccess());
-        installButton = Ui.button(this, column, "Select disc image (.iso)", false,
+        installButton = Ui.button(this, play, "Select disc image (.iso)", false,
                 v -> pickFile(REQUEST_PICK_ISO));
-        cancelButton = Ui.button(this, column, "Cancel", false, v -> {
+        cancelButton = Ui.button(this, play, "Cancel", false, v -> {
             if (installer != null) {
                 installer.cancel.set(true);
             }
         });
 
-        // Settings are rows that step through their values, so a controller
-        // can change them with A alone.
-        Ui.section(this, column, "Graphics");
-        frameRateButton = Ui.row(this, column, "Frame rate limit",
-                v -> cycle(GameSettings.FRAME_RATE, FRAME_RATES));
-        resolutionButton = Ui.row(this, column, "Rendering resolution",
-                v -> cycle(GameSettings.RESOLUTION_SCALE, SCALES));
-        upscalerButton = Ui.row(this, column, "Upscaling", v -> cycleUpscaler());
-        queuedFramesButton = Ui.row(this, column, "Frames queued for the GPU",
-                v -> cycle(GameSettings.FRAMES_IN_FLIGHT, QUEUED_FRAMES));
-        submissionButton = Ui.row(this, column, "GPU submission",
-                v -> cycle(GameSettings.SUBMIT_EVERY_DRAWS, SUBMIT_EVERY_DRAWS));
-        readbackButton = Ui.row(this, column, "Texture readback", v -> cycleReadback());
-        fpsButton = Ui.row(this, column, "Frame rate counter", v -> {
-            GameActivity.setFpsCounter(this, (GameActivity.fpsCounter(this) + 1) % 3);
-            refresh();
-        });
-        hintsButton = Ui.row(this, column, "Performance hints", v -> {
-            PerformanceHints.setEnabled(this, !PerformanceHints.enabled(this));
+        Ui.section(this, play, "DLC");
+        dlcStatus = Ui.text(this, "", 14, Ui.MUTED);
+        dlcStatus.setLineSpacing(0, 1.15f);
+        LinearLayout.LayoutParams dlcParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlcParams.bottomMargin = Ui.dp(this, 8);
+        play.addView(dlcStatus, dlcParams);
+        Ui.button(this, play, "Install DLC package", false, v -> pickFile(REQUEST_PICK_DLC));
+        dlcRemoveButton = Ui.button(this, play, "Remove all DLC", false, v -> {
+            Dlc.removeAll(this);
+            message = "";
             refresh();
         });
 
-        Ui.section(this, column, "Audio");
-        audioDriverButton = Ui.row(this, column, "Audio output", v -> {
+        // Settings are rows that step through their values, so a controller
+        // can change them with A alone.
+        Ui.section(this, settings, "Graphics");
+        frameRateButton = Ui.row(this, settings, "Frame rate limit",
+                v -> cycle(GameSettings.FRAME_RATE, FRAME_RATES));
+        resolutionButton = Ui.row(this, settings, "Rendering resolution",
+                v -> cycle(GameSettings.RESOLUTION_SCALE, SCALES));
+        upscalerButton = Ui.row(this, settings, "Upscaling", v -> cycleUpscaler());
+        queuedFramesButton = Ui.row(this, settings, "Frames queued for the GPU",
+                v -> cycle(GameSettings.FRAMES_IN_FLIGHT, QUEUED_FRAMES));
+
+        Ui.section(this, settings, "Audio");
+        audioDriverButton = Ui.row(this, settings, "Audio output", v -> {
             GameActivity.setAudioDriver(this,
                     GameActivity.audioDriver(this).isEmpty() ? "openslES" : "");
             refresh();
         });
-        audioBufferButton = Ui.row(this, column, "Audio buffer", v -> cycleAudioBuffer());
+        audioBufferButton = Ui.row(this, settings, "Audio buffer", v -> cycleAudioBuffer());
 
-        Ui.section(this, column, "Controls");
-        touchButton = Ui.row(this, column, "Touch controls", v -> {
+        Ui.section(this, settings, "Controls");
+        touchButton = Ui.row(this, settings, "Touch controls", v -> {
             String mode = GameActivity.touchControls(this);
             GameActivity.setTouchControls(this, mode.equals(GameActivity.TOUCH_AUTO)
                     ? GameActivity.TOUCH_ON : mode.equals(GameActivity.TOUCH_ON)
                     ? GameActivity.TOUCH_OFF : GameActivity.TOUCH_AUTO);
             refresh();
         });
-        touchVibrationButton = Ui.row(this, column, "Touch vibration", v -> {
+        touchVibrationButton = Ui.row(this, settings, "Touch vibration", v -> {
             GameActivity.setTouchVibration(this, !GameActivity.touchVibration(this));
             refresh();
         });
-        Ui.button(this, column, "Remap buttons", false,
+        Ui.button(this, settings, "Remap buttons", false,
                 v -> startActivity(new Intent(this, ControlsActivity.class)));
 
-        Ui.section(this, column, "GPU driver");
+        Ui.section(this, advanced, "GPU driver");
+        maybeShowMaliNotice();
         if (GpuInfo.isMali(this)) {
-            TextView maliNote = Ui.text(this, "Mali GPU: the system driver may not start the "
-                    + "game. If it doesn't, install a PanVK driver with Install GPU driver "
-                    + "(.zip). Performance is low on some Mali chips; the port is tuned on "
-                    + "Adreno.", 14, Ui.MUTED);
+            TextView maliNote = Ui.text(this, "Mali GPU: this build is not optimized for Mali. "
+                    + "It can run, but performance is hit or miss, and some Mali chips are far "
+                    + "below playable. The system driver may also refuse to start the game; if it "
+                    + "does, install a PanVK driver with Install GPU driver (.zip). Mali support "
+                    + "is in progress, so this may change.", 14, Ui.MUTED);
             maliNote.setLineSpacing(0, 1.15f);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = Ui.dp(this, 8);
-            column.addView(maliNote, params);
+            advanced.addView(maliNote, params);
         }
-        driverButton = Ui.button(this, column, "Install GPU driver (.zip)", false,
+        driverButton = Ui.button(this, advanced, "Install GPU driver (.zip)", false,
                 v -> pickFile(REQUEST_PICK_DRIVER));
-        systemDriverButton = Ui.button(this, column, "Use the system GPU driver", false, v -> {
+        systemDriverButton = Ui.button(this, advanced, "Use the system GPU driver", false, v -> {
             GpuDriver.remove(this);
             message = "";
             refresh();
         });
-        turnipButton = Ui.row(this, column, "Turnip rendering", v -> {
+        turnipButton = Ui.row(this, advanced, "Turnip rendering", v -> {
             GpuDriver.setTurnipMode(this,
                     TURNIP_MODES[(turnipMode() + 1) % TURNIP_MODES.length][0]);
             refresh();
         });
 
-        Ui.section(this, column, "Frame generation");
+        Ui.section(this, advanced, "Rendering");
+        msaaButton = Ui.row(this, advanced, "MSAA", v -> toggleFlag(GameSettings.MSAA));
+        occlusionButton = Ui.row(this, advanced, "Occlusion queries", v -> toggleFlag(
+                GameSettings.OCCLUSION_QUERIES));
+        shaderStorageButton = Ui.row(this, advanced, "Shader storage", v -> toggleFlag(
+                GameSettings.SHADER_STORAGE));
+        boundAreaButton = Ui.row(this, advanced, "Bound render areas",
+                v -> toggleFlag(GameSettings.BOUND_DRAW_AREA));
+        submissionButton = Ui.row(this, advanced, "GPU submission",
+                v -> cycle(GameSettings.SUBMIT_EVERY_DRAWS, SUBMIT_EVERY_DRAWS));
+        readbackButton = Ui.row(this, advanced, "Texture readback", v -> cycleReadback());
+        fpsButton = Ui.row(this, advanced, "Frame rate counter", v -> {
+            GameActivity.setFpsCounter(this, (GameActivity.fpsCounter(this) + 1) % 3);
+            refresh();
+        });
+        hintsButton = Ui.row(this, advanced, "Performance hints", v -> {
+            FramePerformance.setEnabled(this, !FramePerformance.enabled(this));
+            refresh();
+        });
+
+        Ui.section(this, advanced, "Frame generation");
         losslessStatus = Ui.text(this, "", 14, Ui.MUTED);
         losslessStatus.setLineSpacing(0, 1.15f);
         LinearLayout.LayoutParams losslessParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         losslessParams.bottomMargin = Ui.dp(this, 8);
-        column.addView(losslessStatus, losslessParams);
-        Ui.button(this, column, "Import Lossless.dll", false,
+        advanced.addView(losslessStatus, losslessParams);
+        Ui.button(this, advanced, "Import Lossless.dll", false,
                 v -> pickFile(REQUEST_PICK_LOSSLESS));
-        frameGenerationButton = Ui.row(this, column, "Frame generation",
+        frameGenerationButton = Ui.row(this, advanced, "Frame generation",
                 v -> cycle(GameSettings.FRAME_GENERATION, FRAME_GENERATION_MODES));
-        frameGenerationModeButton = Ui.row(this, column, "Frame generation mode", v -> {
+        frameGenerationModeButton = Ui.row(this, advanced, "Frame generation mode", v -> {
             try {
                 GameSettings.setFlag(this, GameSettings.FRAME_GENERATION_PERFORMANCE,
                         !GameSettings.getFlag(this, GameSettings.FRAME_GENERATION_PERFORMANCE,
@@ -224,32 +265,18 @@ public class LauncherActivity extends Activity {
             }
             refresh();
         });
-        frameGenerationFlowButton = Ui.row(this, column, "Flow scale",
+        frameGenerationFlowButton = Ui.row(this, advanced, "Flow scale",
                 v -> cycle(GameSettings.FRAME_GENERATION_FLOW, FRAME_GENERATION_FLOWS));
-        losslessRemoveButton = Ui.button(this, column, "Remove Lossless.dll", false, v -> {
+        losslessRemoveButton = Ui.button(this, advanced, "Remove Lossless.dll", false, v -> {
             FrameGeneration.remove(this);
             message = "";
             refresh();
         });
 
-        Ui.section(this, column, "DLC");
-        dlcStatus = Ui.text(this, "", 14, Ui.MUTED);
-        dlcStatus.setLineSpacing(0, 1.15f);
-        LinearLayout.LayoutParams dlcParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dlcParams.bottomMargin = Ui.dp(this, 8);
-        column.addView(dlcStatus, dlcParams);
-        Ui.button(this, column, "Install DLC package", false, v -> pickFile(REQUEST_PICK_DLC));
-        dlcRemoveButton = Ui.button(this, column, "Remove all DLC", false, v -> {
-            Dlc.removeAll(this);
-            message = "";
-            refresh();
-        });
-
-        Ui.section(this, column, "Diagnostics");
-        audioDumpButton = Ui.row(this, column, "Record game audio",
+        Ui.section(this, advanced, "Diagnostics");
+        audioDumpButton = Ui.row(this, advanced, "Record game audio",
                 v -> cycle(GameSettings.AUDIO_DUMP_SECONDS, AUDIO_DUMP_SECONDS));
-        profileButton = Ui.row(this, column, "Profiler", v -> {
+        profileButton = Ui.row(this, advanced, "Profiler", v -> {
             try {
                 boolean on = !GameSettings.getFlag(this, GameSettings.PROFILE, false);
                 GameSettings.setFlag(this, GameSettings.PROFILE, on);
@@ -260,6 +287,45 @@ public class LauncherActivity extends Activity {
             }
             refresh();
         });
+    }
+
+    private void toggleFlag(String key) {
+        try {
+            GameSettings.setFlag(this, key, !GameSettings.getFlag(this, key, false));
+            message = "";
+        } catch (IOException e) {
+            message = e.getMessage() != null ? e.getMessage() : e.toString();
+        }
+        refresh();
+    }
+
+    /** Mali GPUs are not tuned yet; say so once, the first time the launcher opens. */
+    private void maybeShowMaliNotice() {
+        if (!GpuInfo.isMali(this)) {
+            return;
+        }
+        android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
+        if (prefs.getBoolean("mali_notice_shown", false)) {
+            return;
+        }
+        prefs.edit().putBoolean("mali_notice_shown", true).apply();
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Mali GPU: not optimized yet")
+                .setMessage("This build is tuned for Adreno GPUs. On Mali the game can run, but "
+                        + "performance is hit or miss for now, and some Mali chips are far below "
+                        + "playable.\n\nFor reference, mid-range Adreno 7-series devices reach "
+                        + "around 15 to 20 fps in fights, and 30 fps needs a Snapdragon 8 Gen 2 "
+                        + "class chip. Mali support is in progress, so this may change.")
+                .setPositiveButton("Got it", null)
+                .show();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (tabs != null) {
+            outState.putInt("tab", tabs.selected());
+        }
     }
 
     @Override
@@ -300,6 +366,9 @@ public class LauncherActivity extends Activity {
         String gpu = GpuInfo.name(this);
         if (!gpu.isEmpty()) {
             text.append("\n\nGPU: ").append(gpu);
+            if (GpuInfo.isMali(this)) {
+                text.append("\nNot optimized for Mali yet: performance is hit or miss.");
+            }
         }
         text.append(gpu.isEmpty() ? "\n\n" : "\n").append("GPU driver: ")
                 .append(driver != null ? driver : "system driver");
@@ -321,6 +390,17 @@ public class LauncherActivity extends Activity {
         resolutionButton.set((1280 * scale) + " x " + (720 * scale),
                 scale == 1 ? "The original" : null);
         upscalerButton.set(UPSCALERS[upscaler()][1]);
+        msaaButton.set(GameSettings.getFlag(this, GameSettings.MSAA, false) ? "On" : "Off",
+                "Off creates single-sample surfaces, so there is no MSAA pass.");
+        occlusionButton.set(
+                GameSettings.getFlag(this, GameSettings.OCCLUSION_QUERIES, false) ? "On" : "Off",
+                "Off lets predicated draws run without waiting for GPU sample counts.");
+        shaderStorageButton.set(
+                GameSettings.getFlag(this, GameSettings.SHADER_STORAGE, false) ? "On" : "Off",
+                "Off stops rewriting shader and pipeline cache files while playing.");
+        boundAreaButton.set(
+                GameSettings.getFlag(this, GameSettings.BOUND_DRAW_AREA, true) ? "On" : "Off",
+                "Passes load and store only the area they draw to");
         int queued = GameSettings.get(this, GameSettings.FRAMES_IN_FLIGHT, QUEUED_FRAMES[0]);
         queuedFramesButton.set(String.valueOf(queued), queued <= 1 ? "Least input lag"
                 : queued == 2 ? "Default" : "Smoothest, most input lag");
@@ -337,7 +417,7 @@ public class LauncherActivity extends Activity {
                 fpsCounter == GameActivity.FPS_STATS ? "What the phone lets the app read" : null);
         touchVibrationButton.set(GameActivity.touchVibration(this) ? "On" : "Off",
                 "A short buzz when you press a touch button");
-        hintsButton.set(PerformanceHints.enabled(this) ? "On" : "Off",
+        hintsButton.set(FramePerformance.enabled(this) ? "On" : "Off",
                 "Asks Android for higher clocks when frames run late");
         String touch = GameActivity.touchControls(this);
         touchButton.set(touch.equals(GameActivity.TOUCH_AUTO) ? "Auto"
@@ -357,7 +437,8 @@ public class LauncherActivity extends Activity {
                 dump > 0 ? "Saved as audio_dump.wav in the FNCReborn folder" : null);
         profileButton.set(GameSettings.getFlag(this, GameSettings.PROFILE, false) ? "On" : "Off",
                 "Writes timings to FNCReborn.log");
-        for (View row : new View[] {frameRateButton, resolutionButton, upscalerButton,
+        for (View row : new View[] {frameRateButton, resolutionButton, msaaButton,
+                occlusionButton, shaderStorageButton, boundAreaButton, upscalerButton,
                 queuedFramesButton, submissionButton, readbackButton, fpsButton, hintsButton,
                 touchButton, touchVibrationButton, audioDriverButton, frameGenerationButton,
                 frameGenerationModeButton, frameGenerationFlowButton,
@@ -419,7 +500,7 @@ public class LauncherActivity extends Activity {
                 ? View.VISIBLE : View.GONE);
         driverButton.setVisibility(!installing ? View.VISIBLE : View.GONE);
         systemDriverButton.setVisibility(!installing && driver != null ? View.VISIBLE : View.GONE);
-        if (installed && !installing) {
+        if (installed && !installing && (tabs == null || tabs.selected() == 0)) {
             startButton.requestFocus();
         }
     }
@@ -492,6 +573,9 @@ public class LauncherActivity extends Activity {
         final File game = Storage.gameFolder(this);
         final IsoInstaller running = new IsoInstaller();
         installer = running;
+        if (tabs != null) {
+            tabs.select(0);
+        }
         message = "";
         refresh();
         updateProgress(running);

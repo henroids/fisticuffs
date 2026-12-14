@@ -1,0 +1,173 @@
+--- a/include/rex/system/xam/user_profile.h
++++ b/include/rex/system/xam/user_profile.h
+@@ -18,10 +18,13 @@
+ 
+ #include <fmt/format.h>
+ 
++#include <rex/cvar.h>
+ #include <rex/memory.h>
+ #include <rex/stream.h>
+ #include <rex/system/xtypes.h>
+ 
++REXCVAR_DECLARE(bool, live_signin);
++
+ namespace rex::system {
+ class KernelState;
+ }
+@@ -217,9 +220,22 @@
+   UserProfile();
+ 
+   uint64_t xuid() const { return xuid_; }
++  // Online XUID derived deterministically from the offline profile XUID
++  // (Xbox Live XUIDs start with 0x0009).
++  uint64_t online_xuid() const { return (uint64_t(0x9) << 48) | (xuid_ & 0x7FFFFFFFULL); }
++  bool live_enabled() const { return REXCVAR_GET(live_signin); }
+   std::string name() const { return name_; }
+-  uint32_t signin_state() const { return 1; }
++  // 1 = signed in locally, 2 = signed in to Xbox Live.
++  uint32_t signin_state() const { return live_enabled() ? 2 : 1; }
+   uint32_t type() const { return 1 | 2; /* local | online profile? */ }
++  // Gold subscription tier (6) in bits 20-23, English in bits 25-29.
++  uint32_t cached_flags() const {
++    return (live_enabled() ? (6u << 20) : 0u) | ((1u << 25) & 0x3E000000u);
++  }
++  // AccountReservedFlags::kLiveEnabled.
++  uint32_t reserved_flags() const { return live_enabled() ? 0x20000000u : 0u; }
++  uint32_t user_flags() const { return cached_flags() | reserved_flags(); }
++  uint32_t subscription_tier() const { return live_enabled() ? 6u : 0u; }
+ 
+   void set_kernel_state(KernelState* ks) { kernel_state_ = ks; }
+ 
+--- a/src/kernel/xam/xam_user.cpp
++++ b/src/kernel/xam/xam_user.cpp
+@@ -29,6 +29,9 @@
+ #include <rex/system/xtypes.h>
+ 
+ REXCVAR_DEFINE_UINT32(user_language, 1, "Kernel", "User's language ID");
++REXCVAR_DEFINE_BOOL(live_signin, true, "Kernel",
++                    "Report the user profile as signed in to Xbox Live (required for DLC in "
++                    "Fight Night Champion)");
+ 
+ namespace rex {
+ namespace kernel {
+@@ -47,13 +50,11 @@
+   if (user_index < 4) {
+     if (user_index == 0) {
+       const auto& user_profile = REX_KERNEL_STATE()->user_profile();
+-      auto type = user_profile->type() & type_mask;
+-      if (type & (2 | 4)) {
+-        // maybe online profile?
+-        xuid = user_profile->xuid();
++      if (type_mask & (2 | 4)) {
++        xuid = user_profile->live_enabled() ? user_profile->online_xuid()
++                                            : user_profile->xuid();
+         result = X_E_SUCCESS;
+-      } else if (type & 1) {
+-        // maybe offline profile?
++      } else if (type_mask & 1) {
+         xuid = user_profile->xuid();
+         result = X_E_SUCCESS;
+       }
+@@ -97,8 +98,23 @@
+   }
+ 
+   const auto& user_profile = REX_KERNEL_STATE()->user_profile();
+-  info->xuid = user_profile->xuid();
++  if (user_profile->live_enabled()) {
++    // X_USER_INFO_FLAG_LIVE_ENABLED.
++    info->unk08 = 1;
++    if (flags & 1) {
++      // X_USER_GET_SIGNIN_INFO_ONLINE_XUID_ONLY.
++      info->xuid = user_profile->online_xuid();
++    } else if (flags & 2) {
++      // X_USER_GET_SIGNIN_INFO_OFFLINE_XUID_ONLY.
++      info->xuid = user_profile->xuid();
++    } else {
++      info->xuid = user_profile->online_xuid();
++    }
++  } else {
++    info->xuid = user_profile->xuid();
++  }
+   info->signin_state = user_profile->signin_state();
++  info->unk14 = 0xFE;  // XUserIndexNone.
+   rex::string::copy_truncating(info->name, user_profile->name(), rex::countof(info->name));
+   return X_E_SUCCESS;
+ }
+@@ -382,8 +398,9 @@
+     }
+   }
+ 
+-  // If we deny everything, games should hopefully not try to do stuff.
+-  *out_value = 0;
++  // A profile signed in to Live holds every Live privilege (0xD1-0xFF).
++  const bool live = REX_KERNEL_STATE()->user_profile()->live_enabled();
++  *out_value = (live && mask >= 0xD1 && mask <= 0xFF) ? 1 : 0;
+   return X_ERROR_SUCCESS;
+ }
+ 
+@@ -422,6 +439,42 @@
+   return X_ERROR_SUCCESS;
+ }
+ 
++u32 XamUserGetCachedUserFlags_entry(u32 user_index) {
++  if (user_index >= 4) {
++    return 0;
++  }
++  if (user_index) {
++    return 0;
++  }
++  return REX_KERNEL_STATE()->user_profile()->cached_flags();
++}
++
++u32 XamUserGetUserFlags_entry(u32 user_index) {
++  if (user_index >= 4) {
++    return 0;
++  }
++  if (user_index) {
++    return 0;
++  }
++  return REX_KERNEL_STATE()->user_profile()->user_flags();
++}
++
++u32 XamUserGetUserFlagsFromXUID_entry(u64 xuid) {
++  const auto& user_profile = REX_KERNEL_STATE()->user_profile();
++  if (xuid == user_profile->xuid() || xuid == user_profile->online_xuid()) {
++    return user_profile->user_flags();
++  }
++  return 0;
++}
++
++u32 XamUserGetMembershipTierFromXUID_entry(u64 xuid) {
++  const auto& user_profile = REX_KERNEL_STATE()->user_profile();
++  if (xuid == user_profile->xuid() || xuid == user_profile->online_xuid()) {
++    return user_profile->subscription_tier();
++  }
++  return 0;
++}
++
+ u32 XamUserIsOnlineEnabled_entry(u32 user_index) {
+   return 1;
+ }
+@@ -766,18 +819,18 @@
+ REX_EXPORT_STUB(__imp__XamUserFlushLogonQueue);
+ REX_EXPORT_STUB(__imp__XamUserGetAge);
+ REX_EXPORT_STUB(__imp__XamUserGetAgeGroup);
+-REX_EXPORT_STUB(__imp__XamUserGetCachedUserFlags);
++REX_EXPORT(__imp__XamUserGetCachedUserFlags, rex::kernel::xam::XamUserGetCachedUserFlags_entry)
+ REX_EXPORT_STUB(__imp__XamUserGetDeviceId);
+ REX_EXPORT_STUB(__imp__XamUserGetIndexFromXUID);
+-REX_EXPORT_STUB(__imp__XamUserGetMembershipTierFromXUID);
++REX_EXPORT(__imp__XamUserGetMembershipTierFromXUID, rex::kernel::xam::XamUserGetMembershipTierFromXUID_entry)
+ REX_EXPORT_STUB(__imp__XamUserGetOnlineCountryFromXUID);
+ REX_EXPORT_STUB(__imp__XamUserGetOnlineLanguageFromXUID);
+ REX_EXPORT_STUB(__imp__XamUserGetOnlineXUIDFromOfflineXUID);
+ REX_EXPORT_STUB(__imp__XamUserGetReportingInfo);
+ REX_EXPORT_STUB(__imp__XamUserGetRequestedUserIndexMask);
+ REX_EXPORT_STUB(__imp__XamUserGetSubscriptionType);
+-REX_EXPORT_STUB(__imp__XamUserGetUserFlags);
+-REX_EXPORT_STUB(__imp__XamUserGetUserFlagsFromXUID);
++REX_EXPORT(__imp__XamUserGetUserFlags, rex::kernel::xam::XamUserGetUserFlags_entry)
++REX_EXPORT(__imp__XamUserGetUserFlagsFromXUID, rex::kernel::xam::XamUserGetUserFlagsFromXUID_entry)
+ REX_EXPORT_STUB(__imp__XamUserGetUserIndexMask);
+ REX_EXPORT_STUB(__imp__XamUserGetUserTenure);
+ REX_EXPORT_STUB(__imp__XamUserGetUsersMissingAvatars);

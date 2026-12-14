@@ -86,6 +86,10 @@ if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-android-perf-defau
     step "Applying patches/rexglue-sdk-android-perf-defaults.patch"
     git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-android-perf-defaults.patch"
 fi
+if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-dlc-license.patch" 2>/dev/null; then
+    step "Applying patches/rexglue-sdk-dlc-license.patch"
+    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-dlc-license.patch"
+fi
 
 if [ ! -f "$ADRENOTOOLS/CMakeLists.txt" ]; then
     step "Fetching libadrenotools"

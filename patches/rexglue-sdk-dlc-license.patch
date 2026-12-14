@@ -1,0 +1,45 @@
+--- a/include/rex/system/xam/content_manager.h
++++ b/include/rex/system/xam/content_manager.h
+@@ -128,7 +128,10 @@
+ 
+   const std::filesystem::path& package_path() const { return package_path_; }
+ 
+-  uint32_t GetPackageLicense() const { return license_; }
++  // The port grants the content license: the DLC packages come from the
++  // player's console and have no purchase mask in the emulated profile, so the
++  // header's mask (usually 0) would keep every DLC fighter locked.
++  uint32_t GetPackageLicense() const { return 0xFFFFFFFFu; }
+ 
+  private:
+   KernelState* kernel_state_;
+--- a/src/system/xam/content_manager.cpp
++++ b/src/system/xam/content_manager.cpp
+@@ -631,13 +631,9 @@
+     }
+   }
+ 
+-  // Compute license mask from STFS header licenses
+-  uint32_t license_mask = 0;
+-  for (size_t i = 0; i < 0x10; i++) {
+-    if (device->header().header.licenses[i].license_flags) {
+-      license_mask |= device->header().header.licenses[i].license_bits;
+-    }
+-  }
++  // The port grants the content license; the package's own mask is usually 0
++  // for DLC copied from a console, and a 0 header keeps the content locked.
++  uint32_t license_mask = 0xFFFFFFFF;
+ 
+   // Write .header file
+   return WriteContentHeaderFile(0, content_data, license_mask);
+--- a/src/kernel/xam/xam_content.cpp
++++ b/src/kernel/xam/xam_content.cpp
+@@ -21,7 +21,8 @@
+ #include <rex/system/xenumerator.h>
+ #include <rex/system/xtypes.h>
+ 
+-REXCVAR_DEFINE_UINT32(license_mask, 0, "Kernel", "Set license mask for activated content");
++REXCVAR_DEFINE_UINT32(license_mask, 0xFFFFFFFF, "Kernel",
++                      "Set license mask for activated content");
+ 
+ namespace rex {
+ namespace kernel {

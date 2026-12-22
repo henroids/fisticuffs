@@ -2,9 +2,11 @@
 # memory into main memory, 18 times a frame in a fight. Imitating that takes four steps
 # each: render target to a buffer, buffer to guest memory (tiled), guest memory back to the
 # CPU's copy, and tiled memory to a texture. Now it is measured which of these pictures the
-# game's own code reads (copy_tracker.h). The others are not copied back to the CPU, and
-# where the pixels would be the same, one image copy goes straight into the texture. The idea
-# of the straight copy is F17 of the owner's Table Tennis port, written anew here.
+# game's own code reads (copy_tracker.h). The others are not copied back to the CPU, and go
+# straight into the texture that shows them: colour with one image copy, depth with a small
+# compute shader that gives the same numbers (copy_depth.cs.glsl), a strip of a picture into
+# its place. If a draw does read the guest memory of such a picture, it goes there again.
+# The idea is F17 and F18 of the owner's Table Tennis port, written anew here.
 # Setting: vulkan_direct_copies. In the log: [FNC-COPY].
 --- a/include/rex/graphics/pipeline/texture/cache.h
 +++ b/include/rex/graphics/pipeline/texture/cache.h
@@ -32,18 +34,19 @@
  #include <rex/graphics/vulkan/deferred_command_buffer.h>
  #include <rex/graphics/vulkan/graphics_system.h>
  #include <rex/graphics/vulkan/pipeline_cache.h>
-@@ -166,6 +167,10 @@
+@@ -166,6 +167,11 @@
                          VkPipelineStageFlags wait_stage_mask);
  
    uint64_t GetCurrentFrame() const { return frame_current_; }
 +
 +  // Fisticuffs: null when direct copies are switched off.
 +  CopyTracker* copy_tracker() const { return copy_tracker_.get(); }
-+  void CopyImage(VkImage source, VkImage destination, const VkExtent3D& extent, bool average);
++  void CopyImage(VkImage source, VkImage destination, uint32_t destination_y,
++                 const VkExtent3D& extent, bool average);
    uint64_t GetCompletedFrame() const { return frame_completed_; }
  
    // Submission must be open to insert barriers. If no pipeline stages access
-@@ -630,6 +635,10 @@
+@@ -630,6 +636,10 @@
  
    std::unique_ptr<VulkanRenderTargetCache> render_target_cache_;
  
@@ -56,7 +59,7 @@
    std::unique_ptr<VulkanTextureCache> texture_cache_;
 --- /dev/null
 +++ b/include/rex/graphics/vulkan/copy_tracker.h
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,102 @@
 +// Fisticuffs: which of the pictures the game copies out of its render targets
 +// (resolves) does the CPU read?
 +//
@@ -76,6 +79,7 @@
 +#include <cstdint>
 +#include <string>
 +#include <unordered_map>
++#include <unordered_set>
 +#include <vector>
 +
 +#include <rex/exception_handler.h>
@@ -91,6 +95,11 @@
 +  // At every copy, before it is made. `kind` stands for everything the copy is
 +  // made of. Returns whether only the GPU uses the destination.
 +  bool Begin(uint32_t start, uint32_t length, uint64_t kind, uint64_t frame);
++  // Keeps a destination on the way through guest memory for good, because
++  // something read it from there after it was copied directly.
++  void NeedMemory(uint64_t destination);
++  bool NeedsMemory(uint64_t destination) const { return needs_memory_.contains(destination); }
++  static uint64_t Key(uint32_t start, uint32_t length) { return uint64_t(start) << 32 | length; }
 +  // What the last Begin returned.
 +  bool gpu_only() const { return gpu_only_; }
 +  // After the destination was written in the usual way, through guest memory
@@ -125,7 +134,6 @@
 +    const char* ways_logged[4] = {};
 +  };
 +
-+  static uint64_t Key(uint32_t start, uint32_t length) { return uint64_t(start) << 32 | length; }
 +  void StartOver(Destination& destination, uint64_t frame);
 +  // The physical address as the game sees it in one of its three views; 0 if
 +  // it is not in it.
@@ -141,6 +149,7 @@
 +  // Changed on the GPU thread only, under the global critical region, because
 +  // the fault handler reads it on the game's threads.
 +  std::unordered_map<uint64_t, Destination> destinations_;
++  std::unordered_set<uint64_t> needs_memory_;
 +  // Physical 4 KB pages closed at any time, to tell our faults from the game's.
 +  std::vector<bool> was_closed_;
 +  uint32_t lines_logged_ = 0;
@@ -155,26 +164,27 @@
 +}  // namespace rex::graphics::vulkan
 --- a/include/rex/graphics/vulkan/deferred_command_buffer.h
 +++ b/include/rex/graphics/vulkan/deferred_command_buffer.h
-@@ -214,6 +214,18 @@
+@@ -214,6 +214,19 @@
      args.region_count = region_count;
      return reinterpret_cast<VkBufferImageCopy*>(args_ptr + header_size);
    }
 +  // Fisticuffs: one image to another, both in the transfer layouts; `resolve`
 +  // averages the samples of a multisampled source.
 +  void CmdVkCopyImage(PFN_vkCmdCopyImage copy, PFN_vkCmdResolveImage resolve, VkImage src_image,
-+                      VkImage dst_image, const VkExtent3D& extent) {
++                      VkImage dst_image, uint32_t dst_y, const VkExtent3D& extent) {
 +    auto& args = *reinterpret_cast<ArgsVkCopyImage*>(
 +        WriteCommand(Command::kVkCopyImage, sizeof(ArgsVkCopyImage)));
 +    args.copy = copy;
 +    args.resolve = resolve;
 +    args.src_image = src_image;
 +    args.dst_image = dst_image;
++    args.dst_y = dst_y;
 +    args.extent = extent;
 +  }
    void CmdVkCopyBufferToImage(VkBuffer src_buffer, VkImage dst_image,
                                VkImageLayout dst_image_layout, uint32_t region_count,
                                const VkBufferImageCopy* regions) {
-@@ -383,6 +395,7 @@
+@@ -383,6 +396,7 @@
      kVkClearColorImage,
      kVkCopyBuffer,
      kVkCopyBufferToImage,
@@ -182,7 +192,7 @@
      kVkCopyQueryPoolResults,
      kVkDispatch,
      kVkDraw,
-@@ -496,6 +509,14 @@
+@@ -496,6 +510,15 @@
      static_assert(alignof(VkBufferCopy) <= alignof(uintmax_t));
    };
  
@@ -191,6 +201,7 @@
 +    PFN_vkCmdResolveImage resolve;  // the other is null
 +    VkImage src_image;
 +    VkImage dst_image;
++    uint32_t dst_y;
 +    VkExtent3D extent;
 +  };
 +
@@ -199,7 +210,7 @@
      VkImage dst_image;
 --- a/include/rex/graphics/vulkan/render_target_cache.h
 +++ b/include/rex/graphics/vulkan/render_target_cache.h
-@@ -802,6 +802,11 @@
+@@ -802,6 +802,22 @@
  
    VkPipeline GetDumpPipeline(DumpPipelineKey key);
    VkPipeline GetDirectResolvePipeline(DirectResolvePipelineKey key);
@@ -208,22 +219,62 @@
 +  // GPU reads (copy_tracker.h), and only if the bytes would be the same.
 +  bool CopyToTexture(const draw_util::ResolveInfo& resolve_info,
 +                     VulkanTextureCache& texture_cache);
++  struct CopyDepthConstants {
++    uint32_t width;
++    uint32_t height;
++    uint32_t dest_y;
++    uint32_t is_float;
++  };
++  bool copy_depth_tried_ = false;
++  VkDescriptorSetLayout copy_depth_dest_layout_ = VK_NULL_HANDLE;
++  VkPipelineLayout copy_depth_pipeline_layout_ = VK_NULL_HANDLE;
++  VkPipeline copy_depth_pipeline_ = VK_NULL_HANDLE;
++  void CreateCopyDepthPipeline();
    bool TryResolveCopyDirectly(const draw_util::ResolveInfo& resolve_info,
                                draw_util::ResolveCopyShaderIndex copy_shader,
                                bool draw_resolution_scaled);
 --- a/include/rex/graphics/vulkan/texture_cache.h
 +++ b/include/rex/graphics/vulkan/texture_cache.h
-@@ -201,6 +201,9 @@
+@@ -191,6 +191,7 @@
+     enum class Usage {
+       kUndefined,
+       kTransferDestination,
++      kComputeWritten,  // Fisticuffs: a direct copy of depth
+       kGuestShaderSampled,
+       kSwapSampled,
+     };
+@@ -201,6 +202,18 @@
      ~VulkanTexture();
  
      VkImage image() const { return image_; }
 +    // Fisticuffs: filled straight from a render target by a copy that should
 +    // have swapped red and blue; the views do it instead.
 +    bool red_blue_swapped = false;
++    // Fisticuffs: the direct copy into another texture that would have changed
++    // this one's memory since it was filled, and its frame; 0 if none.
++    uint64_t overwritten_by = 0;
++    uint64_t overwritten_frame = 0;
++    // Fisticuffs: the frame a draw or the screen last read it in.
++    uint64_t read_frame = 0;
++    // Fisticuffs: for writing to it in a compute shader (R32F only). Null if
++    // it cannot be made.
++    VkDescriptorSet GetStorageDescriptorSet(VkDescriptorSetLayout layout);
  
      // Doesn't transition (the caller must insert the barrier).
      Usage SetUsage(Usage new_usage) {
-@@ -319,6 +322,32 @@
+@@ -213,6 +226,11 @@
+     VkImageView GetOrCreate3DAs2DImageView(bool is_signed, uint32_t host_swizzle);
+ 
+    private:
++    VkImageView storage_view_ = VK_NULL_HANDLE;
++    VkDescriptorPool storage_descriptor_pool_ = VK_NULL_HANDLE;
++    VkDescriptorSet storage_descriptor_set_ = VK_NULL_HANDLE;
++    bool storage_tried_ = false;
++
+     union ViewKey {
+       uint32_t key;
+       struct {
+@@ -319,6 +337,49 @@
  
    const HostFormatPair& GetHostFormatPair(TextureKey key) const;
  
@@ -239,10 +290,22 @@
 +    xenos::TextureFormat format;
 +    VkFormat host_format;
 +    bool swap_red_blue;
++    // Set: a compute shader will write it, through a descriptor set of this
++    // layout. Null: a transfer will.
++    VkDescriptorSetLayout storage_layout;
 +  };
-+  // Makes the texture a transfer destination and returns its image, or null
-+  // with the reason, which then is a string literal.
-+  VkImage BeginDirectCopy(const DirectCopy& copy, VkExtent3D& extent_out, const char*& why_not_out);
++  struct DirectCopyTarget {
++    VkImage image;
++    VkDescriptorSet storage;
++    uint32_t y;  // the copy can be a strip of a higher picture
++    VkExtent3D extent;
++  };
++  // Makes the texture ready to be written. If there is none to copy into,
++  // returns false and the reason, a string literal.
++  bool BeginDirectCopy(const DirectCopy& copy, DirectCopyTarget& target_out,
++                       const char*& why_not_out);
++  // After a copy through guest memory.
++  void WrittenThroughMemory(uint32_t start, uint32_t length);
 +
 + private:
 +  // Fisticuffs: every texture that overlaps a copied range, kept until a
@@ -252,6 +315,11 @@
 +    std::vector<VulkanTexture*> textures;
 +  };
 +  std::unordered_map<uint64_t, TexturesOverRange> textures_over_range_;
++  const std::vector<VulkanTexture*>& TexturesOver(uint32_t start, uint32_t length);
++  // The destinations (CopyTracker::Key) whose newest picture is only in a
++  // texture and not in guest memory, with the frame of the copy.
++  std::unordered_map<uint64_t, uint64_t> only_in_texture_;
++  bool loading_for_direct_copy_ = false;
 +
    void GetTextureUsageMasks(VulkanTexture::Usage usage, VkPipelineStageFlags& stage_mask,
                              VkAccessFlags& access_mask, VkImageLayout& layout);
@@ -292,6 +360,125 @@
    }
    COUNT_profile_set("gpu/texture_cache/textures", textures_.size());
    texture->LogAction("Created");
+--- /dev/null
++++ b/src/graphics/shaders/copy_depth.cs.glsl
+@@ -0,0 +1,23 @@
++#version 450
++// Fisticuffs: a depth render target straight into the R32F texture that shows it
++// (VulkanRenderTargetCache::CopyToTexture), with the numbers the way through
++// guest memory gives: float24 depth is kept at half its value in the render
++// target, and loses the bits that do not fit in 20e4. The compiled form is
++// vulkan_spirv/copy_depth_cs.h (glslang, Vulkan 1.0, no debug information).
++#extension GL_EXT_samplerless_texture_functions : require
++layout(local_size_x = 8, local_size_y = 8) in;
++layout(set = 0, binding = 0) uniform texture2D source;
++layout(set = 1, binding = 0, r32f) uniform writeonly image2D dest;
++layout(push_constant) uniform Constants { uint width; uint height; uint dest_y; uint is_float; };
++void main() {
++  uvec2 at = gl_GlobalInvocationID.xy;
++  if (at.x >= width || at.y >= height) return;
++  float depth = texelFetch(source, ivec2(at), 0).x;
++  if (is_float != 0u) {
++    uint bits = floatBitsToUint(clamp(depth * 2.0, 0.0, 1.99999904632568359375));
++    depth = bits >= 0x38800000u
++        ? uintBitsToFloat(bits & ~7u)
++        : float(uint(uintBitsToFloat(bits) * 17179869184.0)) / 17179869184.0;
++  }
++  imageStore(dest, ivec2(at.x, at.y + dest_y), vec4(depth));
++}
+--- /dev/null
++++ b/src/graphics/shaders/vulkan_spirv/copy_depth_cs.h
+@@ -0,0 +1,90 @@
++// Fisticuffs: compiled from ../copy_depth.cs.glsl.
++#pragma once
++
++#include <cstdint>
++
++const uint32_t copy_depth_cs[] = {
++    0x07230203, 0x00010000, 0x0008000A, 0x0000006C, 0x00000000, 0x00020011, 0x00000001, 0x0006000B,
++    0x00000001, 0x4C534C47, 0x6474732E, 0x3035342E, 0x00000000, 0x0003000E, 0x00000000, 0x00000001,
++    0x0006000F, 0x00000005, 0x00000004, 0x6E69616D, 0x00000000, 0x0000000C, 0x00060010, 0x00000004,
++    0x00000011, 0x00000008, 0x00000008, 0x00000001, 0x00030003, 0x00000002, 0x000001C2, 0x000B0004,
++    0x455F4C47, 0x735F5458, 0x6C706D61, 0x656C7265, 0x745F7373, 0x75747865, 0x665F6572, 0x74636E75,
++    0x736E6F69, 0x00000000, 0x00040005, 0x00000004, 0x6E69616D, 0x00000000, 0x00030005, 0x00000009,
++    0x00007461, 0x00080005, 0x0000000C, 0x475F6C67, 0x61626F6C, 0x766E496C, 0x7461636F, 0x496E6F69,
++    0x00000044, 0x00050005, 0x00000014, 0x736E6F43, 0x746E6174, 0x00000073, 0x00050006, 0x00000014,
++    0x00000000, 0x74646977, 0x00000068, 0x00050006, 0x00000014, 0x00000001, 0x67696568, 0x00007468,
++    0x00050006, 0x00000014, 0x00000002, 0x74736564, 0x0000795F, 0x00060006, 0x00000014, 0x00000003,
++    0x665F7369, 0x74616F6C, 0x00000000, 0x00030005, 0x00000016, 0x00000000, 0x00040005, 0x0000002D,
++    0x74706564, 0x00000068, 0x00040005, 0x00000030, 0x72756F73, 0x00006563, 0x00040005, 0x0000003E,
++    0x73746962, 0x00000000, 0x00040005, 0x0000005B, 0x74736564, 0x00000000, 0x00040047, 0x0000000C,
++    0x0000000B, 0x0000001C, 0x00050048, 0x00000014, 0x00000000, 0x00000023, 0x00000000, 0x00050048,
++    0x00000014, 0x00000001, 0x00000023, 0x00000004, 0x00050048, 0x00000014, 0x00000002, 0x00000023,
++    0x00000008, 0x00050048, 0x00000014, 0x00000003, 0x00000023, 0x0000000C, 0x00030047, 0x00000014,
++    0x00000002, 0x00040047, 0x00000030, 0x00000022, 0x00000000, 0x00040047, 0x00000030, 0x00000021,
++    0x00000000, 0x00040047, 0x0000005B, 0x00000022, 0x00000001, 0x00040047, 0x0000005B, 0x00000021,
++    0x00000000, 0x00030047, 0x0000005B, 0x00000019, 0x00040047, 0x0000006B, 0x0000000B, 0x00000019,
++    0x00020013, 0x00000002, 0x00030021, 0x00000003, 0x00000002, 0x00040015, 0x00000006, 0x00000020,
++    0x00000000, 0x00040017, 0x00000007, 0x00000006, 0x00000002, 0x00040020, 0x00000008, 0x00000007,
++    0x00000007, 0x00040017, 0x0000000A, 0x00000006, 0x00000003, 0x00040020, 0x0000000B, 0x00000001,
++    0x0000000A, 0x0004003B, 0x0000000B, 0x0000000C, 0x00000001, 0x00020014, 0x0000000F, 0x0004002B,
++    0x00000006, 0x00000010, 0x00000000, 0x00040020, 0x00000011, 0x00000007, 0x00000006, 0x0006001E,
++    0x00000014, 0x00000006, 0x00000006, 0x00000006, 0x00000006, 0x00040020, 0x00000015, 0x00000009,
++    0x00000014, 0x0004003B, 0x00000015, 0x00000016, 0x00000009, 0x00040015, 0x00000017, 0x00000020,
++    0x00000001, 0x0004002B, 0x00000017, 0x00000018, 0x00000000, 0x00040020, 0x00000019, 0x00000009,
++    0x00000006, 0x0004002B, 0x00000006, 0x00000020, 0x00000001, 0x0004002B, 0x00000017, 0x00000023,
++    0x00000001, 0x00030016, 0x0000002B, 0x00000020, 0x00040020, 0x0000002C, 0x00000007, 0x0000002B,
++    0x00090019, 0x0000002E, 0x0000002B, 0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000001,
++    0x00000000, 0x00040020, 0x0000002F, 0x00000000, 0x0000002E, 0x0004003B, 0x0000002F, 0x00000030,
++    0x00000000, 0x00040017, 0x00000033, 0x00000017, 0x00000002, 0x00040017, 0x00000035, 0x0000002B,
++    0x00000004, 0x0004002B, 0x00000017, 0x00000038, 0x00000003, 0x0004002B, 0x0000002B, 0x00000040,
++    0x40000000, 0x0004002B, 0x0000002B, 0x00000042, 0x00000000, 0x0004002B, 0x0000002B, 0x00000043,
++    0x3FFFFFF8, 0x0004002B, 0x00000006, 0x00000047, 0x38800000, 0x0004002B, 0x00000006, 0x0000004D,
++    0xFFFFFFF8, 0x0004002B, 0x0000002B, 0x00000053, 0x50800000, 0x00090019, 0x00000059, 0x0000002B,
++    0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000002, 0x00000003, 0x00040020, 0x0000005A,
++    0x00000000, 0x00000059, 0x0004003B, 0x0000005A, 0x0000005B, 0x00000000, 0x0004002B, 0x00000017,
++    0x00000062, 0x00000002, 0x0004002B, 0x00000006, 0x0000006A, 0x00000008, 0x0006002C, 0x0000000A,
++    0x0000006B, 0x0000006A, 0x0000006A, 0x00000020, 0x00050036, 0x00000002, 0x00000004, 0x00000000,
++    0x00000003, 0x000200F8, 0x00000005, 0x0004003B, 0x00000008, 0x00000009, 0x00000007, 0x0004003B,
++    0x0000002C, 0x0000002D, 0x00000007, 0x0004003B, 0x00000011, 0x0000003E, 0x00000007, 0x0004003B,
++    0x0000002C, 0x00000049, 0x00000007, 0x0004003D, 0x0000000A, 0x0000000D, 0x0000000C, 0x0007004F,
++    0x00000007, 0x0000000E, 0x0000000D, 0x0000000D, 0x00000000, 0x00000001, 0x0003003E, 0x00000009,
++    0x0000000E, 0x00050041, 0x00000011, 0x00000012, 0x00000009, 0x00000010, 0x0004003D, 0x00000006,
++    0x00000013, 0x00000012, 0x00050041, 0x00000019, 0x0000001A, 0x00000016, 0x00000018, 0x0004003D,
++    0x00000006, 0x0000001B, 0x0000001A, 0x000500AE, 0x0000000F, 0x0000001C, 0x00000013, 0x0000001B,
++    0x000400A8, 0x0000000F, 0x0000001D, 0x0000001C, 0x000300F7, 0x0000001F, 0x00000000, 0x000400FA,
++    0x0000001D, 0x0000001E, 0x0000001F, 0x000200F8, 0x0000001E, 0x00050041, 0x00000011, 0x00000021,
++    0x00000009, 0x00000020, 0x0004003D, 0x00000006, 0x00000022, 0x00000021, 0x00050041, 0x00000019,
++    0x00000024, 0x00000016, 0x00000023, 0x0004003D, 0x00000006, 0x00000025, 0x00000024, 0x000500AE,
++    0x0000000F, 0x00000026, 0x00000022, 0x00000025, 0x000200F9, 0x0000001F, 0x000200F8, 0x0000001F,
++    0x000700F5, 0x0000000F, 0x00000027, 0x0000001C, 0x00000005, 0x00000026, 0x0000001E, 0x000300F7,
++    0x00000029, 0x00000000, 0x000400FA, 0x00000027, 0x00000028, 0x00000029, 0x000200F8, 0x00000028,
++    0x000100FD, 0x000200F8, 0x00000029, 0x0004003D, 0x0000002E, 0x00000031, 0x00000030, 0x0004003D,
++    0x00000007, 0x00000032, 0x00000009, 0x0004007C, 0x00000033, 0x00000034, 0x00000032, 0x0007005F,
++    0x00000035, 0x00000036, 0x00000031, 0x00000034, 0x00000002, 0x00000018, 0x00050051, 0x0000002B,
++    0x00000037, 0x00000036, 0x00000000, 0x0003003E, 0x0000002D, 0x00000037, 0x00050041, 0x00000019,
++    0x00000039, 0x00000016, 0x00000038, 0x0004003D, 0x00000006, 0x0000003A, 0x00000039, 0x000500AB,
++    0x0000000F, 0x0000003B, 0x0000003A, 0x00000010, 0x000300F7, 0x0000003D, 0x00000000, 0x000400FA,
++    0x0000003B, 0x0000003C, 0x0000003D, 0x000200F8, 0x0000003C, 0x0004003D, 0x0000002B, 0x0000003F,
++    0x0000002D, 0x00050085, 0x0000002B, 0x00000041, 0x0000003F, 0x00000040, 0x0008000C, 0x0000002B,
++    0x00000044, 0x00000001, 0x0000002B, 0x00000041, 0x00000042, 0x00000043, 0x0004007C, 0x00000006,
++    0x00000045, 0x00000044, 0x0003003E, 0x0000003E, 0x00000045, 0x0004003D, 0x00000006, 0x00000046,
++    0x0000003E, 0x000500AE, 0x0000000F, 0x00000048, 0x00000046, 0x00000047, 0x000300F7, 0x0000004B,
++    0x00000000, 0x000400FA, 0x00000048, 0x0000004A, 0x00000050, 0x000200F8, 0x0000004A, 0x0004003D,
++    0x00000006, 0x0000004C, 0x0000003E, 0x000500C7, 0x00000006, 0x0000004E, 0x0000004C, 0x0000004D,
++    0x0004007C, 0x0000002B, 0x0000004F, 0x0000004E, 0x0003003E, 0x00000049, 0x0000004F, 0x000200F9,
++    0x0000004B, 0x000200F8, 0x00000050, 0x0004003D, 0x00000006, 0x00000051, 0x0000003E, 0x0004007C,
++    0x0000002B, 0x00000052, 0x00000051, 0x00050085, 0x0000002B, 0x00000054, 0x00000052, 0x00000053,
++    0x0004006D, 0x00000006, 0x00000055, 0x00000054, 0x00040070, 0x0000002B, 0x00000056, 0x00000055,
++    0x00050088, 0x0000002B, 0x00000057, 0x00000056, 0x00000053, 0x0003003E, 0x00000049, 0x00000057,
++    0x000200F9, 0x0000004B, 0x000200F8, 0x0000004B, 0x0004003D, 0x0000002B, 0x00000058, 0x00000049,
++    0x0003003E, 0x0000002D, 0x00000058, 0x000200F9, 0x0000003D, 0x000200F8, 0x0000003D, 0x0004003D,
++    0x00000059, 0x0000005C, 0x0000005B, 0x00050041, 0x00000011, 0x0000005D, 0x00000009, 0x00000010,
++    0x0004003D, 0x00000006, 0x0000005E, 0x0000005D, 0x0004007C, 0x00000017, 0x0000005F, 0x0000005E,
++    0x00050041, 0x00000011, 0x00000060, 0x00000009, 0x00000020, 0x0004003D, 0x00000006, 0x00000061,
++    0x00000060, 0x00050041, 0x00000019, 0x00000063, 0x00000016, 0x00000062, 0x0004003D, 0x00000006,
++    0x00000064, 0x00000063, 0x00050080, 0x00000006, 0x00000065, 0x00000061, 0x00000064, 0x0004007C,
++    0x00000017, 0x00000066, 0x00000065, 0x00050050, 0x00000033, 0x00000067, 0x0000005F, 0x00000066,
++    0x0004003D, 0x0000002B, 0x00000068, 0x0000002D, 0x00070050, 0x00000035, 0x00000069, 0x00000068,
++    0x00000068, 0x00000068, 0x00000068, 0x00040063, 0x0000005C, 0x00000067, 0x00000069, 0x000100FD,
++    0x00010038,
++};
 --- a/src/graphics/vulkan/command_processor.cpp
 +++ b/src/graphics/vulkan/command_processor.cpp
 @@ -68,6 +68,9 @@
@@ -344,21 +531,22 @@
  
    if (!graphics_system_)
      return;
-@@ -4717,6 +4739,13 @@
+@@ -4717,6 +4739,14 @@
    return true;
  }
  
 +void VulkanCommandProcessor::CopyImage(VkImage source, VkImage destination,
-+                                       const VkExtent3D& extent, bool average) {
++                                       uint32_t destination_y, const VkExtent3D& extent,
++                                       bool average) {
 +  deferred_command_buffer_.CmdVkCopyImage(average ? nullptr : copy_image_,
 +                                          average ? resolve_image_ : nullptr, source, destination,
-+                                          extent);
++                                          destination_y, extent);
 +}
 +
  bool VulkanCommandProcessor::IssueCopy() {
  #if XE_GPU_FINE_GRAINED_DRAW_SCOPES
    SCOPE_profile_cpu_f("gpu");
-@@ -4829,7 +4858,12 @@
+@@ -4829,7 +4859,12 @@
      int32_t smart_frames = REXCVAR_GET(readback_resolve_smart_frames);
      smart_delayed = smart_frames >= 0 && occurrence < 8 && occurrence < t.count_prev &&
                      t.steady_frames >= uint32_t(smart_frames);
@@ -374,7 +562,7 @@
      }
 --- /dev/null
 +++ b/src/graphics/vulkan/copy_tracker.cpp
-@@ -0,0 +1,274 @@
+@@ -0,0 +1,281 @@
 +// Fisticuffs: see copy_tracker.h.
 +
 +#include <rex/graphics/vulkan/copy_tracker.h>
@@ -615,6 +803,13 @@
 +  return true;
 +}
 +
++void CopyTracker::NeedMemory(uint64_t destination) {
++  if (needs_memory_.insert(destination).second) {
++    REXGPU_INFO("[FNC-COPY] {:08X}+{:X} is also read from memory by a draw: no longer copied directly",
++                uint32_t(destination >> 32), uint32_t(destination));
++  }
++}
++
 +void CopyTracker::Describe(uint32_t start, uint32_t length, const char* way,
 +                           const std::string& picture) {
 +  auto it = destinations_.find(Key(start, length));
@@ -651,19 +846,20 @@
 +}  // namespace rex::graphics::vulkan
 --- a/src/graphics/vulkan/deferred_command_buffer.cpp
 +++ b/src/graphics/vulkan/deferred_command_buffer.cpp
-@@ -187,6 +187,20 @@
+@@ -187,6 +187,21 @@
                                  rex::align(sizeof(ArgsVkCopyBuffer), alignof(VkBufferCopy))));
        } break;
  
 +      case Command::kVkCopyImage: {
 +        auto& args = *reinterpret_cast<const ArgsVkCopyImage*>(stream);
 +        const VkImageSubresourceLayers layers = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
++        const VkOffset3D dst_offset = {0, int32_t(args.dst_y), 0};
 +        if (args.resolve) {
-+          const VkImageResolve region = {layers, {}, layers, {}, args.extent};
++          const VkImageResolve region = {layers, {}, layers, dst_offset, args.extent};
 +          args.resolve(command_buffer, args.src_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
 +                       args.dst_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
 +        } else {
-+          const VkImageCopy region = {layers, {}, layers, {}, args.extent};
++          const VkImageCopy region = {layers, {}, layers, dst_offset, args.extent};
 +          args.copy(command_buffer, args.src_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
 +                    args.dst_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
 +        }
@@ -690,7 +886,28 @@
  REXCVAR_DECLARE(bool, vulkan_gpu_timing);
  REXCVAR_DEFINE_BOOL(vulkan_bound_transfer_render_area, false, "GPU/Vulkan",
                      "Restrict render target transfer and clear passes to their written area")
-@@ -1157,7 +1159,9 @@
+@@ -71,6 +73,7 @@
+ 
+ // Generated with `xb buildshaders`.
+ namespace shaders {
++#include "../shaders/vulkan_spirv/copy_depth_cs.h"
+ #include "../shaders/vulkan_spirv/host_depth_store_1xmsaa_cs.h"
+ #include "../shaders/vulkan_spirv/host_depth_store_2xmsaa_cs.h"
+ #include "../shaders/vulkan_spirv/host_depth_store_4xmsaa_cs.h"
+@@ -1003,6 +1006,12 @@
+     }
+   }
+   dump_pipelines_.clear();
++  ui::vulkan::util::DestroyAndNullHandle(dfn.vkDestroyPipeline, device, copy_depth_pipeline_);
++  ui::vulkan::util::DestroyAndNullHandle(dfn.vkDestroyPipelineLayout, device,
++                                         copy_depth_pipeline_layout_);
++  ui::vulkan::util::DestroyAndNullHandle(dfn.vkDestroyDescriptorSetLayout, device,
++                                         copy_depth_dest_layout_);
++  copy_depth_tried_ = false;
+   for (const auto& direct_resolve_pipeline_pair : direct_resolve_pipelines_) {
+     bool aliased_resolve_copy_pipeline = false;
+     for (VkPipeline resolve_copy_pipeline : resolve_copy_pipelines_) {
+@@ -1157,7 +1166,9 @@
  
    // Copying.
    bool copied = false;
@@ -701,7 +918,16 @@
      draw_util::ResolveCopyShaderConstants copy_shader_constants;
      uint32_t copy_group_count_x, copy_group_count_y;
      draw_util::ResolveCopyShaderIndex copy_shader =
-@@ -1886,6 +1890,9 @@
+@@ -1293,6 +1304,8 @@
+           // Invalidate textures and mark the range as scaled if needed.
+           texture_cache.MarkRangeAsResolved(resolve_info.copy_dest_extent_start,
+                                             resolve_info.copy_dest_extent_length);
++          texture_cache.WrittenThroughMemory(resolve_info.copy_dest_extent_start,
++                                             resolve_info.copy_dest_extent_length);
+           written_address_out = resolve_info.copy_dest_extent_start;
+           written_length_out = resolve_info.copy_dest_extent_length;
+           copied = true;
+@@ -1886,6 +1899,9 @@
    }
    image_create_info.tiling = VK_IMAGE_TILING_OPTIMAL;
    image_create_info.usage = VK_IMAGE_USAGE_SAMPLED_BIT;
@@ -711,10 +937,49 @@
    image_create_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
    image_create_info.queueFamilyIndexCount = 0;
    image_create_info.pQueueFamilyIndices = nullptr;
-@@ -6047,6 +6054,130 @@
+@@ -6047,6 +6063,200 @@
    return pipeline;
  }
  
++void VulkanRenderTargetCache::CreateCopyDepthPipeline() {
++  if (copy_depth_tried_) {
++    return;
++  }
++  copy_depth_tried_ = true;
++  const ui::vulkan::VulkanDevice* const vulkan_device = command_processor_.GetVulkanDevice();
++  const ui::vulkan::VulkanDevice::Functions& dfn = vulkan_device->functions();
++  const VkDevice device = vulkan_device->device();
++  VkDescriptorSetLayoutBinding binding = {};
++  binding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
++  binding.descriptorCount = 1;
++  binding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
++  VkDescriptorSetLayoutCreateInfo set_layout_info = {};
++  set_layout_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
++  set_layout_info.bindingCount = 1;
++  set_layout_info.pBindings = &binding;
++  if (dfn.vkCreateDescriptorSetLayout(device, &set_layout_info, nullptr,
++                                      &copy_depth_dest_layout_) != VK_SUCCESS) {
++    return;
++  }
++  const VkDescriptorSetLayout set_layouts[] = {descriptor_set_layout_sampled_image_x2_,
++                                               copy_depth_dest_layout_};
++  const VkPushConstantRange constants = {VK_SHADER_STAGE_COMPUTE_BIT, 0,
++                                         sizeof(CopyDepthConstants)};
++  VkPipelineLayoutCreateInfo layout_info = {};
++  layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
++  layout_info.setLayoutCount = 2;
++  layout_info.pSetLayouts = set_layouts;
++  layout_info.pushConstantRangeCount = 1;
++  layout_info.pPushConstantRanges = &constants;
++  if (dfn.vkCreatePipelineLayout(device, &layout_info, nullptr, &copy_depth_pipeline_layout_) !=
++      VK_SUCCESS) {
++    return;
++  }
++  copy_depth_pipeline_ = ui::vulkan::util::CreateComputePipeline(
++      vulkan_device, copy_depth_pipeline_layout_, shaders::copy_depth_cs,
++      sizeof(shaders::copy_depth_cs));
++}
++
 +bool VulkanRenderTargetCache::CopyToTexture(const draw_util::ResolveInfo& resolve_info,
 +                                            VulkanTextureCache& texture_cache) {
 +  CopyTracker* const tracker = command_processor_.copy_tracker();
@@ -763,20 +1028,25 @@
 +    return false;
 +  };
 +
-+  if (is_depth) {
-+    return usual_way("through memory, depth");
-+  }
 +  if (coordinates.edram_offset_x_div_8 || coordinates.edram_offset_y_div_8 ||
 +      dest_coordinates.offset_x_div_8 || dest_coordinates.offset_y_div_8 || dest.copy_dest_array ||
 +      resolve_info.copy_dest_base != start || (start & 0xFFF)) {
 +    return usual_way("through memory, only a part of the picture");
 +  }
 +  const auto color_format = xenos::ColorRenderTargetFormat(edram.format);
-+  if (dest.copy_dest_exp_bias || !xenos::IsColorResolveFormatBitwiseEquivalent(
++  if (is_depth) {
++    CreateCopyDepthPipeline();
++    if (copy_depth_pipeline_ == VK_NULL_HANDLE) {
++      return usual_way("through memory, depth");
++    }
++    if (depth_float24_round_ || depth_float24_convert_in_pixel_shader_) {
++      return usual_way("through memory, depth rounded in another way");
++    }
++  } else if (dest.copy_dest_exp_bias || !xenos::IsColorResolveFormatBitwiseEquivalent(
 +                                     color_format, xenos::ColorFormat(dest.copy_dest_format))) {
 +    return usual_way("through memory, the copy converts the pixels");
 +  }
-+  const bool average = edram.msaa_samples == xenos::MsaaSamples::k4X &&
++  const bool average = !is_depth && edram.msaa_samples == xenos::MsaaSamples::k4X &&
 +                       dest_coordinates.copy_sample_select == xenos::CopySampleSelect::k0123;
 +  if (edram.msaa_samples != xenos::MsaaSamples::k1X && !average) {
 +    return usual_way("through memory, picks samples");
@@ -797,8 +1067,8 @@
 +  const RenderTargetKey source_key = source.key();
 +  const uint32_t pixels_per_tile =
 +      xenos::kEdramTileWidthSamples >> (uint32_t(average) + uint32_t(edram.format_is_64bpp));
-+  if (source_key.is_depth || source_key.msaa_samples != edram.msaa_samples ||
-+      source_key.resource_format != uint32_t(color_format) || source_key.base_tiles != dump_base ||
++  if (bool(source_key.is_depth) != is_depth || source_key.msaa_samples != edram.msaa_samples ||
++      source_key.resource_format != edram.format || source_key.base_tiles != dump_base ||
 +      (source_key.pitch_tiles_at_32bpp << uint32_t(edram.format_is_64bpp)) != dump_pitch ||
 +      width > dump_pitch * pixels_per_tile) {
 +    std::snprintf(source_text, sizeof(source_text),
@@ -818,22 +1088,48 @@
 +  copy.pitch_div_32 = dest_coordinates.pitch_aligned_div_32;
 +  copy.endian = uint32_t(dest.copy_dest_endian);
 +  copy.format = GetBaseFormat(xenos::TextureFormat(dest.copy_dest_format));
-+  copy.host_format = GetColorVulkanFormat(color_format);
++  copy.host_format = is_depth ? VK_FORMAT_R32_SFLOAT : GetColorVulkanFormat(color_format);
 +  copy.swap_red_blue = dest.copy_dest_swap != 0;
-+  VkExtent3D extent;
++  copy.storage_layout = is_depth ? copy_depth_dest_layout_ : VK_NULL_HANDLE;
++  VulkanTextureCache::DirectCopyTarget target;
 +  const char* why_not = nullptr;
-+  const VkImage texture_image = texture_cache.BeginDirectCopy(copy, extent, why_not);
-+  if (texture_image == VK_NULL_HANDLE) {
++  if (!texture_cache.BeginDirectCopy(copy, target, why_not)) {
 +    return usual_way(why_not);
 +  }
++  const VkPipelineStageFlags read_stage =
++      is_depth ? VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT : VK_PIPELINE_STAGE_TRANSFER_BIT;
++  const VkAccessFlags read_access =
++      is_depth ? VK_ACCESS_SHADER_READ_BIT : VK_ACCESS_TRANSFER_READ_BIT;
++  const VkImageLayout read_layout = is_depth ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
++                                             : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
 +  command_processor_.PushImageMemoryBarrier(
-+      source.image(), ui::vulkan::util::InitializeSubresourceRange(VK_IMAGE_ASPECT_COLOR_BIT),
-+      source.current_stage_mask(), VK_PIPELINE_STAGE_TRANSFER_BIT, source.current_access_mask(),
-+      VK_ACCESS_TRANSFER_READ_BIT, source.current_layout(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-+  source.SetUsage(VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT,
-+                  VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-+  command_processor_.SubmitBarriers(true);
-+  command_processor_.CopyImage(source.image(), texture_image, extent, average);
++      source.image(),
++      ui::vulkan::util::InitializeSubresourceRange(
++          is_depth ? (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)
++                   : VK_IMAGE_ASPECT_COLOR_BIT),
++      source.current_stage_mask(), read_stage, source.current_access_mask(), read_access,
++      source.current_layout(), read_layout);
++  source.SetUsage(read_stage, read_access, read_layout);
++  if (is_depth) {
++    DeferredCommandBuffer& command_buffer = command_processor_.deferred_command_buffer();
++    command_processor_.BindExternalComputePipeline(copy_depth_pipeline_);
++    const VkDescriptorSet descriptor_sets[] = {source.GetDescriptorSetTransferSource(),
++                                               target.storage};
++    command_buffer.CmdVkBindDescriptorSets(VK_PIPELINE_BIND_POINT_COMPUTE,
++                                           copy_depth_pipeline_layout_, 0, 2, descriptor_sets, 0,
++                                           nullptr);
++    const CopyDepthConstants constants = {
++        target.extent.width, target.extent.height, target.y,
++        uint32_t(xenos::DepthRenderTargetFormat(edram.format) ==
++                 xenos::DepthRenderTargetFormat::kD24FS8)};
++    command_buffer.CmdVkPushConstants(copy_depth_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0,
++                                      sizeof(constants), &constants);
++    command_processor_.SubmitBarriers(true);
++    command_buffer.CmdVkDispatch((target.extent.width + 7) / 8, (target.extent.height + 7) / 8, 1);
++  } else {
++    command_processor_.SubmitBarriers(true);
++    command_processor_.CopyImage(source.image(), target.image, target.y, target.extent, average);
++  }
 +  tracker->WrittenDirectly();
 +  usual_way("copied directly");
 +  return true;
@@ -844,7 +1140,21 @@
                                                       bool draw_resolution_scaled) {
 --- a/src/graphics/vulkan/texture_cache.cpp
 +++ b/src/graphics/vulkan/texture_cache.cpp
-@@ -1008,11 +1008,12 @@
+@@ -594,6 +594,13 @@
+     }
+     VulkanTexture* binding_texture = static_cast<VulkanTexture*>(binding->texture);
+     if (binding_texture != nullptr) {
++      binding_texture->read_frame = command_processor_.GetCurrentFrame();
++      if (binding_texture->overwritten_by) {
++        if (command_processor_.GetCurrentFrame() <= binding_texture->overwritten_frame + 1) {
++          command_processor_.copy_tracker()->NeedMemory(binding_texture->overwritten_by);
++        }
++        binding_texture->overwritten_by = 0;
++      }
+       // Will be referenced by the command buffer, so mark as used.
+       binding_texture->MarkAsUsed();
+       VulkanTexture::Usage old_usage =
+@@ -1008,14 +1015,16 @@
          swizzle_component(host_swizzle, 1) == xenos::XE_GPU_TEXTURE_SWIZZLE_G &&
          swizzle_component(host_swizzle, 2) == xenos::XE_GPU_TEXTURE_SWIZZLE_R;
    }
@@ -860,7 +1170,25 @@
      return VK_NULL_HANDLE;
    }
    texture->MarkAsUsed();
-@@ -1216,6 +1217,10 @@
++  texture->read_frame = command_processor_.GetCurrentFrame();
+   VulkanTexture::Usage old_usage = texture->SetUsage(VulkanTexture::Usage::kSwapSampled);
+   if (old_usage != VulkanTexture::Usage::kSwapSampled) {
+     VkPipelineStageFlags src_stage_mask, dst_stage_mask;
+@@ -1174,6 +1183,13 @@
+   image_create_info.samples = VK_SAMPLE_COUNT_1_BIT;
+   image_create_info.tiling = VK_IMAGE_TILING_OPTIMAL;
+   image_create_info.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
++  if (command_processor_.copy_tracker() && formats[0] == VK_FORMAT_R32_SFLOAT && key.tiled &&
++      key.dimension == xenos::DataDimension::k2DOrStacked && !key.mip_max_level &&
++      depth_or_array_size == 1 &&
++      (key.format == xenos::TextureFormat::k_24_8 ||
++       key.format == xenos::TextureFormat::k_24_8_FLOAT)) {
++    image_create_info.usage |= VK_IMAGE_USAGE_STORAGE_BIT;  // direct copies of depth
++  }
+   image_create_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+   image_create_info.queueFamilyIndexCount = 0;
+   image_create_info.pQueueFamilyIndices = nullptr;
+@@ -1216,6 +1232,24 @@
  bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture, bool load_base,
                                                                 bool load_mips) {
    VulkanTexture& vulkan_texture = static_cast<VulkanTexture&>(texture);
@@ -868,92 +1196,229 @@
 +  // textures are loaded, and one becoming outdated has reset the bindings, so
 +  // the view is chosen again after this.
 +  vulkan_texture.red_blue_swapped = false;
++  vulkan_texture.overwritten_by = 0;
++  if (load_base && !only_in_texture_.empty()) {
++    // If a part of it was copied directly just now, its memory is old.
++    const uint64_t frame = command_processor_.GetCurrentFrame();
++    const uint64_t start = uint64_t(vulkan_texture.key().base_page) << 12;
++    const uint64_t end = start + vulkan_texture.GetGuestBaseSize();
++    for (const auto& [destination, copied_frame] : only_in_texture_) {
++      const uint64_t other = destination >> 32;
++      if (other < end && other + uint32_t(destination) > start &&
++          frame <= copied_frame + (loading_for_direct_copy_ ? 0 : 1)) {
++        command_processor_.copy_tracker()->NeedMemory(destination);
++      }
++    }
++  }
    TextureKey texture_key = vulkan_texture.key();
  
    // Get the pipeline.
-@@ -1860,6 +1865,81 @@
+@@ -1857,9 +1891,204 @@
+   if (image_view_3d_as_2d_signed_ != VK_NULL_HANDLE) {
+     dfn.vkDestroyImageView(device, image_view_3d_as_2d_signed_, nullptr);
+   }
++  if (storage_descriptor_pool_ != VK_NULL_HANDLE) {
++    dfn.vkDestroyDescriptorPool(device, storage_descriptor_pool_, nullptr);
++  }
++  if (storage_view_ != VK_NULL_HANDLE) {
++    dfn.vkDestroyImageView(device, storage_view_, nullptr);
++  }
    vmaDestroyImage(vulkan_texture_cache.vma_allocator_, image_, allocation_);
  }
  
-+VkImage VulkanTextureCache::BeginDirectCopy(const DirectCopy& copy, VkExtent3D& extent_out,
-+                                            const char*& why_not_out) {
-+  auto no = [&](const char* why) -> VkImage {
++const std::vector<VulkanTextureCache::VulkanTexture*>& VulkanTextureCache::TexturesOver(
++    uint32_t start, uint32_t length) {
++  TexturesOverRange& over = textures_over_range_[CopyTracker::Key(start, length)];
++  if (over.generation != textures_generation_) {
++    over.generation = textures_generation_;
++    over.textures.clear();
++    const uint64_t end = uint64_t(start) + length;
++    for (const auto& [key, texture] : textures_) {
++      const uint64_t base = uint64_t(key.base_page) << 12;
++      const uint64_t mips = uint64_t(key.mip_page) << 12;
++      if ((base < end && base + texture->GetGuestBaseSize() > start) ||
++          (mips < end && mips + texture->GetGuestMipsSize() > start)) {
++        over.textures.push_back(static_cast<VulkanTexture*>(texture.get()));
++      }
++    }
++  }
++  return over.textures;
++}
++
++void VulkanTextureCache::WrittenThroughMemory(uint32_t start, uint32_t length) {
++  // What was there before is overwritten, wherever its newest version was.
++  std::erase_if(only_in_texture_, [&](const auto& entry) {
++    const uint64_t other = entry.first >> 32;
++    return other < uint64_t(start) + length && other + uint32_t(entry.first) > start;
++  });
++}
++
++bool VulkanTextureCache::BeginDirectCopy(const DirectCopy& copy, DirectCopyTarget& target_out,
++                                         const char*& why_not_out) {
++  auto no = [&](const char* why) {
 +    why_not_out = why;
-+    return VK_NULL_HANDLE;
++    return false;
 +  };
 +  if (copy.swap_red_blue &&
 +      !command_processor_.GetVulkanDevice()->properties().imageViewFormatSwizzle) {
 +    return no("through memory, the driver cannot swap red and blue");
 +  }
-+  TexturesOverRange& over = textures_over_range_[uint64_t(copy.start) << 32 | copy.length];
-+  if (over.generation != textures_generation_) {
-+    over.generation = textures_generation_;
-+    over.textures.clear();
-+    const uint64_t end = uint64_t(copy.start) + copy.length;
-+    for (const auto& [key, texture] : textures_) {
-+      const uint64_t base = uint64_t(key.base_page) << 12;
-+      const uint64_t mips = uint64_t(key.mip_page) << 12;
-+      if ((base < end && base + texture->GetGuestBaseSize() > copy.start) ||
-+          (mips < end && mips + texture->GetGuestMipsSize() > copy.start)) {
-+        over.textures.push_back(static_cast<VulkanTexture*>(texture.get()));
-+      }
-+    }
++  const uint64_t destination = CopyTracker::Key(copy.start, copy.length);
++  if (command_processor_.copy_tracker()->NeedsMemory(destination)) {
++    return no("through memory, a draw reads it from there");
 +  }
++  // Tiled textures are stored in rows of 32x32 tiles, one after the other, so a
++  // copy that starts such a row of a bigger picture fills a strip of it.
++  const uint32_t tile_row =
++      copy.pitch_div_32 * ((32 * 32 * FormatInfo::Get(copy.format)->bits_per_pixel) >> 3);
++  const std::vector<VulkanTexture*>& textures = TexturesOver(copy.start, copy.length);
 +  VulkanTexture* found = nullptr;
-+  for (VulkanTexture* texture : over.textures) {
++  uint32_t y = 0;
++  bool wrong_host_format = false;
++  for (VulkanTexture* texture : textures) {
 +    const TextureKey& key = texture->key();
-+    const bool fits =
-+        key.base_page == copy.start >> 12 && key.format == copy.format && key.tiled &&
-+        key.pitch == copy.pitch_div_32 && uint32_t(key.endianness) == copy.endian &&
-+        key.dimension == xenos::DataDimension::k2DOrStacked && !key.depth_or_array_size_minus_1 &&
-+        !key.mip_max_level && !key.packed_mips && !key.scaled_resolve && !key.signed_separate &&
-+        key.GetWidth() <= copy.width && key.GetHeight() <= copy.height;
-+    if (fits && !found) {
++    const uint32_t base = uint32_t(key.base_page) << 12;
++    if (base > copy.start || !tile_row || (copy.start - base) % tile_row ||
++        key.format != copy.format || !key.tiled || key.pitch != copy.pitch_div_32 ||
++        uint32_t(key.endianness) != copy.endian ||
++        key.dimension != xenos::DataDimension::k2DOrStacked || key.depth_or_array_size_minus_1 ||
++        key.mip_max_level || key.packed_mips || key.scaled_resolve || key.signed_separate ||
++        key.GetWidth() > copy.width) {
++      continue;
++    }
++    const uint32_t texture_y = (copy.start - base) / tile_row * 32;
++    if (texture_y >= key.GetHeight()) {
++      continue;
++    }
++    if (GetHostFormatPair(key).format_unsigned.format != copy.host_format) {
++      wrong_host_format = true;
++      continue;
++    }
++    // Guest memory is used again for other pictures: the one read last.
++    if (!found || texture->read_frame > found->read_frame) {
 +      found = texture;
-+    } else if (current_submission_time() < texture->last_usage_time() + 1000) {
-+      // Something else drawn lately needs the bytes in memory.
-+      return no(fits ? "through memory, used as two textures"
-+                     : "through memory, used as a texture of another kind");
++      y = texture_y;
 +    }
 +  }
 +  if (!found) {
-+    return no("through memory, no texture that fits");
++    return no(wrong_host_format ? "through memory, other pixel format on the GPU"
++                                : "through memory, no texture that fits");
 +  }
-+  if (GetHostFormatPair(found->key()).format_unsigned.format != copy.host_format) {
-+    return no("through memory, other pixel format on the GPU");
++  target_out.storage = VK_NULL_HANDLE;
++  if (copy.storage_layout != VK_NULL_HANDLE) {
++    target_out.storage = found->GetStorageDescriptorSet(copy.storage_layout);
++    if (target_out.storage == VK_NULL_HANDLE) {
++      return no("through memory, the texture cannot be written by a shader");
++    }
 +  }
-+  {
-+    // Outdated means written by something else since, or not used since the
-+    // last copy. The usual way sets the watches up again.
-+    auto global_lock = rex::thread::global_critical_region::AcquireDirect();
-+    if (found->base_outdated(global_lock)) {
-+      return no("through memory, also written by something else");
++  const uint32_t texture_height = found->key().GetHeight();
++  const uint32_t height = std::min(copy.height, texture_height - y);
++  if (found->outdated_mask()) {
++    if (height == texture_height) {
++      found->MakeUpToDateAndWatch(rex::thread::global_critical_region::AcquireDirect());
++    } else {
++      // The rest of the picture has to be right too.
++      loading_for_direct_copy_ = true;
++      const bool loaded = LoadTextureData(*found);
++      loading_for_direct_copy_ = false;
++      if (!loaded) {
++        return no("through memory, the rest of the picture could not be loaded");
++      }
 +    }
 +  }
 +  if (found->red_blue_swapped != copy.swap_red_blue) {
 +    found->red_blue_swapped = copy.swap_red_blue;
 +    ResetTextureBindings();
 +  }
++
++  // Other textures in the same memory should have changed now. If one of them
++  // is drawn before it is filled again, this destination needs guest memory.
++  const uint64_t frame = command_processor_.GetCurrentFrame();
++  for (VulkanTexture* texture : textures) {
++    if (texture != found) {
++      texture->overwritten_by = destination;
++      texture->overwritten_frame = frame;
++    }
++  }
++  found->overwritten_by = 0;
++  WrittenThroughMemory(copy.start, copy.length);
++  only_in_texture_[destination] = frame;
++
 +  found->MarkAsUsed();
-+  const VulkanTexture::Usage old_usage =
-+      found->SetUsage(VulkanTexture::Usage::kTransferDestination);
++  const VulkanTexture::Usage new_usage = copy.storage_layout != VK_NULL_HANDLE
++                                             ? VulkanTexture::Usage::kComputeWritten
++                                             : VulkanTexture::Usage::kTransferDestination;
++  const VulkanTexture::Usage old_usage = found->SetUsage(new_usage);
 +  VkPipelineStageFlags src_stage_mask, dst_stage_mask;
 +  VkAccessFlags src_access_mask, dst_access_mask;
 +  VkImageLayout old_layout, new_layout;
 +  GetTextureUsageMasks(old_usage, src_stage_mask, src_access_mask, old_layout);
-+  GetTextureUsageMasks(VulkanTexture::Usage::kTransferDestination, dst_stage_mask, dst_access_mask,
-+                       new_layout);
++  GetTextureUsageMasks(new_usage, dst_stage_mask, dst_access_mask, new_layout);
 +  command_processor_.PushImageMemoryBarrier(
 +      found->image(), ui::vulkan::util::InitializeSubresourceRange(), src_stage_mask,
 +      dst_stage_mask, src_access_mask, dst_access_mask, old_layout, new_layout);
-+  extent_out = {found->key().GetWidth(), found->key().GetHeight(), 1};
-+  return found->image();
++  target_out.image = found->image();
++  target_out.y = y;
++  target_out.extent = {found->key().GetWidth(), height, 1};
++  return true;
++}
++
++VkDescriptorSet VulkanTextureCache::VulkanTexture::GetStorageDescriptorSet(
++    VkDescriptorSetLayout layout) {
++  if (storage_tried_) {
++    return storage_descriptor_set_;
++  }
++  storage_tried_ = true;
++  const ui::vulkan::VulkanDevice* const vulkan_device =
++      static_cast<const VulkanTextureCache&>(texture_cache()).command_processor_.GetVulkanDevice();
++  const ui::vulkan::VulkanDevice::Functions& dfn = vulkan_device->functions();
++  const VkDevice device = vulkan_device->device();
++  VkImageViewCreateInfo view_info = {};
++  view_info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
++  view_info.image = image();
++  view_info.viewType = VK_IMAGE_VIEW_TYPE_2D;
++  view_info.format = VK_FORMAT_R32_SFLOAT;
++  view_info.subresourceRange = ui::vulkan::util::InitializeSubresourceRange();
++  view_info.subresourceRange.levelCount = 1;
++  view_info.subresourceRange.layerCount = 1;
++  const VkDescriptorPoolSize pool_size = {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1};
++  VkDescriptorPoolCreateInfo pool_info = {};
++  pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
++  pool_info.maxSets = 1;
++  pool_info.poolSizeCount = 1;
++  pool_info.pPoolSizes = &pool_size;
++  if (dfn.vkCreateImageView(device, &view_info, nullptr, &storage_view_) != VK_SUCCESS ||
++      dfn.vkCreateDescriptorPool(device, &pool_info, nullptr, &storage_descriptor_pool_) !=
++          VK_SUCCESS) {
++    return VK_NULL_HANDLE;
++  }
++  VkDescriptorSetAllocateInfo allocate_info = {};
++  allocate_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
++  allocate_info.descriptorPool = storage_descriptor_pool_;
++  allocate_info.descriptorSetCount = 1;
++  allocate_info.pSetLayouts = &layout;
++  if (dfn.vkAllocateDescriptorSets(device, &allocate_info, &storage_descriptor_set_) !=
++      VK_SUCCESS) {
++    storage_descriptor_set_ = VK_NULL_HANDLE;
++    return VK_NULL_HANDLE;
++  }
++  VkDescriptorImageInfo image_info = {};
++  image_info.imageView = storage_view_;
++  image_info.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
++  VkWriteDescriptorSet write = {};
++  write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
++  write.dstSet = storage_descriptor_set_;
++  write.descriptorCount = 1;
++  write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
++  write.pImageInfo = &image_info;
++  dfn.vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
++  return storage_descriptor_set_;
 +}
 +
  VkImageView VulkanTextureCache::VulkanTexture::GetView(bool is_signed, uint32_t host_swizzle,
                                                         bool is_array) {
    xenos::DataDimension dimension = key().dimension;
-@@ -1892,6 +1972,14 @@
+@@ -1892,6 +2121,14 @@
    if (!vulkan_device->properties().imageViewFormatSwizzle) {
      host_swizzle = xenos::XE_GPU_TEXTURE_SWIZZLE_RGBA;
    }
@@ -968,3 +1433,15 @@
    view_key.host_swizzle = host_swizzle;
  
    view_key.is_array = uint32_t(is_array);
+@@ -3224,6 +3461,11 @@
+       access_mask = VK_ACCESS_TRANSFER_WRITE_BIT;
+       layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+       break;
++    case VulkanTexture::Usage::kComputeWritten:
++      stage_mask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
++      access_mask = VK_ACCESS_SHADER_WRITE_BIT;
++      layout = VK_IMAGE_LAYOUT_GENERAL;
++      break;
+     case VulkanTexture::Usage::kGuestShaderSampled:
+       stage_mask = guest_shader_pipeline_stages_;
+       access_mask = VK_ACCESS_SHADER_READ_BIT;

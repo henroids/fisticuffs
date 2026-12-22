@@ -26,6 +26,19 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 35
+
+- **Results of build 34** (Retroid Pocket Duo): the owner: "the face is fixed", so the theory below was
+  right. 19.5 FPS in the ring, 48 ms of graphics time per picture, 17.6 ms of it copies.
+- **What the log showed:** all 18 pictures of a frame are read by the graphics chip only, but just two
+  went directly. The game draws the scene in three strips, and each strip was seen as a picture that
+  did not fit its texture. The rest are depth pictures, which need a conversion.
+- **Now** a strip is copied into its place in the bigger picture, and depth goes through a small compute
+  shader. Its numbers are the same as before: compared for 40 million values, no difference.
+- **Safety net:** if a draw reads the memory of a picture that went directly, the picture goes through
+  memory again from then on, at the price of one wrong frame. The log says so.
+- Not tried here: the drawing, which needs the game.
+
 ## Build 34
 
 - **Results of build 33** (Retroid Pocket Duo, Turnip Duo v5.1): 16.2 to 19.2 FPS in the ring, no crash.

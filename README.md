@@ -65,7 +65,7 @@ Vulkan. Numbers come from the app's own logs.
 | Device | Chip (GPU) | GPU driver | Settings | Result |
 |---|---|---|---|---|
 | **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 29 | **30 FPS** in the ring. Graphics chip ~73% busy at ~620 MHz, CPU ~2.8 cores |
-| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | All defaults (30 FPS, 720p), build 32, profiler on | **About 16 FPS** in the ring (15 with Turnip Gen8 V39 or the system driver). About 60 ms of graphics work per picture, 26 of them copies; that is what build 33 goes after |
+| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | All defaults (30 FPS, 720p), build 34, profiler on | **About 19.5 FPS** in the ring (16 before build 33). About 48 ms of graphics work per picture, 17 of them copies; that is what build 35 goes after |
 
 Before this fork, zorcerer reported 30 FPS in the ring on the Retroid Pocket 6 (same chip) and
 15 to 20 FPS in fights on mid-range Adreno 7-series devices. Mali GPUs are much slower.
@@ -123,7 +123,8 @@ on the copies, also to make weaker handhelds such as the Retroid Pocket Duo poss
 | 31 | **Title update 2** and **unlocked story fighters** (new game pack) | Works: 16 story fighters unlocked, 13 minutes at 30 FPS |
 | 32 | Credits in the app: bjarnimaron, for title update 2 | |
 | 33 | **Direct picture copies**: finished pictures go straight to where they are shown, for less work for the graphics chip | Retroid Pocket Duo: 16 → **19 FPS** in the ring. But one fighter's face turned orange from a distance |
-| 34 | A fix for the orange face: textures the game builds while loading are always copied back | Waiting for a test |
+| 34 | A fix for the orange face: textures the game builds while loading are always copied back | Works: "the face is fixed". 19.5 FPS on the Duo |
+| 35 | **Direct copies for the other 16 pictures** of a frame: strips and depth | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

@@ -44,7 +44,7 @@ renderer branch `1262a42`).
   2011) as much as possible on the owner's devices: lower GPU and CPU load (cooler,
   steadier frame rate), smoother play, and playable on more devices, without
   trading away visuals.
-- **Where it starts (upstream's own numbers, not yet measured by us):**
+- **Where it started (upstream's own numbers, not ours; ours are in README > Status):**
   - Snapdragon 8 Gen 2 class (Adreno 740, Mesa Turnip), default settings: **30 FPS in the ring**.
   - Mid-range Adreno 7-series: **15-20 FPS in fights**. Upstream's own Retroid Pocket Duo
     (Adreno 722, Turnip "automatic", 1280x720, PGO build) measured
@@ -113,7 +113,7 @@ renderer branch `1262a42`).
 | Device | Chip / GPU | Driver used for Table Tennis | Notes |
 |---|---|---|---|
 | **AYN Thor** (main test device) | Snapdragon 8 Gen 2, Adreno 740 | Turnip Gen8 **V39** (V38 also good) | Android 13, KGSL. GPU busy % and clock are readable (`/sys/class/kgsl`). Same class as upstream's "30 FPS in the ring" device. Dual screen. |
-| **Retroid Pocket Duo** | Dragonwing Q-7790, Adreno 722 | **System (Qualcomm)** driver | Android 16. Same device upstream tunes on (with Turnip). For Table Tennis, Turnip builds (Turnip-Duo v5.1, Gen8 V38/V39, mrpurple T30) crashed with `VK_ERROR_DEVICE_LOST` at the first serve; the system driver worked. The direct-copy fixes (F17/F18) are suspected but were never isolated. GPU busy % not readable (SELinux). |
+| **Retroid Pocket Duo** | Dragonwing Q-7790, Adreno 722 | Turnip **Duo v5.1** (fastest of three in build 32: 16.2 FPS, Gen8 V39 15.4, system 15.1; no crashes) | Android 16. Same device upstream tunes on (with Turnip). For Table Tennis, Turnip builds (Turnip-Duo v5.1, Gen8 V38/V39, mrpurple T30) crashed with `VK_ERROR_DEVICE_LOST` at the first serve; the system driver worked. The direct-copy fixes (F17/F18) are suspected but were never isolated. GPU busy % not readable (SELinux). |
 | Sony Xperia 1 V | Snapdragon 8 Gen 2, Adreno 740 | Turnip V39 | Throttles hard (big cores 2.8 → 1.4 GHz in 8 minutes). GPU load not readable. |
 | Samsung Galaxy S22 Ultra (SM-S908U) | Snapdragon 8 Gen 1, Adreno 730 | — | Not used for testing yet. |
 | Xiaomi Mi Mix 3 | Snapdragon 845, Adreno 630 | — | Owner won't play on it. |
@@ -297,6 +297,9 @@ Then by `build-android.sh`: `android` → `audio-pacing` → `touch-pad` →
 - Tags: `[FNC-DLC]`, `[FNC-MEMEXPORT]`, `[FNC-60FPS]`, `[FNC-FRAMEGEN]`.
 
 ### 4.6 Upstream's known issues (README, v2.0.2)
+
+Reported by upstream, **not seen on our devices**. Don't copy them into our README's "Known issues":
+that list holds only what our logs or the owner showed.
 
 - Android sometimes shows "isn't responding" while the game plays normally (tap Wait).
 - Above 30 FPS knockouts happen more often.

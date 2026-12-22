@@ -6,8 +6,8 @@ gpu_backend = "vulkan"
 log_level = "info"
 log_file = "@HOME@/FNCReborn.log"
 
-# Frame rate cap: 30 (original), 60, 120 or 144; in-between values such as 40 or
-# 50 work too and look smoother than a 60 the device cannot hold.
+# Frame rate cap. The game was made for 30; the launcher offers 30, 40, 50, 60
+# and 120. Above 30, FNC Reborn Android reports more knockouts.
 fnc_frame_rate = 30
 vsync = false
 fullscreen = true
@@ -32,9 +32,9 @@ readback_resolve_smart_skip_steady = false
 vulkan_direct_copies = true
 primitive_processor_cache_min_indices = 1000000
 # Content licenses: the port grants all of them, so DLC installed from the
-# launcher unlocks its fighters on the next start.
+# launcher should unlock its fighters on the next start (not tried in this fork).
 license_mask = 4294967295
-# Report the profile as signed in to Xbox Live; Fight Night Champion needs it for DLC.
+# Report the profile as signed in to Xbox Live. FNC Reborn Android says DLC needs it.
 live_signin = true
 
 # Texture cache in MB, sized for a handheld that shares memory with the GPU.

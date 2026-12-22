@@ -16,8 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The player's own DLC packages (Xbox 360 LIVE/PIRS files). FNC Reborn never
- * includes or downloads DLC. A picked package is copied into the FNCReborn/dlc
+ * The player's own DLC packages (Xbox 360 LIVE/PIRS files). Fisticuffs never
+ * includes or downloads DLC. A picked package is copied into the Fisticuffs/dlc
  * folder; the game unpacks it at its next start (src/fnc_dlc.cpp) into the
  * content folder the game reads.
  */

@@ -806,15 +806,15 @@ public class LauncherActivity extends Activity {
         boolean earlySubmission = GameSettings.get(this, GameSettings.SUBMIT_EVERY_DRAWS, 0) > 0;
         submissionButton.set(earlySubmission ? "Early (experimental)" : "Normal",
                 earlySubmission
-                        ? "Starts GPU work sooner. Can be faster or slower depending on the "
-                                + "phone, and might break graphics; switch back if it does"
+                        ? "Starts GPU work sooner. Not tried here; switch back if something "
+                                + "looks wrong"
                         : null);
         int fpsCounter = GameActivity.fpsCounter(this);
         fpsCell.set(fpsCounter == GameActivity.FPS_STATS ? "Stats"
                 : fpsCounter == GameActivity.FPS_ONLY ? "On" : "Off");
         fpsButton.set(fpsCounter == GameActivity.FPS_STATS ? "With CPU, GPU, temperature, fan and RAM"
                 : fpsCounter == GameActivity.FPS_ONLY ? "On" : "Off",
-                fpsCounter == GameActivity.FPS_STATS ? "What the phone lets the app read" : null);
+                fpsCounter == GameActivity.FPS_STATS ? "What the device lets the app read" : null);
         touchVibrationButton.set(GameActivity.touchVibration(this) ? "On" : "Off",
                 "A short buzz when you press a touch button");
         hintsButton.set(FramePerformance.enabled(this) ? "On" : "Off",
@@ -849,8 +849,8 @@ public class LauncherActivity extends Activity {
         boolean lossless = FrameGeneration.hasDll(this);
         losslessStatus.setText(lossless
                 ? "Lossless.dll imported. Frame generation shows extra frames between the "
-                        + "game's own, with about a frame of extra input lag. Experimental; it "
-                        + "needs GPU headroom, so it can make slower phones worse."
+                        + "game's own, which adds input lag and work for the graphics "
+                        + "chip. Not tried here."
                 : "Frame generation uses Lossless Scaling's algorithm (lsfg-vk). Import "
                         + "Lossless.dll from your own copy of Lossless Scaling (Steam); "
                         + "Fisticuffs doesn't include it, and hasn't been tested with it.");

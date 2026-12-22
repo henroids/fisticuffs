@@ -11,7 +11,7 @@ import java.io.OutputStream;
 
 /**
  * The player's own Lossless.dll (from Lossless Scaling on Steam), which frame
- * generation (lsfg-vk) reads its shaders from. FNC Reborn never ships or
+ * generation (lsfg-vk) reads its shaders from. Fisticuffs never ships or
  * downloads it: the player imports their copy, kept in the app's private
  * storage.
  */

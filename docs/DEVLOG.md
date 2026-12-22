@@ -20,10 +20,24 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 | 15 | 29.9 | 91 / 837 | 76%, 629 MHz | 288%, 75 to 82 °C | no gaps |
 | 16 | 29.9 | 90 / 833 | 75%, 624 MHz | 279%, 76 to 84 °C | no gaps |
 | 17, old game pack | 29.9 | 92 / 843 | 75%, 629 MHz | 281%, 70 to 78 °C | no gaps, less delay |
+| 18, new game pack | 29.9 | 91 / 846 | 75%, 624 MHz | 265%, 75 to 89 °C | no gaps |
 | 16, Test A | 29.9 | 91 / 835 | 75%, 645 MHz | 276% | no gaps |
 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
+
+## Build 19
+
+- **Referee: Shown / Hidden** (Settings). Only his drawing is left out, shadows included; the game
+  still runs him, so counts, breaks and stoppages stay.
+- How he was found: the finder of build 18 was too confusing to use, as its first step also hid the
+  boxers, but each press had written down everything the paused fight drew. In all ten lists there are
+  three people. Two are built alike; the third alone has a shirt and trousers and five vertex shaders
+  of his own. His shadows are recognised by using the same vertices. The finder is gone again.
+- To watch: other people in shirts, such as cornermen between rounds, may use the same shaders.
+- **The new game pack (memory barriers)** has had three runs of two to four minutes, without a crash
+  or lost sound. The crash of build 14 came after three minutes, once in about ten runs, so this
+  needs more fights. CPU about 15 points lower than with the old pack.
 
 ## Build 18
 

@@ -1,0 +1,71 @@
+# "Referee: Hidden". He blocks the view, so his draws are left out; the game runs him as
+# before. Found with a tool in build 18 that listed a paused fight's draws ten times: of
+# the three people in the ring he alone wears a shirt and trousers, and his five vertex
+# shaders never draw a boxer. Switch: fnc_hide_referee.
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -59,6 +59,9 @@
+ #else
+ #define REX_VULKAN_FRAMES_IN_FLIGHT_DEFAULT 3
+ #endif
++REXCVAR_DEFINE_BOOL(fnc_hide_referee, false, "GPU",
++                    "Do not draw the referee. The game still runs him: counts, breaks and "
++                    "stoppages stay as they are.");
+ REXCVAR_DEFINE_INT32(vulkan_frames_in_flight, REX_VULKAN_FRAMES_IN_FLIGHT_DEFAULT, "GPU/Vulkan",
+                      "How many frames the CPU may run ahead of the GPU (1 to 3). Fewer means "
+                      "less input lag when the GPU is the bottleneck, and possibly a slightly "
+@@ -3787,6 +3790,43 @@
+   return pipeline_cache_->LoadShader(shader_type, host_address, dword_count);
+ }
+ 
++namespace {
++// Whether the draw is part of the referee. The game draws him with vertex shaders the
++// boxers don't use; his shadows and his depth come from shaders for everyone, but from
++// the same vertices. He is noted here although he is hidden, so his vertices stay known.
++bool IsReferee(const RegisterFile& regs, const Shader& vertex_shader, uint64_t frame) {
++  if (vertex_shader.vertex_bindings().empty()) {
++    return false;
++  }
++  const uint32_t vertices =
++      regs.GetVertexFetch(vertex_shader.vertex_bindings().front().fetch_constant).address;
++  // His vertices, and the frame that last drew him from them.
++  static std::unordered_map<uint32_t, uint64_t> referee_vertices;
++  switch (vertex_shader.ucode_data_hash()) {
++    case 0xDBCC9935052037BD:  // shirt
++    case 0xEA2DE217BDC1D8D1:  // trousers
++    case 0x212295B533E27F7E:  // head
++    case 0x1AA13B86BB4B7BFA:  // eyes
++    case 0x431DFB9BAE6956D0:  // eyelashes
++      if (referee_vertices.empty()) {
++        REXGPU_INFO("[FNC-REF] the referee is hidden");
++      }
++      referee_vertices[vertices] = frame;
++      return true;
++  }
++  const auto known = referee_vertices.find(vertices);
++  if (known == referee_vertices.end()) {
++    return false;
++  }
++  if (frame - known->second > 30) {
++    // He is gone; the memory may hold something else by now.
++    referee_vertices.erase(known);
++    return false;
++  }
++  return true;
++}
++}  // namespace
++
+ bool VulkanCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type, uint32_t index_count,
+                                        IndexBufferInfo* index_buffer_info,
+                                        bool major_mode_explicit) {
+@@ -3895,6 +3935,10 @@
+     }
+     draw_util::AddMemExportRanges(regs, *pixel_shader, memexport_ranges_);
+   }
++  if (REXCVAR_GET(fnc_hide_referee) && memexport_ranges_.empty() &&
++      IsReferee(regs, *vertex_shader, frame_current_)) {
++    return true;
++  }
+   reg::RB_DEPTHCONTROL normalized_depth_control = draw_util::GetNormalizedDepthControl(regs);
+ 
+   uint32_t ps_param_gen_pos = UINT32_MAX;

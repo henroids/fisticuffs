@@ -13,16 +13,15 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 18):** steps 1 and 2 are done for the Thor: a steady 30 FPS in the ring, GPU
+**Status (build 19):** steps 1 and 2 are done for the Thor: a steady 30 FPS in the ring, GPU
 ~75% busy at ~625 MHz, CPU ~2.8 cores; without the limit about 42 FPS with the GPU full.
 Step 4 (F15, build 15) took passes from 143 to 91 a frame, but not the GPU's work: tile
 loads and stores are not the bottleneck here. Test A (no unchanged check) changed nothing either,
 so the defaults stay. Next for the load: what
 the GPU does per pass (step 6). Build 17 has ARM memory
-barriers in the recompiled code (crash, lost sound), which wait for
-a test **with the new game pack**, and low-latency sound, which the owner likes. Build 18 has the
-referee finder (`draw-finder.patch`, `MeshFinder.java`; read `[FNC-FIND]` in the log); remove it
-with the build that has the setting. Every round
+barriers in the recompiled code (crash, lost sound), fine in the first three
+runs with the new game pack, and low-latency sound, which the owner likes. Build 19 has
+the owner's "Referee: Hidden" (`hide-referee.patch`). Every round
 is in `docs/DEVLOG.md`; keep it, the tables in
 `README.md` and this file current with every build. `tools/log_summary.py` makes the numbers.
 
@@ -458,11 +457,6 @@ logs. Report FPS and load per variant with device/driver/settings.
    busiest thread).
 9. **FNC-specific skips** (F10-F12 style) found by the census, only behind a "drawn /
    skipped" switch and with the owner's OK on screenshots.
-   - **Owner's request (2026-12-22): a "Referee: shown / hidden" setting**, because he blocks the
-     view. As Crowd control in Sunflower Seeds: skip the drawing, leave the game's own referee
-     running (count, breaks, stoppages). That one goes by vertex shader; the referee may share
-     the boxers' shaders, and then has to be told apart by his textures or mesh. First find him with
-     the finder of build 18, which knows a mesh by its index count. His shadow is drawn separately. Off by default.
 10. **Re-measure upstream's switches on our devices:** bound render areas (Thor and
     Duo), early submission (0/128), frames in flight (1/2/3), Turnip mode.
 11. **Optional, big:** the 30 FPS decoupling research (section 1) or an own renderer (5.4),

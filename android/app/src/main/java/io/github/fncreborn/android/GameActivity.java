@@ -38,9 +38,6 @@ public class GameActivity extends SDLActivity {
     /** Frames the game has presented so far, or -1 before its renderer is up (libmain.so). */
     private static native long nativeSwapCount();
 
-    /** For MeshFinder (librexgpu-xenos.so, fnc_draw_finder.cpp): step, meshes left, parts found. */
-    private static native int[] nativeFinder(int command);
-
     /** Writes the profile in recording builds (FNC_PGO=generate); a no-op otherwise. */
     private static native void nativeWriteProfile();
 
@@ -189,9 +186,6 @@ public class GameActivity extends SDLActivity {
                 deviceStats = new DeviceStats(this);
             }
             addFpsView();
-        }
-        if (MeshFinder.enabled(this)) {
-            new MeshFinder(this, GameActivity::nativeSwapCount, GameActivity::nativeFinder);
         }
     }
 

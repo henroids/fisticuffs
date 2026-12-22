@@ -102,7 +102,7 @@ public class LauncherActivity extends Activity {
     private final Runnable sendNewLogs = this::sendNewLogs;
     private boolean exporting;
     private Ui.Row frameRateButton;
-    private Ui.Row finderButton;
+    private Ui.Row refereeButton;
     private Ui.Row msaaButton;
     private Ui.Row occlusionButton;
     private Ui.Row shaderStorageButton;
@@ -239,6 +239,8 @@ public class LauncherActivity extends Activity {
         Ui.section(this, settings, "Graphics");
         frameRateButton = Ui.row(this, settings, "Frame rate limit",
                 v -> cycle(GameSettings.FRAME_RATE, FRAME_RATES));
+        refereeButton = Ui.row(this, settings, "Referee",
+                v -> toggleFlag(GameSettings.HIDE_REFEREE));
         upscalerButton = Ui.row(this, settings, "Upscaling", v -> cycleUpscaler());
         queuedFramesButton = Ui.row(this, settings, "Frames queued for the GPU",
                 v -> cycle(GameSettings.FRAMES_IN_FLIGHT, QUEUED_FRAMES));
@@ -297,13 +299,6 @@ public class LauncherActivity extends Activity {
         turnipButton = Ui.row(this, advanced, "Turnip rendering", v -> {
             GpuDriver.setTurnipMode(this,
                     TURNIP_MODES[(turnipMode() + 1) % TURNIP_MODES.length][0]);
-            refresh();
-        });
-
-        Ui.section(this, advanced, "Test");
-        // Goes once the referee setting is made.
-        finderButton = Ui.row(this, advanced, "Referee finder", v -> {
-            MeshFinder.setEnabled(this, !MeshFinder.enabled(this));
             refresh();
         });
 
@@ -795,8 +790,9 @@ public class LauncherActivity extends Activity {
         driverCell.set(shortDriver(driver));
         upscalerButton.set(UPSCALERS[upscaler()][1],
                 "From the game's own 1280 x 720 to your screen");
-        finderButton.set(MeshFinder.enabled(this) ? "On" : "Off",
-                "Shows buttons in the game to find what draws the referee");
+        boolean hideReferee = GameSettings.getFlag(this, GameSettings.HIDE_REFEREE, false);
+        refereeButton.set(hideReferee ? "Hidden" : "Shown", hideReferee
+                ? "He still counts and stops fights; you just don't see him" : null);
         msaaButton.set(GameSettings.getFlag(this, GameSettings.MSAA, false) ? "On" : "Off",
                 "Off creates single-sample surfaces, so there is no MSAA pass.");
         occlusionButton.set(
@@ -846,7 +842,7 @@ public class LauncherActivity extends Activity {
                 dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
         profileButton.set(GameSettings.getFlag(this, GameSettings.PROFILE, false) ? "On" : "Off",
                 "Writes timings to FNCReborn.log");
-        for (View row : new View[] {updateRow, packRow, frameRateCell, upscalerCell, frameRateButton, finderButton, msaaButton,
+        for (View row : new View[] {updateRow, packRow, frameRateCell, upscalerCell, frameRateButton, refereeButton, msaaButton,
                 occlusionButton, shaderStorageButton, boundAreaButton, upscalerButton,
                 queuedFramesButton, submissionButton, readbackButton, fpsButton, hintsButton,
                 touchButton, touchVibrationButton, audioDriverButton, frameGenerationButton,

@@ -122,5 +122,7 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Stereo sound** (`stereo-sound.patch`). Android's low-latency mode and smaller buffers, the game's
   bass channel mixed in, and less of its echo channels.
 - **Select button** (`back-button-count.patch`). The camera switch works on Android.
+- **Hidden referee** (`hide-referee.patch`). Leaves out the draws of his vertex shaders, and those of
+  his shadows, which use the same vertices. The game still runs him.
 - **Uploads before the pass** (`uploads-before-pass.patch`). Memory a draw needs is copied in front
   of the open render pass when no draw of that pass reads it, instead of cutting the pass in two.

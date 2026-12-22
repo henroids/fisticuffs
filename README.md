@@ -66,8 +66,9 @@ In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs
 | 14 | Enough sound kept ready for Android | **No gaps left** (28% → 0%). But the sound came late, and one run lost it and then crashed |
 | 15 | Memory uploads no longer cut a pass in two | 143 → 91 passes a frame, but the graphics chip works about as hard as before |
 | 16 | No crash when quitting | Quit cleanly both times |
-| 17 | Fixes for the crash and the lost sound, less sound delay, clearer punches | Sound good, no gaps. The crash fix is waiting for a test with the new game pack |
-| 18 | A tool to find what draws the referee, for a setting that hides him | Waiting for a test |
+| 17 | Fixes for the crash and the lost sound, less sound delay, clearer punches | Sound good, no gaps. No crash in the first three runs with the new game pack |
+| 18 | A tool to find what draws the referee | Found him: he has five shaders of his own |
+| 19 | **Referee: Shown / Hidden** | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -161,6 +162,7 @@ the folder with `.not-installed` added to their name.
 | Setting | Options | What it does |
 |---|---|---|
 | **Frame rate limit** | 30 (recommended) · 40 · 50 · 60 · 120 | The game was made for 30: its fight logic runs once per frame. Above 30, knockouts happen noticeably more often |
+| **Referee** | Shown · hidden | Hidden: he is not drawn, so he can't block the view. He still counts and stops fights |
 | **Upscaling** | FSR 1 · CAS · bilinear | How the game's own 1280 x 720 picture is enlarged to your screen |
 | **Frames queued for the GPU** | 2 · 1 · 3 | Fewer: less input lag. More: steadier |
 | **Audio buffer** | 21 · 43 · 85 ms | Larger tolerates more hiccups and adds delay. Try 43 if the sound crackles |

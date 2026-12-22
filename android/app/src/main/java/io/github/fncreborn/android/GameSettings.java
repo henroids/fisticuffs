@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
  */
 final class GameSettings {
     static final String FRAME_RATE = "fnc_frame_rate";
+    static final String HIDE_REFEREE = "fnc_hide_referee";
     static final String FRAME_GENERATION = "fnc_frame_generation";
     static final String FRAME_GENERATION_PERFORMANCE = "fnc_frame_generation_performance";
     static final String FRAME_GENERATION_FLOW = "fnc_frame_generation_flow_scale";

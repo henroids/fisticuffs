@@ -51,7 +51,10 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - **First run on the Retroid Pocket Duo** (Turnip Gen8 V39, profiler on): about 15 FPS in the ring, no
   crash, no gaps in the sound, 73 °C. A picture takes the graphics chip 62 ms: **27 ms copies** of
   finished pictures (5 on the Thor), about 14 ms moves between picture buffers, the rest drawing. 30 FPS
-  needs 33 ms in all. A second game with the system driver ran 2.5 minutes, but its log is missing.
+  needs 33 ms in all.
+- **The three drivers on the Duo**, all without a crash: Turnip Duo v5.1 16.2 FPS (copies 26 ms), Turnip
+  Gen8 V39 15.4 FPS (27 ms), Qualcomm's own 15.1 FPS (18 ms, but idle for 15 ms). Bilinear instead of
+  FSR upscaling made no difference.
 - To watch: the hottest part of the processor was at 88 to 96 °C, more than the ~80 °C before. And one
   short run ended in the menus without a closing line or an error report; perhaps swiped away.
 

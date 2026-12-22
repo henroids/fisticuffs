@@ -19,10 +19,21 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 | 14 | 30.0 | 145 / 833 | 78%, 621 MHz | 247%, 71 to 94 °C (sound thread stopped) | no gaps, but no sound either |
 | 15 | 29.9 | 91 / 837 | 76%, 629 MHz | 288%, 75 to 82 °C | no gaps |
 | 16 | 29.9 | 90 / 833 | 75%, 624 MHz | 279%, 76 to 84 °C | no gaps |
+| 17, old game pack | 29.9 | 92 / 843 | 75%, 629 MHz | 281%, 70 to 78 °C | no gaps, less delay |
 | 16, Test A | 29.9 | 91 / 835 | 75%, 645 MHz | 276% | no gaps |
 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
+
+## Build 18
+
+- **Referee finder** (Advanced), for a setting that hides the referee when he blocks the view. It
+  hides half of the meshes on screen at a time, the owner says whether he is gone, and the log says
+  which meshes are his. The game's own referee keeps working. A tool, not the setting itself.
+- The Test row of builds 15 to 17 is gone: its results are in.
+- **Results of 17, first run, still with the old game pack:** the owner says it looks good. The new
+  sound mode has no gaps in the fight and nothing too loud; the queue is 12 frames instead of 24,
+  and the CPU does the same work. The crash fix is in the new pack, so it is not tested yet.
 
 ## Build 17
 

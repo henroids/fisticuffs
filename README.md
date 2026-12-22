@@ -66,7 +66,8 @@ In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs
 | 14 | Enough sound kept ready for Android | **No gaps left** (28% → 0%). But the sound came late, and one run lost it and then crashed |
 | 15 | Memory uploads no longer cut a pass in two | 143 → 91 passes a frame, but the graphics chip works about as hard as before |
 | 16 | No crash when quitting | Quit cleanly both times |
-| 17 | Fixes for the crash and the lost sound, less sound delay, clearer punches | Waiting for a test |
+| 17 | Fixes for the crash and the lost sound, less sound delay, clearer punches | Sound good, no gaps. The crash fix is waiting for a test with the new game pack |
+| 18 | A tool to find what draws the referee, for a setting that hides him | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

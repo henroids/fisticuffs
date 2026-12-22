@@ -40,14 +40,6 @@ public class LauncherActivity extends Activity {
     private static final int HOME = 0, SETTINGS = 1, ADVANCED = 2, DLC = 3;
     // The values the game accepts (see FNCReborn.toml).
     private static final int[] FRAME_RATES = {30, 40, 50, 60, 120};
-    // Of the patches uploads-before-pass (A, B) and stereo-sound (C); goes with the build
-    // that reports the results.
-    private static final String[][] TESTS = {
-        {"Off", "The normal settings"},
-        {"A", "Uploads are copied without comparing them first"},
-        {"B", "Uploads the old way, as in build 14"},
-        {"C", "Sound as in build 16: more delay, no bass"},
-    };
     // Frames generated between two game frames: off, 2x, 3x.
     private static final int[] FRAME_GENERATION_MODES = {0, 1, 2};
     // lsfg-vk flow scale in percent; 70 is the default.
@@ -110,7 +102,7 @@ public class LauncherActivity extends Activity {
     private final Runnable sendNewLogs = this::sendNewLogs;
     private boolean exporting;
     private Ui.Row frameRateButton;
-    private Ui.Row testButton;
+    private Ui.Row finderButton;
     private Ui.Row msaaButton;
     private Ui.Row occlusionButton;
     private Ui.Row shaderStorageButton;
@@ -309,18 +301,9 @@ public class LauncherActivity extends Activity {
         });
 
         Ui.section(this, advanced, "Test");
-        testButton = Ui.row(this, advanced, "Test", v -> {
-            try {
-                int next = (test() + 1) % TESTS.length;
-                GameSettings.setFlag(this, GameSettings.SKIP_UNCHANGED_UPLOADS, next != 1);
-                GameSettings.setFlag(this, GameSettings.UPLOADS_BEFORE_PASS, next != 2);
-                GameSettings.setFlag(this, GameSettings.AUDIO_LOW_LATENCY, next != 3);
-                GameSettings.setFlag(this, GameSettings.AUDIO_CLEAR_HITS, next != 3);
-                GameSettings.set(this, GameSettings.AUDIO_BUFFER, AUDIO_BUFFERS[next == 3 ? 1 : 0]);
-                message = "";
-            } catch (IOException e) {
-                message = e.getMessage() != null ? e.getMessage() : e.toString();
-            }
+        // Goes once the referee setting is made.
+        finderButton = Ui.row(this, advanced, "Referee finder", v -> {
+            MeshFinder.setEnabled(this, !MeshFinder.enabled(this));
             refresh();
         });
 
@@ -812,7 +795,8 @@ public class LauncherActivity extends Activity {
         driverCell.set(shortDriver(driver));
         upscalerButton.set(UPSCALERS[upscaler()][1],
                 "From the game's own 1280 x 720 to your screen");
-        testButton.set(TESTS[test()][0], TESTS[test()][1]);
+        finderButton.set(MeshFinder.enabled(this) ? "On" : "Off",
+                "Shows buttons in the game to find what draws the referee");
         msaaButton.set(GameSettings.getFlag(this, GameSettings.MSAA, false) ? "On" : "Off",
                 "Off creates single-sample surfaces, so there is no MSAA pass.");
         occlusionButton.set(
@@ -862,7 +846,7 @@ public class LauncherActivity extends Activity {
                 dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
         profileButton.set(GameSettings.getFlag(this, GameSettings.PROFILE, false) ? "On" : "Off",
                 "Writes timings to FNCReborn.log");
-        for (View row : new View[] {updateRow, packRow, frameRateCell, upscalerCell, frameRateButton, testButton, msaaButton,
+        for (View row : new View[] {updateRow, packRow, frameRateCell, upscalerCell, frameRateButton, finderButton, msaaButton,
                 occlusionButton, shaderStorageButton, boundAreaButton, upscalerButton,
                 queuedFramesButton, submissionButton, readbackButton, fpsButton, hintsButton,
                 touchButton, touchVibrationButton, audioDriverButton, frameGenerationButton,
@@ -1133,12 +1117,6 @@ public class LauncherActivity extends Activity {
             message = e.getMessage() != null ? e.getMessage() : e.toString();
         }
         refresh();
-    }
-
-    private int test() {
-        return !GameSettings.getFlag(this, GameSettings.AUDIO_LOW_LATENCY, true) ? 3
-                : !GameSettings.getFlag(this, GameSettings.UPLOADS_BEFORE_PASS, true) ? 2
-                : !GameSettings.getFlag(this, GameSettings.SKIP_UNCHANGED_UPLOADS, true) ? 1 : 0;
     }
 
     private int turnipMode() {

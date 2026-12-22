@@ -413,16 +413,25 @@ final class Ui {
             cell.setPadding(dp(context, 7), dp(context, 3), dp(context, 7), dp(context, 1));
             // Wide enough that the row does not jump when a number gets longer.
             cell.setMinimumWidth(dp(context, 46));
-            cell.addView(pixel(context, label, 7, MUTED));
+            TextView name = pixel(context, label, 7, MUTED);
+            name.setIncludeFontPadding(false);
+            // The pixel font leaves room after its last letter only.
+            name.setPadding(dp(context, 1), 0, 0, 0);
+            cell.addView(name, wrapContent());
             TextView value = text(context, "", 22, getChildCount() % 2 == 0 ? MINT : LAVENDER);
             value.setTypeface(ledFont);
             value.setIncludeFontPadding(false);
-            cell.addView(value);
-            LayoutParams params = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            cell.addView(value, wrapContent());
+            LayoutParams params = wrapContent();
             params.leftMargin = getChildCount() > 0 ? dp(context, 3) : 0;
             addView(cell, params);
             return value;
+        }
+
+        // Without it a column makes its texts as wide as itself, with the letters at the left.
+        private static LayoutParams wrapContent() {
+            return new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
         }
     }
 

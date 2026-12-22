@@ -26,6 +26,16 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 27
+
+- **The numbers over the game are centred** in their boxes. Android had made the texts as wide as the
+  box, with the letters at the left.
+- **Fan:** the Thor tells it in `/sys/class/gpio5_pwm2` (duty and period), and the app can read it.
+- **Fighters:** `IsCharacterLocked` and the two like it were a dead end: they always give the same
+  answer, and the menus never call them. The game has tables instead, `unlockables` and
+  `boxer_unlockable`, with a column for unlocked and one for what is DLC. This build logs their columns,
+  who uses them, and where they are in memory one, two and three minutes after the start.
+
 ## Build 26
 
 - **The numbers over the game**, as the owner asked: frame rate, CPU, GPU, one temperature (the

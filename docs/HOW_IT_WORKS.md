@@ -131,7 +131,7 @@ table of it.
 | `[FNC-FAULT]` | The game functions a crash happened in |
 | `[FNC-PAUSE]` | The game was paused because another app covered it |
 | `[FNC-REF]` | The referee is being hidden |
-| `[FNC-LOCK]` | What the game answers when it checks for locked fighters and venues (temporary) |
+| `[FNC-LOCK]` | The game's tables of unlocked fighters (temporary) |
 | `[FNC-DLC]` | What happened to each DLC package |
 
 ## This fork's SDK patches
@@ -152,8 +152,8 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Select button** (`back-button-count.patch`). The camera switch works on Android.
 - **Quitting** (`quit-finished-threads.patch`). Threads that have already ended are no longer asked to,
   which made Android abort the app.
-- **Lock checks** (`unlock-trace.patch`, temporary). Logs what the game's own checks for locked
-  fighters, venues and costumes are asked and answer.
+- **Unlock tables** (`unlock-trace.patch`, temporary). Looks for the game's tables of
+  unlocked fighters.
 - **Fault report** (`fault-report.patch`). A bad memory access ends the app and logs the game
   functions it happened in, instead of being tried again forever.
 - **Pause in the background** (`pause-in-background.patch`). While another app covers the game, its

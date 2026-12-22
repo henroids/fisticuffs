@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 26), Thor:** a steady 30 FPS in the ring, GPU ~75% busy at ~625 MHz, CPU ~2.6
+**Status (build 27), Thor:** a steady 30 FPS in the ring, GPU ~75% busy at ~625 MHz, CPU ~2.6
 cores; about 42 FPS without the limit. Steps 1, 2 and 4 of the plan are done.
 
 | Topic | Where it stands |
@@ -23,8 +23,7 @@ cores; about 42 FPS without the limit. Steps 1, 2 and 4 of the plan are done.
 | Freeze when skipping the break between rounds (build 23) | `rwfilesys` writes to address 0 right after the replay files are deleted. Cause unknown: read `[FNC-FAULT]` when it happens again |
 | Referee: Hidden | Works |
 | Pause in the background | Not tested yet |
-| Story fighters unlocked (owner's request) | The checks are `IsCharacterLocked` 82DEBCA8, `IsCostumeLocked` 82DEBD10, `IsVenueLocked` 82DEBD90. `unlock-trace.patch` logs their answers (`[FNC-LOCK]`): remove it when used. Only unlock what is earned by playing; what was sold comes from his own DLC packages |
-| Fan speed in the stats | Unknown path on the Thor: look for "Fan:" in logcat |
+| Story fighters unlocked (owner's request) | Tables `unlockables` (UNLOCKCONDITION_ID, IsDLC, UNLOCKED, UNLOCKED_DEFAULT) and `boxer_unlockable`; `IsCharacterLocked` and its like are empty leftovers. `unlock-trace.patch` logs columns, users and memory (`[FNC-LOCK]`): remove it when used. Only unlock rows that are not DLC; what was sold comes from his own packages |
 | Less load | F15 (build 15) cut passes from 143 to 91 without making the GPU's work less, and the unchanged check makes no difference. Next: what the GPU does per pass (step 6) |
 
 Every round

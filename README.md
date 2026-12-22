@@ -108,7 +108,8 @@ next thing to improve.
 | 23 | A search for how the game locks its story fighters | Found the checks it uses. One freeze when skipping the break between rounds |
 | 24 | A report instead of a freeze; watches the lock checks | Never released (a server was down). It is in 25 |
 | 25 | **Punch sound**: original, less boom or fleshy. Scoreboard look for the numbers over the game | Waiting for a test |
-| 26 | Frame rate, CPU, GPU, temperature, fan and RAM over the game | Waiting for a test |
+| 26 | Frame rate, CPU, GPU, temperature, fan and RAM over the game | Works, the fan too. The texts were off-centre |
+| 27 | Those texts centred; a search for the table of unlocked fighters | Waiting for a log |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

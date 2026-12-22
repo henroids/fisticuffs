@@ -16,8 +16,9 @@ focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should
 **Status (build 17):** steps 1 and 2 are done for the Thor: a steady 30 FPS in the ring, GPU
 ~75% busy at ~625 MHz, CPU ~2.8 cores; without the limit about 42 FPS with the GPU full.
 Step 4 (F15, build 15) took passes from 143 to 91 a frame, but not the GPU's work: tile
-loads and stores are not the bottleneck here. Test A and B (Advanced > "Test") have not been played;
-if A shows nothing either, look at what the GPU does per pass (step 6). Build 17 has ARM memory
+loads and stores are not the bottleneck here. Test A (no unchanged check) changed nothing either:
+remove A and B from the launcher's Test row in build 18, keep the defaults. Next for the load: what
+the GPU does per pass (step 6). Build 17 has ARM memory
 barriers in the recompiled code (crash, lost sound) and low-latency sound; both wait for
 the owner's test, **with a new game pack**. Every round
 is in `docs/DEVLOG.md`; keep it, the tables in

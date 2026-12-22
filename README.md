@@ -65,7 +65,7 @@ In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs
 | 13 | First run on a device | 30 FPS, 143 passes and ~795 draws a frame; 28% of the sound was silence |
 | 14 | Enough sound kept ready for Android | **No gaps left** (28% → 0%). But the sound came late, and one run lost it and then crashed |
 | 15 | Memory uploads no longer cut a pass in two | 143 → 91 passes a frame, but the graphics chip works about as hard as before |
-| 16 | No crash when quitting | Quit cleanly in its first test |
+| 16 | No crash when quitting | Quit cleanly both times |
 | 17 | Fixes for the crash and the lost sound, less sound delay, clearer punches | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.

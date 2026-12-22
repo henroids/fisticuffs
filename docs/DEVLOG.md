@@ -19,6 +19,7 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 | 14 | 30.0 | 145 / 833 | 78%, 621 MHz | 247%, 71 to 94 °C (sound thread stopped) | no gaps, but no sound either |
 | 15 | 29.9 | 91 / 837 | 76%, 629 MHz | 288%, 75 to 82 °C | no gaps |
 | 16 | 29.9 | 90 / 833 | 75%, 624 MHz | 279%, 76 to 84 °C | no gaps |
+| 16, Test A | 29.9 | 91 / 835 | 75%, 645 MHz | 276% | no gaps |
 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
@@ -47,7 +48,9 @@ punches that sounded odd.
 - The last Windows parts of `project/` are gone.
 - **Results of 14 to 16:** no gaps in the sound. Uploads before the pass: 143 to 91 passes a frame,
   but the GPU's work (busy x clock) stayed the same within 2%. The CPU went up by about 25 points;
-  7 of them are the sound thread, which now makes all the sound. Quitting build 16 was clean.
+  7 of them are the sound thread, which now makes all the sound. Quitting build 16 was clean, twice.
+- **Test A** (uploads without comparing them first): no difference beyond the usual spread, so the
+  comparison stays. A and B leave the launcher with the next build.
 
 ## Build 16
 

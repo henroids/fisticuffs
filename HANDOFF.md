@@ -7,8 +7,11 @@ which of those lessons should carry over, and a test plan in priority order.
 
 **Fisticuffs** is this fork's name (a fork of `zorcerer/fncreborn-android`). Since build 1
 the app has its own name, application ID and storage folder, and since build 2 its own icon
-(since build 9 the owner's glove in amber light bulbs, in the manner of the Sunflower Seeds
-logo: `tools/logo/logo.png`; every size comes from `tools/logo/make_logo.py`).
+(since build 10 the owner's pair of gloves in amber light bulbs, in the manner of the Sunflower
+Seeds logo: `tools/logo/logo.png`; every size comes from `tools/logo/make_logo.py`).
+The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`,
+`BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
+focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
 **Status:** plan step 1 (tooling) is written, as build 1. It has not been built or run on
 a device yet: that is the start of step 2. See section 6.

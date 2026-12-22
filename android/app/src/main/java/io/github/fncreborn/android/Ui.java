@@ -1,18 +1,21 @@
+// Modified for Fisticuffs (see NOTICE).
 package io.github.fncreborn.android;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.AssetManager;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -21,99 +24,193 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The look shared by the launcher's screens: the colours of the app icon, and
- * a gold outline on whatever has focus, so D-pad navigation is easy to follow.
+ * The look shared by the launcher's screens, a scoreboard: square panels on a
+ * board of light bulbs (BulbBoard), a purple strip along the top, labels in a
+ * pixel font, values in a dot-matrix font. Whatever has focus gets a mint
+ * outline, so D-pad navigation is easy to follow.
  */
 final class Ui {
     private Ui() {}
 
-    static final int BACKGROUND = 0xFF141414;
-    static final int SURFACE = 0xFF212121;
-    static final int SURFACE_FOCUSED = 0xFF2E2E2E;
-    static final int RED = 0xFFD11A22;
-    static final int RED_FOCUSED = 0xFFE8333B;
-    static final int GOLD = 0xFFF2C14E;
-    static final int TEXT = 0xFFF4F1EA;
-    static final int MUTED = 0xFFA8A39A;
+    static final int BACKGROUND = 0xFF060805;
+    static final int SURFACE = 0xFF141A10;
+    static final int GOLD = 0xFFE9A93F;
+    static final int TEXT = 0xFFE6EEC6;
+    static final int MUTED = 0xFF8A937A;
+    static final int MINT = 0xFFBFF2CC;
+    private static final int PANEL = 0xFF0B0F09;
+    private static final int LINE = 0xFF2E3524;
+    private static final int STRIP = 0xFF5A59A6;
+    private static final int ON_STRIP = 0xFFF4F2FF;
+    private static final int LAVENDER = 0xFFD9D4F5;
+    private static final int WHITE = 0xFFFFFFFF;
 
     /** Content wider than this is centred; on a handheld in landscape the rows stay readable. */
-    private static final int MAX_WIDTH_DP = 720;
+    private static final int MAX_WIDTH_DP = 800;
+
+    private static boolean fontsLoaded;
+    private static Typeface pixelFont = Typeface.MONOSPACE;
+    private static Typeface ledFont = Typeface.MONOSPACE;
+    private static Typeface textFont = Typeface.DEFAULT;
+    private static Typeface boldFont = Typeface.DEFAULT_BOLD;
 
     static int dp(Context context, float value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 
-    private static GradientDrawable shape(Context context, int fill, boolean outline) {
+    private static void loadFonts(Context context) {
+        if (fontsLoaded) {
+            return;
+        }
+        fontsLoaded = true;
+        AssetManager assets = context.getApplicationContext().getAssets();
+        try {
+            pixelFont = Typeface.createFromAsset(assets, "fonts/Silkscreen-Regular.ttf");
+            ledFont = Typeface.createFromAsset(assets, "fonts/VT323-Regular.ttf");
+            textFont = weight(assets, 400, textFont);
+            boldFont = weight(assets, 700, boldFont);
+        } catch (RuntimeException e) {
+            // The system's fonts stay in use.
+        }
+    }
+
+    private static Typeface weight(AssetManager assets, int weight, Typeface fallback) {
+        Typeface font = new Typeface.Builder(assets, "fonts/SpaceGrotesk.ttf")
+                .setFontVariationSettings("'wght' " + weight).build();
+        return font != null ? font : fallback;
+    }
+
+    private static GradientDrawable shape(Context context, int fill, int line, float lineDp) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(fill);
-        shape.setCornerRadius(dp(context, 12));
-        if (outline) {
-            shape.setStroke(dp(context, 2), GOLD);
+        if (lineDp > 0) {
+            shape.setStroke(dp(context, lineDp), line);
         }
         return shape;
     }
 
-    /** Rounded background that lights up with a gold outline when focused or pressed. */
-    static Drawable background(Context context, int fill, int focusedFill) {
+    private static Drawable states(Drawable focused, Drawable normal) {
         StateListDrawable states = new StateListDrawable();
-        states.addState(new int[] {android.R.attr.state_pressed}, shape(context, focusedFill, true));
-        states.addState(new int[] {android.R.attr.state_focused}, shape(context, focusedFill, true));
-        states.addState(new int[] {}, shape(context, fill, false));
+        states.addState(new int[] {android.R.attr.state_pressed}, focused);
+        states.addState(new int[] {android.R.attr.state_focused}, focused);
+        states.addState(new int[] {}, normal);
         return states;
     }
 
-    /** Dark window with a centred, scrollable column; returns the column to fill. */
-    static LinearLayout page(Activity activity) {
-        return pageWithScroll(activity).column;
+    /** A square panel that gets a mint outline when focused or pressed. */
+    private static Drawable panel(Context context, int fill) {
+        return states(shape(context, SURFACE, MINT, 3), shape(context, fill, LINE, 2));
     }
 
-    /** A page and its scroll view, so a tab switch can return to the top. */
+    /** The strip, the scrolling column under it and the bulbs behind them. */
     static final class Page {
         final LinearLayout column;
         final ScrollView scroll;
+        private final LinearLayout strip;
+        private final TextView title;
 
-        private Page(LinearLayout column, ScrollView scroll) {
+        private Page(LinearLayout column, ScrollView scroll, LinearLayout strip, TextView title) {
             this.column = column;
             this.scroll = scroll;
+            this.strip = strip;
+            this.title = title;
+        }
+
+        void setTitle(String text) {
+            title.setText(text);
+        }
+
+        /** A word on the right of the strip that does something. */
+        TextView stripButton(Context context, String label, View.OnClickListener action) {
+            TextView view = pixel(context, label, 11, ON_STRIP);
+            view.setGravity(Gravity.CENTER);
+            view.setPadding(dp(context, 12), 0, dp(context, 12), 0);
+            view.setFocusable(true);
+            view.setClickable(true);
+            view.setBackground(states(shape(context, MINT, 0, 0), shape(context, STRIP, 0, 0)));
+            view.setTextColor(new ColorStateList(new int[][] {
+                    {android.R.attr.state_pressed}, {android.R.attr.state_focused}, {},
+            }, new int[] {BACKGROUND, BACKGROUND, ON_STRIP}));
+            view.setOnClickListener(action);
+            strip.addView(view, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            return view;
         }
     }
 
-    static Page pageWithScroll(Activity activity) {
-        activity.getWindow().setStatusBarColor(BACKGROUND);
+    static Page page(Activity activity, String title) {
+        loadFonts(activity);
+        activity.getWindow().setStatusBarColor(STRIP);
         activity.getWindow().setNavigationBarColor(BACKGROUND);
+
+        BulbBoard board = new BulbBoard(activity);
+
+        LinearLayout strip = new LinearLayout(activity);
+        strip.setBackgroundColor(STRIP);
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        strip.setPadding(dp(activity, 16), 0, dp(activity, 8), 0);
+        TextView name = pixel(activity, title, 20, ON_STRIP);
+        name.setSingleLine(true);
+        strip.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
         LinearLayout column = new LinearLayout(activity);
         column.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(activity, 24);
+        int pad = dp(activity, 16);
         column.setPadding(pad, pad, pad, pad);
-
         int screen = activity.getResources().getDisplayMetrics().widthPixels;
         FrameLayout centre = new FrameLayout(activity);
         centre.addView(column, new FrameLayout.LayoutParams(
                 Math.min(screen, dp(activity, MAX_WIDTH_DP)), ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_HORIZONTAL));
-
         ScrollView scroll = new ScrollView(activity);
-        scroll.setBackgroundColor(BACKGROUND);
         scroll.setFillViewport(true);
         scroll.addView(centre);
-        activity.setContentView(scroll);
-        return new Page(column, scroll);
+        // Touches that no panel took: the bulbs between them.
+        scroll.setOnTouchListener((view, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                board.tap(event.getX(), event.getY() + strip.getHeight());
+            }
+            return false;
+        });
+
+        LinearLayout screenColumn = new LinearLayout(activity);
+        screenColumn.setOrientation(LinearLayout.VERTICAL);
+        screenColumn.addView(strip, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 46)));
+        screenColumn.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        FrameLayout root = new FrameLayout(activity);
+        root.addView(board);
+        root.addView(screenColumn);
+        activity.setContentView(root);
+        return new Page(column, scroll, strip, name);
     }
 
-    /** A row of tab chips above one column per tab, with only one column shown. */
-    static final class Tabs {
-        private final ScrollView scroll;
-        private final List<LinearLayout> pages = new ArrayList<>();
-        private final List<TextView> buttons = new ArrayList<>();
+    /** Several columns in one place, of which one is shown. */
+    static final class Pages {
+        private final Page page;
+        private final List<LinearLayout> columns = new ArrayList<>();
+        private final String[] titles;
         private int selected;
 
-        private Tabs(ScrollView scroll) {
-            this.scroll = scroll;
+        /** The first page is bare, for panels of its own; the others are one panel each. */
+        Pages(Activity activity, Page page, String... titles) {
+            this.page = page;
+            this.titles = titles;
+            for (int i = 0; i < titles.length; i++) {
+                LinearLayout column = i == 0 ? new LinearLayout(activity)
+                        : panel(activity, page.column);
+                column.setOrientation(LinearLayout.VERTICAL);
+                if (i == 0) {
+                    page.column.addView(column, matchWidth());
+                }
+                columns.add(column);
+            }
+            select(0);
         }
 
-        LinearLayout page(int index) {
-            return pages.get(index);
+        LinearLayout get(int index) {
+            return columns.get(index);
         }
 
         int selected() {
@@ -121,160 +218,99 @@ final class Ui {
         }
 
         void select(int index) {
-            if (index < 0 || index >= pages.size()) {
+            if (index < 0 || index >= columns.size()) {
                 return;
             }
             selected = index;
-            for (int i = 0; i < pages.size(); i++) {
-                pages.get(i).setVisibility(i == index ? View.VISIBLE : View.GONE);
-                buttons.get(i).setSelected(i == index);
+            for (int i = 0; i < columns.size(); i++) {
+                columns.get(i).setVisibility(i == index ? View.VISIBLE : View.GONE);
             }
-            if (scroll != null) {
-                scroll.smoothScrollTo(0, 0);
-            }
+            page.setTitle(titles[index]);
+            page.scroll.scrollTo(0, 0);
         }
     }
 
-    static Tabs tabs(Activity activity, LinearLayout parent, Page page, String[] labels) {
-        Tabs tabs = new Tabs(page.scroll);
-
-        LinearLayout bar = new LinearLayout(activity);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        int gap = dp(activity, 6);
-        for (int i = 0; i < labels.length; i++) {
-            final int index = i;
-            TextView chip = text(activity, labels[i], 15, TEXT);
-            chip.setTypeface(Typeface.DEFAULT_BOLD);
-            chip.setGravity(Gravity.CENTER);
-            chip.setMinHeight(dp(activity, 44));
-            chip.setPadding(dp(activity, 10), dp(activity, 10), dp(activity, 10), dp(activity, 10));
-            chip.setFocusable(true);
-            chip.setClickable(true);
-            chip.setBackground(tabBackground(activity));
-            chip.setTextColor(new ColorStateList(new int[][] {
-                    {android.R.attr.state_selected},
-                    {},
-            }, new int[] {TEXT, MUTED}));
-            chip.setOnClickListener(v -> tabs.select(index));
-            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) {
-                chipParams.leftMargin = gap;
-            }
-            bar.addView(chip, chipParams);
-            tabs.buttons.add(chip);
-        }
-        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+    private static LinearLayout.LayoutParams matchWidth() {
+        return new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        barParams.topMargin = dp(activity, 18);
-        parent.addView(bar, barParams);
-
-        FrameLayout content = new FrameLayout(activity);
-        LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        contentParams.topMargin = dp(activity, 4);
-        parent.addView(content, contentParams);
-        for (int i = 0; i < labels.length; i++) {
-            LinearLayout column = new LinearLayout(activity);
-            column.setOrientation(LinearLayout.VERTICAL);
-            content.addView(column, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            tabs.pages.add(column);
-        }
-        tabs.select(0);
-        return tabs;
     }
 
-    private static Drawable tabBackground(Context context) {
-        StateListDrawable states = new StateListDrawable();
-        states.addState(new int[] {android.R.attr.state_selected, android.R.attr.state_focused},
-                shape(context, RED_FOCUSED, true));
-        states.addState(new int[] {android.R.attr.state_selected, android.R.attr.state_pressed},
-                shape(context, RED_FOCUSED, true));
-        states.addState(new int[] {android.R.attr.state_selected}, shape(context, RED, false));
-        states.addState(new int[] {android.R.attr.state_pressed},
-                shape(context, SURFACE_FOCUSED, true));
-        states.addState(new int[] {android.R.attr.state_focused},
-                shape(context, SURFACE_FOCUSED, true));
-        states.addState(new int[] {}, shape(context, SURFACE, false));
-        return states;
-    }
-
-    /** The icon, the screen's title and a line under it. */
-    static void header(Activity activity, LinearLayout parent, String title, String subtitle) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-
-        ImageView icon = new ImageView(activity);
-        icon.setImageDrawable(activity.getDrawable(R.mipmap.ic_launcher));
-        int size = dp(activity, 64);
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(size, size);
-        iconParams.rightMargin = dp(activity, 16);
-        row.addView(icon, iconParams);
-
-        LinearLayout text = new LinearLayout(activity);
-        text.setOrientation(LinearLayout.VERTICAL);
-        TextView name = text(activity, title, 26, TEXT);
-        name.setTypeface(Typeface.DEFAULT_BOLD);
-        text.addView(name);
-        text.addView(text(activity, subtitle, 14, MUTED));
-        row.addView(text);
-
-        parent.addView(row);
+    /** An empty square panel to fill. */
+    static LinearLayout panel(Context context, LinearLayout parent) {
+        LinearLayout panel = new LinearLayout(context);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(context, 14);
+        panel.setPadding(pad, pad, pad, pad);
+        panel.setBackground(shape(context, PANEL, LINE, 2));
+        parent.addView(panel, matchWidth());
+        return panel;
     }
 
     static TextView text(Context context, String value, float sizeSp, int color) {
+        loadFonts(context);
         TextView view = new TextView(context);
         view.setText(value);
         view.setTextSize(sizeSp);
         view.setTextColor(color);
+        view.setTypeface(textFont);
         return view;
     }
 
-    /** A gold heading above a group of rows. */
-    static void section(Context context, LinearLayout parent, String title) {
-        TextView view = text(context, title, 15, GOLD);
-        view.setTypeface(Typeface.DEFAULT_BOLD);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(context, 24);
-        params.bottomMargin = dp(context, 4);
-        parent.addView(view, params);
+    static TextView title(Context context, String value, float sizeSp) {
+        TextView view = text(context, value, sizeSp, TEXT);
+        view.setTypeface(boldFont);
+        return view;
     }
 
-    /** A block of information text on a card. */
+    private static TextView pixel(Context context, String value, float sizeSp, int color) {
+        TextView view = text(context, value, sizeSp, color);
+        usePixelFont(view);
+        return view;
+    }
+
+    private static void usePixelFont(TextView view) {
+        view.setTypeface(pixelFont);
+        view.setAllCaps(true);
+        view.setLetterSpacing(0.12f);
+    }
+
+    /** A heading above a group of rows. */
+    static void section(Context context, LinearLayout parent, String title) {
+        LinearLayout.LayoutParams params = matchWidth();
+        params.topMargin = dp(context, parent.getChildCount() == 0 ? 2 : 22);
+        params.bottomMargin = dp(context, 2);
+        parent.addView(pixel(context, title, 12, GOLD), params);
+    }
+
+    /** Information text on a panel of its own. */
     static TextView card(Context context, LinearLayout parent) {
         TextView view = text(context, "", 15, TEXT);
-        int pad = dp(context, 16);
+        int pad = dp(context, 14);
         view.setPadding(pad, pad, pad, pad);
-        view.setBackground(shape(context, SURFACE, false));
+        view.setBackground(shape(context, PANEL, LINE, 2));
         view.setLineSpacing(0, 1.15f);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(context, 20);
+        LinearLayout.LayoutParams params = matchWidth();
+        params.bottomMargin = dp(context, 12);
         parent.addView(view, params);
         return view;
     }
 
-    /** A button for an action; primary ones are red. */
+    /** A button for an action; primary ones are mint. */
     static Button button(Context context, LinearLayout parent, String label, boolean primary,
             View.OnClickListener action) {
         Button button = new Button(context);
+        loadFonts(context);
+        usePixelFont(button);
         button.setText(label);
-        button.setAllCaps(false);
-        button.setTextSize(primary ? 18 : 16);
-        button.setTextColor(TEXT);
-        if (primary) {
-            button.setTypeface(Typeface.DEFAULT_BOLD);
-        }
+        button.setTextSize(primary ? 18 : 12);
+        button.setTextColor(primary ? BACKGROUND : TEXT);
         button.setStateListAnimator(null);
-        button.setBackground(primary ? background(context, RED, RED_FOCUSED)
-                                     : background(context, SURFACE, SURFACE_FOCUSED));
-        button.setMinHeight(dp(context, primary ? 60 : 52));
+        button.setBackground(primary
+                ? states(shape(context, MINT, WHITE, 4), shape(context, MINT, 0, 0))
+                : panel(context, SURFACE));
+        button.setMinHeight(dp(context, primary ? 58 : 50));
         button.setOnClickListener(action);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams params = matchWidth();
         params.topMargin = dp(context, 8);
         parent.addView(button, params);
         return button;
@@ -283,8 +319,7 @@ final class Ui {
     static Row row(Context context, LinearLayout parent, String label, View.OnClickListener action) {
         Row row = new Row(context, label);
         row.setOnClickListener(action);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams params = matchWidth();
         params.topMargin = dp(context, 8);
         parent.addView(row, params);
         return row;
@@ -303,18 +338,19 @@ final class Ui {
             setOrientation(VERTICAL);
             setFocusable(true);
             setClickable(true);
-            setBackground(background(context, SURFACE, SURFACE_FOCUSED));
-            int pad = dp(context, 16);
-            setPadding(pad, dp(context, 12), pad, dp(context, 12));
-            setMinimumHeight(dp(context, 52));
+            setBackground(panel(context, SURFACE));
+            int pad = dp(context, 14);
+            setPadding(pad, dp(context, 8), pad, dp(context, 8));
+            setMinimumHeight(dp(context, 50));
             setGravity(Gravity.CENTER_VERTICAL);
 
             LinearLayout line = new LinearLayout(context);
             line.setOrientation(HORIZONTAL);
             line.setGravity(Gravity.CENTER_VERTICAL);
-            TextView name = text(context, label, 16, TEXT);
-            line.addView(name, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            value = text(context, "", 16, GOLD);
+            line.addView(text(context, label, 16, TEXT),
+                    new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            value = text(context, "", 24, MINT);
+            value.setTypeface(ledFont);
             value.setGravity(Gravity.END);
             LayoutParams valueParams = new LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -335,6 +371,60 @@ final class Ui {
             value.setText(newValue);
             note.setText(newNote != null ? newNote : "");
             note.setVisibility(newNote != null ? VISIBLE : GONE);
+        }
+
+        @Override
+        public void setEnabled(boolean enabled) {
+            super.setEnabled(enabled);
+            setAlpha(enabled ? 1f : 0.45f);
+        }
+    }
+
+    /** Home's scoreboard: one line of cells that share its width. */
+    static LinearLayout cells(Context context, LinearLayout parent) {
+        LinearLayout line = new LinearLayout(context);
+        LinearLayout.LayoutParams params = matchWidth();
+        params.bottomMargin = dp(context, 12);
+        parent.addView(line, params);
+        return line;
+    }
+
+    /** One number of the scoreboard: a small label above, the value in lights below. */
+    static final class Cell extends LinearLayout {
+        private final String label;
+        private final TextView value;
+
+        Cell(Context context, LinearLayout line, String label, OnClickListener action) {
+            super(context);
+            this.label = label;
+            setOrientation(VERTICAL);
+            setGravity(Gravity.CENTER);
+            setFocusable(true);
+            setClickable(true);
+            setBackground(panel(context, PANEL));
+            setPadding(dp(context, 6), dp(context, 12), dp(context, 6), dp(context, 8));
+            TextView name = pixel(context, label, 10, MUTED);
+            name.setGravity(Gravity.CENTER);
+            name.setSingleLine(true);
+            addView(name);
+            value = text(context, "", 34, line.getChildCount() % 2 == 0 ? MINT : LAVENDER);
+            value.setTypeface(ledFont);
+            value.setGravity(Gravity.CENTER);
+            value.setSingleLine(true);
+            value.setEllipsize(TextUtils.TruncateAt.END);
+            addView(value, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 46)));
+            setOnClickListener(action);
+            LayoutParams params = new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            if (line.getChildCount() > 0) {
+                params.leftMargin = dp(context, 8);
+            }
+            line.addView(this, params);
+        }
+
+        void set(String text) {
+            value.setText(text);
+            value.setTextSize(text.length() <= 6 ? 34 : 26);
+            setContentDescription(label + ": " + text);
         }
 
         @Override

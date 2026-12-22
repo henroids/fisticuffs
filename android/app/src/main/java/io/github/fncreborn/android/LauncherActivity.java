@@ -13,6 +13,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -34,6 +35,8 @@ public class LauncherActivity extends Activity {
     private static final int REQUEST_PICK_LOSSLESS = 3;
     private static final int REQUEST_PICK_DLC = 4;
     private static final int REQUEST_SAVE_LOGS = 5;
+    // The launcher's pages.
+    private static final int HOME = 0, SETTINGS = 1, ADVANCED = 2, DLC = 3;
     // The values the game accepts (see FNCReborn.toml).
     private static final int[] FRAME_RATES = {30, 40, 50, 60, 120};
     private static final int[] SCALES = {1, 2};
@@ -86,7 +89,7 @@ public class LauncherActivity extends Activity {
     private TextView dlcStatus;
     private Button dlcRemoveButton;
     private boolean dlcCopying;
-    private Button exportButton;
+    private View exportButton;
     private boolean exporting;
     private Ui.Row frameRateButton;
     private Ui.Row resolutionButton;
@@ -107,7 +110,15 @@ public class LauncherActivity extends Activity {
     private Ui.Row audioBufferButton;
     private Ui.Row audioDriverButton;
     private Ui.Row turnipButton;
-    private Ui.Tabs tabs;
+    private Ui.Pages pages;
+    private TextView notice;
+    private View homeButton;
+    private View settingsButton;
+    private Ui.Cell frameRateCell;
+    private Ui.Cell resolutionCell;
+    private Ui.Cell driverCell;
+    private Ui.Cell fpsCell;
+    private Ui.Cell dlcCell;
     private ProgressBar progress;
     private IsoInstaller installer;
     private String message = "";
@@ -118,57 +129,90 @@ public class LauncherActivity extends Activity {
 
         useCarefulReadbackOnce();
 
-        Ui.Page page = Ui.pageWithScroll(this);
-        LinearLayout column = page.column;
-        Ui.header(this, column, "Fisticuffs", "Fight Night Champion for Android, build "
-                + versionName() + "\nBased on FNC Reborn by Whompay and FNC Reborn Android by zorcerer");
+        Ui.Page page = Ui.page(this, "Fisticuffs");
+        // What just happened or went wrong; above the pages, so it shows on each.
+        notice = Ui.card(this, page.column);
+        pages = new Ui.Pages(this, page, "Fisticuffs", "Settings", "Advanced", "DLC");
+        homeButton = page.stripButton(this, "Back", v -> show(HOME));
+        settingsButton = page.stripButton(this, "Settings", v -> show(SETTINGS));
+        exportButton = page.stripButton(this, "Export logs", v -> exportLogs());
+        LinearLayout home = pages.get(HOME);
+        LinearLayout settings = pages.get(SETTINGS);
+        LinearLayout advanced = pages.get(ADVANCED);
+        LinearLayout dlc = pages.get(DLC);
 
-        // Kept above the tabs so install progress and driver messages stay
-        // visible on every tab.
-        status = Ui.card(this, column);
+        LinearLayout cells = Ui.cells(this, home);
+        frameRateCell = new Ui.Cell(this, cells, "Frame rate",
+                v -> cycle(GameSettings.FRAME_RATE, FRAME_RATES));
+        resolutionCell = new Ui.Cell(this, cells, "Resolution",
+                v -> cycle(GameSettings.RESOLUTION_SCALE, SCALES));
+        driverCell = new Ui.Cell(this, cells, "Driver", v -> show(ADVANCED));
+        fpsCell = new Ui.Cell(this, cells, "Show FPS", v -> cycleFpsCounter());
+        dlcCell = new Ui.Cell(this, cells, "DLC", v -> show(DLC));
+
+        LinearLayout card = Ui.panel(this, home);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        ImageView art = new ImageView(this);
+        art.setImageResource(R.drawable.glove_pair);
+        int artSize = Ui.dp(this, 168);
+        card.addView(art, new LinearLayout.LayoutParams(artSize, artSize));
+        LinearLayout main = new LinearLayout(this);
+        main.setOrientation(LinearLayout.VERTICAL);
+        main.setMinimumHeight(artSize);
+        LinearLayout.LayoutParams mainParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        mainParams.leftMargin = Ui.dp(this, 18);
+        card.addView(main, mainParams);
+        main.addView(Ui.title(this, "Fight Night Champion", 24));
+        status = Ui.text(this, "", 14, Ui.MUTED);
+        status.setLineSpacing(0, 1.15f);
+        main.addView(status);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(1000);
-        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.GOLD));
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.MINT));
         LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         progressParams.topMargin = Ui.dp(this, 12);
-        column.addView(progress, progressParams);
-
-        tabs = Ui.tabs(this, column, page, new String[] {"Play", "Settings", "Advanced"});
-        LinearLayout play = tabs.page(0);
-        LinearLayout settings = tabs.page(1);
-        LinearLayout advanced = tabs.page(2);
-        if (savedInstanceState != null) {
-            tabs.select(savedInstanceState.getInt("tab", 0));
-        }
-
-        startButton = Ui.button(this, play, "Start game", true, v -> startGame());
-        accessButton = Ui.button(this, play, "Allow file access", false,
+        main.addView(progress, progressParams);
+        main.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
+        startButton = Ui.button(this, main, "Play", true, v -> startGame());
+        accessButton = Ui.button(this, main, "Allow file access", false,
                 v -> requestAllFilesAccess());
-        installButton = Ui.button(this, play, "Select disc image (.iso)", false,
+        installButton = Ui.button(this, main, "Select disc image (.iso)", true,
                 v -> pickFile(REQUEST_PICK_ISO));
-        cancelButton = Ui.button(this, play, "Cancel", false, v -> {
+        cancelButton = Ui.button(this, main, "Cancel", false, v -> {
             if (installer != null) {
                 installer.cancel.set(true);
             }
         });
+        LinearLayout more = new LinearLayout(this);
+        main.addView(more);
+        for (Button button : new Button[] {
+                Ui.button(this, more, "Controls", false,
+                        v -> startActivity(new Intent(this, ControlsActivity.class))),
+                Ui.button(this, more, "Advanced", false, v -> show(ADVANCED))}) {
+            LinearLayout.LayoutParams params =
+                    (LinearLayout.LayoutParams) button.getLayoutParams();
+            params.width = 0;
+            params.weight = 1;
+            params.leftMargin = more.indexOfChild(button) > 0 ? Ui.dp(this, 8) : 0;
+        }
+        TextView credits = Ui.text(this, "Build " + versionName() + ". Based on FNC Reborn by "
+                + "Whompay and FNC Reborn Android by zorcerer.", 12, Ui.MUTED);
+        credits.setPadding(0, Ui.dp(this, 10), 0, 0);
+        credits.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        home.addView(credits);
 
-        Ui.section(this, play, "DLC");
+        Ui.section(this, dlc, "Installed");
         dlcStatus = Ui.text(this, "", 14, Ui.MUTED);
         dlcStatus.setLineSpacing(0, 1.15f);
-        LinearLayout.LayoutParams dlcParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dlcParams.bottomMargin = Ui.dp(this, 8);
-        play.addView(dlcStatus, dlcParams);
-        Ui.button(this, play, "Install DLC package", false, v -> pickFile(REQUEST_PICK_DLC));
-        dlcRemoveButton = Ui.button(this, play, "Remove all DLC", false, v -> {
+        dlc.addView(dlcStatus);
+        Ui.button(this, dlc, "Install DLC package", false, v -> pickFile(REQUEST_PICK_DLC));
+        dlcRemoveButton = Ui.button(this, dlc, "Remove all DLC", false, v -> {
             Dlc.removeAll(this);
             message = "";
             refresh();
         });
-
-        Ui.section(this, play, "Logs");
-        exportButton = Ui.button(this, play, "Export logs", false, v -> exportLogs());
 
         // Settings are rows that step through their values, so a controller
         // can change them with A alone.
@@ -242,10 +286,7 @@ public class LauncherActivity extends Activity {
         submissionButton = Ui.row(this, advanced, "GPU submission",
                 v -> cycle(GameSettings.SUBMIT_EVERY_DRAWS, SUBMIT_EVERY_DRAWS));
         readbackButton = Ui.row(this, advanced, "Texture readback", v -> cycleReadback());
-        fpsButton = Ui.row(this, advanced, "Frame rate counter", v -> {
-            GameActivity.setFpsCounter(this, (GameActivity.fpsCounter(this) + 1) % 3);
-            refresh();
-        });
+        fpsButton = Ui.row(this, advanced, "Frame rate counter", v -> cycleFpsCounter());
         hintsButton = Ui.row(this, advanced, "Performance hints", v -> {
             FramePerformance.setEnabled(this, !FramePerformance.enabled(this));
             refresh();
@@ -295,6 +336,9 @@ public class LauncherActivity extends Activity {
             }
             refresh();
         });
+        if (savedInstanceState != null) {
+            pages.select(savedInstanceState.getInt("page", HOME));
+        }
     }
 
     private String versionName() {
@@ -355,6 +399,40 @@ public class LauncherActivity extends Activity {
         }, "LogExport").start();
     }
 
+    private void show(int index) {
+        pages.select(index);
+        message = "";
+        refresh();
+        if (index != HOME) {
+            pages.get(index).requestFocus(View.FOCUS_DOWN);
+        }
+    }
+
+    /** Back (B on a controller) leads to the first page before it closes the app. */
+    @Override
+    public void onBackPressed() {
+        if (pages.selected() != HOME) {
+            show(HOME);
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    private void cycleFpsCounter() {
+        GameActivity.setFpsCounter(this, (GameActivity.fpsCounter(this) + 1) % 3);
+        refresh();
+    }
+
+    /** What fits in the scoreboard's cell: the version in a driver's name, such as V39. */
+    private static String shortDriver(String name) {
+        if (name == null) {
+            return "System";
+        }
+        java.util.regex.Matcher version =
+                java.util.regex.Pattern.compile("\\b[A-Za-z]\\d+(\\.\\d+)*\\b").matcher(name);
+        return version.find() ? version.group() : "Custom";
+    }
+
     private void toggleFlag(String key) {
         try {
             GameSettings.setFlag(this, key, !GameSettings.getFlag(this, key, false));
@@ -389,8 +467,8 @@ public class LauncherActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        if (tabs != null) {
-            outState.putInt("tab", tabs.selected());
+        if (pages != null) {
+            outState.putInt("page", pages.selected());
         }
     }
 
@@ -431,29 +509,34 @@ public class LauncherActivity extends Activity {
         String driver = GpuDriver.displayName(this);
         String gpu = GpuInfo.name(this);
         if (!gpu.isEmpty()) {
-            text.append("\n\nGPU: ").append(gpu);
+            text.append("\n").append(gpu);
             if (GpuInfo.isMali(this)) {
                 text.append("\nNot optimized for Mali yet: performance is hit or miss.");
             }
         }
-        text.append(gpu.isEmpty() ? "\n\n" : "\n").append("GPU driver: ")
+        text.append(gpu.isEmpty() ? "\n" : ", ")
                 .append(driver != null ? driver : "system driver");
-        if (!message.isEmpty()) {
-            text.append("\n\n").append(message);
-        }
         status.setText(text);
+        notice.setText(message);
+        notice.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
+        boolean home = pages.selected() == HOME;
+        homeButton.setVisibility(home ? View.GONE : View.VISIBLE);
+        settingsButton.setVisibility(home ? View.VISIBLE : View.GONE);
 
         accessButton.setVisibility(!access && !installing ? View.VISIBLE : View.GONE);
         installButton.setVisibility(!installed && !installing ? View.VISIBLE : View.GONE);
         cancelButton.setVisibility(installing ? View.VISIBLE : View.GONE);
         progress.setVisibility(installing ? View.VISIBLE : View.GONE);
-        startButton.setEnabled(installed && !installing);
+        startButton.setVisibility(installed && !installing ? View.VISIBLE : View.GONE);
         exportButton.setEnabled(!exporting);
         int frameRate = GameSettings.get(this, GameSettings.FRAME_RATE, 30);
         frameRateButton.set(frameRate + " fps", frameRate == 30
                 ? "The original, recommended"
                 : "Above 30 can be buggy, and knockouts happen more often");
+        frameRateCell.set(String.valueOf(frameRate));
         int scale = GameSettings.get(this, GameSettings.RESOLUTION_SCALE, 1);
+        resolutionCell.set(720 * scale + "p");
+        driverCell.set(shortDriver(driver));
         resolutionButton.set((1280 * scale) + " x " + (720 * scale),
                 scale == 1 ? "The original" : null);
         upscalerButton.set(UPSCALERS[upscaler()][1]);
@@ -479,6 +562,8 @@ public class LauncherActivity extends Activity {
                                 + "phone, and might break graphics; switch back if it does"
                         : null);
         int fpsCounter = GameActivity.fpsCounter(this);
+        fpsCell.set(fpsCounter == GameActivity.FPS_STATS ? "Stats"
+                : fpsCounter == GameActivity.FPS_ONLY ? "On" : "Off");
         fpsButton.set(fpsCounter == GameActivity.FPS_STATS ? "With CPU, GPU and temperatures"
                 : fpsCounter == GameActivity.FPS_ONLY ? "On" : "Off",
                 fpsCounter == GameActivity.FPS_STATS ? "What the phone lets the app read" : null);
@@ -504,7 +589,7 @@ public class LauncherActivity extends Activity {
                 dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
         profileButton.set(GameSettings.getFlag(this, GameSettings.PROFILE, false) ? "On" : "Off",
                 "Writes timings to FNCReborn.log");
-        for (View row : new View[] {frameRateButton, resolutionButton, msaaButton,
+        for (View row : new View[] {frameRateCell, resolutionCell, frameRateButton, resolutionButton, msaaButton,
                 occlusionButton, shaderStorageButton, boundAreaButton, upscalerButton,
                 queuedFramesButton, submissionButton, readbackButton, fpsButton, hintsButton,
                 touchButton, touchVibrationButton, audioDriverButton, frameGenerationButton,
@@ -563,11 +648,13 @@ public class LauncherActivity extends Activity {
                     .append(" could not be installed (see FNCReborn.log)");
         }
         dlcStatus.setText(dlcText);
+        dlcCell.set(dlc.isEmpty() ? "None" : String.valueOf(dlc.size()));
         dlcRemoveButton.setVisibility(!dlc.isEmpty() || dlcQueue[0] > 0 || dlcQueue[1] > 0
                 ? View.VISIBLE : View.GONE);
         driverButton.setVisibility(!installing ? View.VISIBLE : View.GONE);
         systemDriverButton.setVisibility(!installing && driver != null ? View.VISIBLE : View.GONE);
-        if (installed && !installing && (tabs == null || tabs.selected() == 0)) {
+        // Nothing focused yet, or what was focused is gone.
+        if (home && installed && !installing && getCurrentFocus() == null) {
             startButton.requestFocus();
         }
     }
@@ -651,9 +738,7 @@ public class LauncherActivity extends Activity {
         final File game = Storage.gameFolder(this);
         final IsoInstaller running = new IsoInstaller();
         installer = running;
-        if (tabs != null) {
-            tabs.select(0);
-        }
+        pages.select(HOME);
         message = "";
         refresh();
         updateProgress(running);

@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="Fisticuffs icon: a boxing glove in amber scoreboard bulbs"></p>
+<p align="center"><img src="docs/icon.png" width="128" alt="Fisticuffs icon: a pair of boxing gloves in amber scoreboard bulbs"></p>
 
 # Fisticuffs
 
@@ -153,9 +153,9 @@ Without it the APK is left unsigned (`dist/Fisticuffs-android-release.apk`).
    app copies the game files (about 5.5 GB) into its private storage, which
    Android reads faster than shared storage. Only the disc version this port
    was made with is accepted.
-3. Optional: tap **Install GPU driver (.zip)** to use a Turnip driver package
+3. Optional: tap **Driver**, then **Install GPU driver (.zip)**, to use a Turnip driver package
    (the format other Android emulators use).
-4. Tap **Start game**.
+4. Tap **Play**.
 
 A controller works best. Without one, on-screen touch controls appear. The
 movement stick and the punch stick appear where your thumbs land in the lower

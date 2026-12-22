@@ -1,3 +1,4 @@
+// Modified for Fisticuffs (see NOTICE).
 package io.github.fncreborn.android;
 
 import android.app.Activity;
@@ -46,9 +47,10 @@ public class ControlsActivity extends Activity {
         super.onCreate(savedInstanceState);
         parse(GameSettings.getText(this, GameSettings.BUTTON_MAP));
 
-        LinearLayout column = Ui.page(this);
-        Ui.header(this, column, "Controls", "Which controller button acts as which game button");
-        hint = Ui.card(this, column);
+        Ui.Page page = Ui.page(this, "Controls");
+        page.stripButton(this, "Done", v -> finish());
+        hint = Ui.card(this, page.column);
+        LinearLayout column = Ui.panel(this, page.column);
 
         Ui.section(this, column, "Layout");
 
@@ -69,8 +71,6 @@ public class ControlsActivity extends Activity {
                 refresh();
             });
         }
-        Ui.section(this, column, " ");
-        Ui.button(this, column, "Done", true, v -> finish());
         refresh();
     }
 

@@ -11,7 +11,7 @@ log_file = "@HOME@/FNCReborn.log"
 fnc_frame_rate = 30
 vsync = false
 fullscreen = true
-resolution_scale = 1       # 1 = 720p, 2 = 1440p internal resolution
+resolution_scale = 1       # 720p, which the game was made for
 # Frames the game may prepare ahead of the GPU (1 to 3). Fewer means less
 # input lag; more means a steadier frame rate.
 vulkan_frames_in_flight = 2

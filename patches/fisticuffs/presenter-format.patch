@@ -1,0 +1,15 @@
+# The presenter compares the format its final paint pipeline was made for, but never
+# stored it. So it waited for the previous paint and made the pipeline again at every
+# repaint. Also rexglue-sdk #507; found in Black Mesa Tennis (its F2).
+--- a/src/ui/vulkan/vulkan_presenter.cpp
++++ b/src/ui/vulkan/vulkan_presenter.cpp
+@@ -2126,6 +2126,9 @@
+                 swapchain_effect, paint_context_.swapchain_render_pass);
+             if (swapchain_effect_pipeline.swapchain_pipeline == VK_NULL_HANDLE) {
+               guest_output_flow.effect_count = 0;
++            } else {
++              swapchain_effect_pipeline.swapchain_format =
++                  paint_context_.swapchain_render_pass_format;
+             }
+           }
+         }

@@ -14,7 +14,7 @@ BUILD="${FNC_BUILD_DIR:-$ROOT/build}"
 SDK_SRC="$BUILD/rexglue-sdk"
 STAGED="$BUILD/rexglue-sdk-staged"
 SDK_REPO="${SDK_REPO:-https://github.com/rexglue/rexglue-sdk.git}"
-SDK_COMMIT="c94f5ebdcb3c9d1a460ca48e04f9758448f8d518"   # ReXGlue SDK v0.10.0, as setup.ps1
+SDK_COMMIT="c94f5ebdcb3c9d1a460ca48e04f9758448f8d518"   # ReXGlue SDK v0.10.0
 PATCHES="${FNC_PATCHES_DIR:-$ROOT/patches}"
 
 step() { printf '\n==> %s\n' "$*"; }

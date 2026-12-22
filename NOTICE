@@ -35,13 +35,14 @@ Fisticuffs is a work based on FNC Reborn Android by zorcerer and FNC Reborn by
 Whompay and is distributed under the same license (Apache License, Version 2.0).
 It adds scripts/build.sh, scripts/stage-sdk.sh, scripts/use_version.sh,
 scripts/pack-ids.sh, scripts/make-signing-key.sh, .github/workflows/release-
-app.yml, patches/series, patches/fisticuffs/, tools/logo/, the app's
-RunArchive.java, LogExporter.java, BulbBoard.java, GamePack.java, Updater.java
-and LogUpload.java, and its own icon, which replaces the boxing glove icon
-above. It modifies the Linux and Android build scripts, the Android app (its
-name, application ID and storage folder, GameActivity.java,
+app.yml, patches/series, patches/fisticuffs/, tools/logo/, tools/check_repo.py,
+docs/DEVLOG.md, the app's RunArchive.java, LogExporter.java, BulbBoard.java,
+GamePack.java, Updater.java and LogUpload.java, and its own icon, which replaces
+the boxing glove icon above. It modifies the Linux and Android build scripts,
+the Android app (its name, application ID and storage folder, GameActivity.java,
 LauncherActivity.java, ControlsActivity.java, Ui.java, Storage.java,
-build.gradle), project/src/fnc_perf_log.cpp and the documentation.
+build.gradle), project/src/fnc_perf_log.cpp and the documentation. It leaves out
+the Windows installer, scripts and tools of FNC Reborn.
 
 "Fight Night" and "Fight Night Champion" are trademarks of their owner. FNC
 Reborn is not affiliated with or endorsed by the rights holders, and this notice

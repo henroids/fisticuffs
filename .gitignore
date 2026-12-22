@@ -13,10 +13,9 @@
 *.lnx
 *.vce
 
-# Python and Rust build output
+# Python build output
 __pycache__/
 *.pyc
-installer/target/
 
 # Written by the recompiler next to the manifest
 config/generated/

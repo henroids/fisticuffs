@@ -13,8 +13,10 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status:** plan step 1 (tooling) is written, as build 1. It has not been built or run on
-a device yet: that is the start of step 2. See section 6.
+**Status (build 15):** steps 1 and 2 are done for the Thor: it runs at a steady 30 FPS in the
+ring, 143 passes a frame, GPU ~75% busy at ~630 MHz, CPU ~2.5 cores. Step 4 (F15) and F2 are
+in build 15, waiting for the owner's test (launcher: Advanced > "Build 15 test"). Every round
+is in `docs/DEVLOG.md`; keep it, and this file, current with every build.
 
 Written 2026-12-22, from upstream `zorcerer/fncreborn-android` at `b85fed5` (v2.0.2,
 2026-12-14) and `henroids/black-mesa-tennis` at `a610103` (Table Tennis v108,
@@ -55,8 +57,8 @@ renderer branch `1262a42`).
     (recompiled) sources, `.so` files or APKs. The one APK that is published is the app
     release (since build 12), which GitHub builds from this source without any game code.
   - The owner uses his own legally obtained disc. **Never share or ask him to upload the
-    game pack** (`Fisticuffs-game.zip`, `libmain.so`): it is recompiled game code. That includes the APKs on upstream's
-    Releases page; build from source instead. No links to game files.
+    game pack** (`Fisticuffs-game.zip`, `libmain.so`): it is recompiled game code. The same goes for the APKs on
+    upstream's Releases page. No links to game files.
   - Don't reproduce commercial artwork (cover/box art) in the app or docs.
 - **Licence:** upstream is **Apache-2.0**, based on FNC Reborn by Whompay (Apache-2.0).
   Keep `LICENSE` and `NOTICE`, credit **"FNC Reborn by Whompay"** and **"FNC Reborn
@@ -78,7 +80,9 @@ renderer branch `1262a42`).
   Anything that skips or changes drawing stays switchable (Table Tennis used one
   launcher switch, "Hidden passes: Skipped / Drawn") and is listed in a visual-risk
   table in the docs.
-- **Clean up as you go.** Experiments run through **one temporary launcher "Test"
+- **Clean up as you go**, as the owner asked for again on 2026-12-22. `tools/check_repo.py`
+  runs on every push and before every app build, and stops them at unused code, resources and
+  files, broken links, or a build without a DEVLOG entry. Experiments run through **one temporary launcher "Test"
   row**; the build that reports a result removes the experiment's code, switches,
   counters and the row. Only fixes that measurably help, and diagnostics that are
   actually read, stay.
@@ -134,8 +138,11 @@ Turnip builds the owner has: https://github.com/StevenMXZ/Adreno-Tools-Drivers/r
 
 ### 4.2 Build (Linux / WSL)
 
-Upstream's README and `docs/BUILDING.md`; Windows files (`setup.bat`, `installer/`,
-`scripts/setup.ps1`) are kept from FNC Reborn and unused on Android.
+See `docs/BUILDING.md`. The Windows files of FNC Reborn were removed in build 15 (if an
+upstream merge brings changes to them, delete them again). Still to go, with the next change
+that needs a new game pack anyway: the Windows parts of `project/`
+(`fnc_settings_menu.cpp`, `res/`, the x86 levels in `CMakeLists.txt`) and the comment about
+`setup.ps1` in `config/fnc_manifest.toml`.
 
 ```sh
 scripts/setup-linux.sh /path/to/extracted-game   # SDK (patched, linux-amd64), codegen, Linux build
@@ -186,7 +193,7 @@ scripts/build-android.sh app                     # app without the game → dist
   - *Game pack* = `libmain.so` (recompiled game + `project/src`). Only built on the
     owner's PC by `build.sh`, imported in the app (`GamePack.java`), never published.
   - So **SDK `.cpp`, shader and Java changes reach him by an app update alone**. A change
-    in the SDK's `include/` changes the `abi` id (`scripts/pack-ids.sh`) and he must run
+    in the SDK's `include/`, other than `rex/graphics`, changes the `abi` id (`scripts/pack-ids.sh`) and he must run
     `build.sh` again: batch those and tell him. Changes in `project/` only make the pack
     "older"; it keeps working.
 - **Audio gaps on the Thor (build 14):** `[apu] audio stats` showed 134 of 187.5 frames/s
@@ -304,7 +311,7 @@ Table Tennis results:
 | TT fix | What it does | Measured (Thor unless noted) | In FNC Android? | Carry over? |
 |---|---|---|---|---|
 | F1 | Texture exponent bias from fetch word 3 (upstream SDK #456) | correct textures | **Yes** (`posix-vulkan`) | — |
-| F2 | Presenter stores its swapchain format, so the paint pipeline isn't rebuilt every frame (#507) | correct output, less work | **No** | **Yes**, small |
+| F2 | Presenter stores its swapchain format, so the paint pipeline isn't rebuilt every frame (#507) | correct output, less work | **Yes**, build 15 | — |
 | F3 | Write-watch faults don't re-parse `/proc/self/maps` (#441) | ~+30% | **Yes** | — |
 | F4 | Multi-object waits sleep instead of spinning | freed a core | **Yes** (signal-woken waits) | — |
 | F5-F7 | No zero-timeout fence queries on KGSL (each cost ~13 ms); GPU progress from a memory marker (`vkCmdFillBuffer` of the submission id); presenter's tracker skips young fences | 29 → 36 FPS | **Partly**: `vulkan_fence_poll` off on Android | Compare; the marker approach may still help |
@@ -313,7 +320,7 @@ Table Tennis results:
 | F10-F12 | Game-specific: skip passes with no visible effect, and EDRAM render-target copies (EDRAM ownership transfers) | +2, +0.5, +1.4 FPS | n/a | Find FNC's own candidates with a census (6.3); visual-risk switch |
 | F13 | Stereo mix by the SDK, rear channels 0.25 | owner: much clearer | Upstream has its own stereo/audio options | Only if sound is muddy |
 | F14 | Repaint once per new game frame | no wasted paints | **Unknown** | With F8 |
-| **F15** | **Uploads recorded in front of the open render pass** instead of ending and restarting it. Uses page-generation stamps in `VulkanSharedMemory` to detect that no draw of the pass read those pages; `DeferredCommandBuffer` side list replayed at the pass-begin stream position | **256 → 68 passes/frame, 46.5 → 52.3 FPS** | **No.** Upstream only drops *unchanged* uploads (~280 → ~135 passes) | **Yes, top priority**: the biggest single win on a tiled GPU |
+| **F15** | **Uploads recorded in front of the open render pass** instead of ending and restarting it. Uses page-generation stamps in `VulkanSharedMemory` to detect that no draw of the pass read those pages; `DeferredCommandBuffer` side list replayed at the pass-begin stream position | **256 → 68 passes/frame, 46.5 → 52.3 FPS** | **No.** Upstream only drops *unchanged* uploads (~280 → ~135 passes) | **Build 15**, `uploads-before-pass.patch`; result pending |
 | F16 | Resolves of depth buffers that nothing reads are done 4 times per destination, then skipped | 51.9 → 55.5 FPS | n/a | Game-specific: census first |
 | **F17** | Plain colour resolves (8888, 1x, or 4x averaged) become one `vkCmdCopyImage` / `vkCmdResolveImage` from the render target to the host texture, sampled through a red/blue-swapped view; guest memory not written | 54.8 → 60 FPS, then GPU 96 → 86% | **No** | **Yes, with care**: see readback note below |
 | **F18** | Plain depth resolves written straight into the R32F host texture by a tiny compute shader (embedded SPIR-V) | GPU 83.5 → 81% | **No** | Yes, after F17 |
@@ -418,15 +425,14 @@ Each round: one build, one Test row (Off + variants), the owner plays a fixed sc
 (e.g. one Fight Now round in the same venue, same fighters, ~2-3 minutes), exports
 logs. Report FPS and load per variant with device/driver/settings.
 
-1. **Set up the fork's tooling.** *(Written as build 1; see 4.2. Not yet built on the
-   owner's PC or run on a device.)*
+1. **Set up the fork's tooling.** *(Done, build 1; see 4.2.)*
    - Fresh-SDK-per-build patching that fails loudly.
    - Our patches in their own files.
    - A decision on `applicationId`.
    - "Export logs" zip and per-run archives (`[FNC-PERF]` already has most numbers;
      add per-run settings and GPU busy % × clock).
    - A `use_version` script to go back to any build number.
-2. **Baseline** on the Thor (Turnip V39) and the Duo (system driver *and* Turnip), at
+2. *(Thor: done, build 13.)* **Baseline** on the Thor (Turnip V39) and the Duo (system driver *and* Turnip), at
    upstream defaults (30 FPS cap), plus an uncapped run to see headroom.
    - Turn on `vulkan_gpu_timing` and the counters.
    - Note: passes/frame, draws/frame, resolves and readbacks by kind, GPU-command-thread
@@ -434,7 +440,7 @@ logs. Report FPS and load per variant with device/driver/settings.
 3. **F19 persistent pipeline cache.** Easy, and expected to remove scene-change stutter
    on the system driver. Check with the log line upstream already writes (what the
    pipeline storage loaded).
-4. **F15 uploads before the pass.** Expect passes/frame to drop from ~135 well below
+4. *(In build 15.)* **F15 uploads before the pass.** Expect passes/frame to drop from ~135 well below
    100. Biggest expected GPU win; compare with upstream's skip-unchanged on and off.
 5. **Presenter check (F2/F8/F14).** Count game frames vs screen paints per second; Table
    Tennis found only half the frames were shown.

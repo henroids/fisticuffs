@@ -40,7 +40,12 @@ public class LauncherActivity extends Activity {
     private static final int HOME = 0, SETTINGS = 1, ADVANCED = 2, DLC = 3;
     // The values the game accepts (see FNCReborn.toml).
     private static final int[] FRAME_RATES = {30, 40, 50, 60, 120};
-    private static final int[] SCALES = {1, 2};
+    // What build 15 measures; goes with the build that reports the result.
+    private static final String[][] TESTS = {
+        {"Off", "The normal settings"},
+        {"A", "Uploads are copied without comparing them first"},
+        {"B", "Uploads the old way, as in build 14"},
+    };
     // Frames generated between two game frames: off, 2x, 3x.
     private static final int[] FRAME_GENERATION_MODES = {0, 1, 2};
     // lsfg-vk flow scale in percent; 70 is the default.
@@ -103,7 +108,7 @@ public class LauncherActivity extends Activity {
     private final Runnable sendNewLogs = this::sendNewLogs;
     private boolean exporting;
     private Ui.Row frameRateButton;
-    private Ui.Row resolutionButton;
+    private Ui.Row testButton;
     private Ui.Row msaaButton;
     private Ui.Row occlusionButton;
     private Ui.Row shaderStorageButton;
@@ -126,7 +131,7 @@ public class LauncherActivity extends Activity {
     private View homeButton;
     private View settingsButton;
     private Ui.Cell frameRateCell;
-    private Ui.Cell resolutionCell;
+    private Ui.Cell upscalerCell;
     private Ui.Cell driverCell;
     private Ui.Cell fpsCell;
     private Ui.Cell dlcCell;
@@ -164,8 +169,7 @@ public class LauncherActivity extends Activity {
         LinearLayout cells = Ui.cells(this, home);
         frameRateCell = new Ui.Cell(this, cells, "Frame rate",
                 v -> cycle(GameSettings.FRAME_RATE, FRAME_RATES));
-        resolutionCell = new Ui.Cell(this, cells, "Resolution",
-                v -> cycle(GameSettings.RESOLUTION_SCALE, SCALES));
+        upscalerCell = new Ui.Cell(this, cells, "Upscaling", v -> cycleUpscaler());
         driverCell = new Ui.Cell(this, cells, "Driver", v -> show(ADVANCED));
         fpsCell = new Ui.Cell(this, cells, "Show FPS", v -> cycleFpsCounter());
         dlcCell = new Ui.Cell(this, cells, "DLC", v -> show(DLC));
@@ -241,8 +245,6 @@ public class LauncherActivity extends Activity {
         Ui.section(this, settings, "Graphics");
         frameRateButton = Ui.row(this, settings, "Frame rate limit",
                 v -> cycle(GameSettings.FRAME_RATE, FRAME_RATES));
-        resolutionButton = Ui.row(this, settings, "Rendering resolution",
-                v -> cycle(GameSettings.RESOLUTION_SCALE, SCALES));
         upscalerButton = Ui.row(this, settings, "Upscaling", v -> cycleUpscaler());
         queuedFramesButton = Ui.row(this, settings, "Frames queued for the GPU",
                 v -> cycle(GameSettings.FRAMES_IN_FLIGHT, QUEUED_FRAMES));
@@ -301,6 +303,19 @@ public class LauncherActivity extends Activity {
         turnipButton = Ui.row(this, advanced, "Turnip rendering", v -> {
             GpuDriver.setTurnipMode(this,
                     TURNIP_MODES[(turnipMode() + 1) % TURNIP_MODES.length][0]);
+            refresh();
+        });
+
+        Ui.section(this, advanced, "Test");
+        testButton = Ui.row(this, advanced, "Build 15 test", v -> {
+            try {
+                int next = (test() + 1) % TESTS.length;
+                GameSettings.setFlag(this, GameSettings.SKIP_UNCHANGED_UPLOADS, next != 1);
+                GameSettings.setFlag(this, GameSettings.UPLOADS_BEFORE_PASS, next != 2);
+                message = "";
+            } catch (IOException e) {
+                message = e.getMessage() != null ? e.getMessage() : e.toString();
+            }
             refresh();
         });
 
@@ -788,12 +803,11 @@ public class LauncherActivity extends Activity {
                 ? "The original, recommended"
                 : "Above 30 can be buggy, and knockouts happen more often");
         frameRateCell.set(String.valueOf(frameRate));
-        int scale = GameSettings.get(this, GameSettings.RESOLUTION_SCALE, 1);
-        resolutionCell.set(720 * scale + "p");
+        upscalerCell.set(UPSCALERS[upscaler()][1].split(" ")[0]);
         driverCell.set(shortDriver(driver));
-        resolutionButton.set((1280 * scale) + " x " + (720 * scale),
-                scale == 1 ? "The original" : null);
-        upscalerButton.set(UPSCALERS[upscaler()][1]);
+        upscalerButton.set(UPSCALERS[upscaler()][1],
+                "From the game's own 1280 x 720 to your screen");
+        testButton.set(TESTS[test()][0], TESTS[test()][1]);
         msaaButton.set(GameSettings.getFlag(this, GameSettings.MSAA, false) ? "On" : "Off",
                 "Off creates single-sample surfaces, so there is no MSAA pass.");
         occlusionButton.set(
@@ -843,7 +857,7 @@ public class LauncherActivity extends Activity {
                 dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
         profileButton.set(GameSettings.getFlag(this, GameSettings.PROFILE, false) ? "On" : "Off",
                 "Writes timings to FNCReborn.log");
-        for (View row : new View[] {updateRow, packRow, frameRateCell, resolutionCell, frameRateButton, resolutionButton, msaaButton,
+        for (View row : new View[] {updateRow, packRow, frameRateCell, upscalerCell, frameRateButton, testButton, msaaButton,
                 occlusionButton, shaderStorageButton, boundAreaButton, upscalerButton,
                 queuedFramesButton, submissionButton, readbackButton, fpsButton, hintsButton,
                 touchButton, touchVibrationButton, audioDriverButton, frameGenerationButton,
@@ -1114,6 +1128,11 @@ public class LauncherActivity extends Activity {
             message = e.getMessage() != null ? e.getMessage() : e.toString();
         }
         refresh();
+    }
+
+    private int test() {
+        return !GameSettings.getFlag(this, GameSettings.UPLOADS_BEFORE_PASS, true) ? 2
+                : !GameSettings.getFlag(this, GameSettings.SKIP_UNCHANGED_UPLOADS, true) ? 1 : 0;
     }
 
     private int turnipMode() {

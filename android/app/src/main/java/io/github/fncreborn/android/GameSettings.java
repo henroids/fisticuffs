@@ -16,7 +16,8 @@ import java.util.regex.Pattern;
  */
 final class GameSettings {
     static final String FRAME_RATE = "fnc_frame_rate";
-    static final String RESOLUTION_SCALE = "resolution_scale";
+    static final String UPLOADS_BEFORE_PASS = "vulkan_uploads_before_pass";
+    static final String SKIP_UNCHANGED_UPLOADS = "vulkan_shared_memory_skip_unchanged";
     static final String FRAME_GENERATION = "fnc_frame_generation";
     static final String FRAME_GENERATION_PERFORMANCE = "fnc_frame_generation_performance";
     static final String FRAME_GENERATION_FLOW = "fnc_frame_generation_flow_scale";

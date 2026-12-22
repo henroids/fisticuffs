@@ -1,8 +1,7 @@
 # Third-party notices
 
-This repository does not bundle any third-party code or binaries. During the
-build, `scripts/setup.ps1` (Windows) or `scripts/setup-linux.sh` and
-`scripts/build-android.sh` (Android) download the ReXGlue SDK and its
+This repository does not bundle third-party code or binaries, except the fonts listed below. During the
+build, `scripts/setup-linux.sh` and `scripts/build-android.sh` download the ReXGlue SDK and its
 dependencies (git submodules) and compile them on your machine. The resulting
 files in `build` and `dist` are covered by the licenses below. If you
 redistribute any built files, you are responsible for complying with them.
@@ -75,7 +74,7 @@ project's full license text is in its folder there.
 | SPIRV-Tools, SPIRV-Headers, Vulkan-Headers, Vulkan-Loader | Apache-2.0 |
 | Catch2, utfcpp | BSL-1.0 |
 
-The list reflects the SDK version pinned in `scripts/setup.ps1`; the SDK's own
+The list reflects the SDK version pinned in `scripts/stage-sdk.sh`; the SDK's own
 repository is authoritative.
 
 ## Android build
@@ -104,7 +103,5 @@ it on the device.
 
 ## Game data
 
-Nothing in this repository comes from the game. `tools/display_tab` reads and
-patches the `fe.big` file of your own copy of the game, on your own PC, during
-setup. Fight Night Champion and everything extracted or generated from it
-remain the property of their owner.
+Nothing in this repository or its releases comes from the game. Fight Night Champion
+and everything extracted or generated from it remain the property of their owner.

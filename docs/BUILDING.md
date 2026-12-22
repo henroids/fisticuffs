@@ -1,70 +1,48 @@
 # Building
 
-The easy way is **Setup** (`installer/`, see [installer/README.md](../installer/README.md)).
-It downloads a portable toolchain (LLVM/clang, CMake, Ninja and Microsoft's C++
-headers and libraries through xwin) and runs the same steps as below without
-Visual Studio or Python:
+There are two parts, built in different places:
 
+| Part | Contents | Built by | Result |
+|---|---|---|---|
+| **App** | Launcher, engine, GPU plugin. No game code | GitHub, for every release | `Fisticuffs-<build>.apk` |
+| **Game pack** | The game's program, recompiled from your disc (`libmain.so`) | Your PC | `Fisticuffs-game.zip` |
+
+The app checks that a pack was built against the same SDK headers (`scripts/pack-ids.sh`).
+
+## The game pack
+
+On Ubuntu 24.04, or Windows 11 with WSL2 (`wsl --install -d Ubuntu-24.04` in an administrator
+PowerShell):
+
+```sh
+bash scripts/build.sh "/mnt/c/Games/FNC.iso"             # first time
+git pull && bash scripts/build.sh                        # later
+bash scripts/use_version.sh 3 && bash scripts/build.sh   # an earlier build
 ```
-FNCReborn-Setup --cli --dir C:\FNCReborn --iso "D:\Games\Fight Night Champion.iso" --accept-license
-```
 
-`setup.bat` is the developer path. It needs Visual Studio 2022 and runs `scripts/setup.ps1`, which performs the steps below. Each step
-records its completion in `build/stamps`, so running setup again continues
-where it stopped, and redoes a step only when its inputs changed (for example
-after you pull an update).
-
-| Step | Output |
+| Step | What it does |
 |---|---|
-| 1. Find Visual Studio 2022 and load its x64 build environment | – |
-| 2. Build `tools/xiso_extract` and extract your `.iso` | `dist/game` |
-| 3. Download the ReXGlue SDK at the pinned commit, apply `patches/rexglue-sdk.patch`, build and install it | `build/rexglue-sdk`, `build/sdk` |
-| 4. Recompile `dist/game/default.xex` with `config/fnc_manifest.toml` | `build/generated` |
-| 5. Compile the game and copy it with the SDK's DLLs and the default settings | `build/game`, `dist/FNCReborn.exe`, `dist/FNCReborn.toml` |
-| 6. Add the DISPLAY tab to the Settings screen (needs Python 3; skipped with a warning otherwise) | `dist/game/databigs/xenon/fe.big` (original kept as `fe.big.orig`) |
+| 1 | Installs clang 19, CMake, Ninja, a JDK and headers with `apt` |
+| 2 | Takes `default.xex` out of the ISO and checks its SHA-1 |
+| 3 | Fetches the SDK at its pinned commit, applies `patches/series` to a clean copy (`stage-sdk.sh`), builds the recompiler and recompiles the game |
+| 4 | Installs the Android SDK and NDK r27c, accepting their licences |
+| 5 | Builds `libmain.so` and packs it (`build-android.sh pack`) |
 
-A log of the last run is written to `build/setup.log`.
+Everything is downloaded into `build/`, and later runs only redo what changed. Any patch that does
+not apply stops the build.
 
-## Options
+## The app
 
-```
-setup.bat -Iso "D:\Games\Fight Night Champion.iso"   # skip the file picker
-setup.bat -Clean                                     # redo steps 4 and 5
-```
+`.github/workflows/release-app.yml` builds and publishes it when `FISTICUFFS_BUILD` changes. In a
+fork: turn on Actions, run `bash scripts/make-signing-key.sh` once and save the key as the secret
+`FISTICUFFS_KEYSTORE_B64`. Without the secret the app is only compiled, as a check.
 
-To start completely from scratch, delete the `build` and `dist` folders. Your
-saves are in `Documents\FNCReborn` and are not touched.
-
-The recompiled code is built for the CPU of the PC that builds it: x86-64-v3
-(AVX2, FMA3; Intel Haswell / AMD Zen and newer) when available, x86-64-v2
-otherwise. To build for a different PC, pass `-DFNC_CPU_LEVEL=v2` or `v3` to the
-game's CMake configure step.
+On your own PC: `bash scripts/install-android-sdk.sh`, then `bash scripts/build-android.sh app`,
+which makes `dist/Fisticuffs-app.apk`. The script deletes an APK that has the game's code in it.
 
 ## Troubleshooting
 
-**"Visual Studio 2022 was not found" / "missing components"**
-Open the Visual Studio Installer, choose *Modify*, and make sure *Desktop
-development with C++* is selected along with the individual components *C++
-Clang Compiler for Windows* and *C++ CMake tools for Windows*.
-
-**"default.xex is not the version this port was made for"**
-The port's hooks refer to fixed addresses in one specific build of the game.
-Other versions will most likely not work.
-
-**The SDK download fails**
-Check your internet connection and run setup again. If the problem persists,
-delete `build/rexglue-sdk` and retry.
-
-**The build runs out of memory**
-Close other programs. Compiling the recompiled code needs a lot of RAM; 16 GB
-is the practical minimum.
-
-**The DISPLAY tab is missing**
-Install Python 3 from python.org (not the Microsoft Store placeholder) and run
-setup again. To undo the change, copy `fe.big.orig` over `fe.big` in
-`dist/game/databigs/xenon`.
-
-**The game starts but shows a black screen or crashes**
-Make sure your GPU driver is up to date and supports Direct3D 12. If the
-problem persists, open an issue and include `build/setup.log`,
-`dist/FNCReborn.log` and, after a crash, `dist/FNCReborn_crash.txt`.
+- **"This is a different version of the game":** only the disc version for USA and Europe works;
+  the hooks refer to fixed addresses in it.
+- **It runs out of memory:** give WSL more in `.wslconfig`, or build with `JOBS=2 bash scripts/build.sh`.
+- **To start over:** delete `build` and `dist`.

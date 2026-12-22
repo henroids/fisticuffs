@@ -5,9 +5,9 @@
 The Xbox 360 runs PowerPC code. Instead of emulating that CPU at runtime, the
 [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) translates every function
 in the game's executable (`default.xex`) to C++ ahead of time. The result is
-compiled with Clang into a normal x86-64 Windows program. The SDK also provides
+compiled with Clang into a normal ARM64 library. The SDK also provides
 the rest of the console: the kernel and system libraries, the Xenos GPU
-(translated to Direct3D 12), XMA audio and controller input.
+(translated to Vulkan), XMA audio and controller input.
 
 Fight Night Champion needs some game-specific help on top of that. This
 document lists what was changed and why.
@@ -104,13 +104,18 @@ In `patches/rexglue-sdk.patch`, `src/codegen/builders/vector.cpp`:
   your boxer's head, looking at the opponent. Before the next update the game's
   own values are put back, so the game's camera logic is not affected. The boxer
   positions come from the head bones the game's camera system tracks.
-- **DISPLAY tab** (`fnc_settings_menu.cpp`, `tools/display_tab`). Setup adds a
-  category with five rows to the Settings screen in your copy of `fe.big`; the
-  game's settings manager asks the exe for their values, which come from and
-  are saved to `FNCReborn.toml`.
-- **Overlays** (`fnc_fps_overlay.cpp`). F1 frame rate counter and F11
-  fullscreen. The SDK's developer overlays are off unless `dev_overlays` is set.
 - **Crash reports** (`fnc_sampler.cpp`). A crash writes `FNCReborn_crash.txt`
-  with the game function it happened in. A file named `profile_on` next to the
-  exe also starts a sampling profiler that logs where each game thread spends
-  its time.
+  with the game function it happened in. The profiler
+  (`fnc_profiler_posix.cpp`, launcher: Profiler) logs where each game thread spends its
+  time.
+
+## This fork's SDK patches
+
+In `patches/fisticuffs/`, each with its reason and measurement at the top:
+
+- **Audio queue** (`audio-queue.patch`). Android may take two device buffers at once; the queue is
+  now sized for that. It held half, and the rest played as silence.
+- **Presenter format** (`presenter-format.patch`). The final drawing step was built again at every
+  repaint, because the format it was made for was never stored.
+- **Uploads before the pass** (`uploads-before-pass.patch`). Memory a draw needs is copied in front
+  of the open render pass when no draw of that pass reads it, instead of cutting the pass in two.

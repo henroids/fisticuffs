@@ -30,3 +30,5 @@ rexglue-sdk-live-profile.patch
 
 # --- Fisticuffs (ours), as fisticuffs/<name>.patch
 fisticuffs/audio-queue.patch
+fisticuffs/presenter-format.patch
+fisticuffs/uploads-before-pass.patch

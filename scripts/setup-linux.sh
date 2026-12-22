@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux counterpart of setup.ps1: builds the patched ReXGlue SDK, recompiles
+# Builds the patched ReXGlue SDK, recompiles
 # the game from your own files and builds the port. A stepping stone for the
 # Android port, which shares the Vulkan backend and the POSIX runtime.
 #

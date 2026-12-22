@@ -10,10 +10,8 @@ Thanks for helping out. A few ground rules:
 
 ## Reporting bugs
 
-Include where in the game it happens, what you expected, and your device, GPU
-and GPU driver. Attach the zip that **Export logs** in the launcher makes. A
-screenshot you took yourself is fine. Problems with the Windows version belong
-in [FNC Reborn](https://github.com/whompay/FNCReborn).
+See [Reporting problems](README.md#reporting-problems). Problems with the Windows
+version belong in [FNC Reborn](https://github.com/whompay/FNCReborn).
 
 ## Making changes
 
@@ -26,4 +24,6 @@ in [FNC Reborn](https://github.com/whompay/FNCReborn).
 - Raise `FISTICUFFS_BUILD` for every build that is handed out, and start its commit
   message with that number (`v3: ...`): `scripts/use_version.sh` looks for it.
 - Android app changes go in `android/`.
+- Run `python3 tools/check_repo.py`: GitHub does too, and stops at unused code and files,
+  broken links in the documents, and a build without an entry in `docs/DEVLOG.md`.
 - Keep comments short and factual: what a hook does and why it is needed.

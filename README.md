@@ -1,78 +1,62 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="Fisticuffs icon: a pair of boxing gloves in amber scoreboard bulbs"></p>
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="Fisticuffs logo: a pair of boxing gloves in amber scoreboard bulbs">
+</p>
 
-# Fisticuffs
+<h1 align="center">Fisticuffs</h1>
 
-> **Fisticuffs** is a personal fork of
-> [FNC Reborn Android by zorcerer](https://github.com/zorcerer/fncreborn-android),
-> itself based on **FNC Reborn by Whompay**, aimed at lower GPU and CPU load and
-> steadier play. It installs as its own app next to upstream's, with its own
-> `Fisticuffs` folder. There are no APK downloads here: build it from your own disc
-> with [one command](#building). The text below is upstream's, adjusted where this
-> fork differs.
+<p align="center">
+  An unofficial native <b>Android (ARM64)</b> port of <i>Fight Night Champion</i> (Xbox 360, 2011),<br>
+  tuned for Snapdragon handhelds such as the <b>AYN Thor</b>: less heat, steadier play.
+</p>
 
-## FNC Reborn Android
+> [!IMPORTANT]
+> **This repository and its releases contain no game code, data or assets, and never will.**
+> You need **your own legally obtained disc**, as a disc image (ISO). Your PC turns its program
+> into a *game pack* for your own device. **Don't share the game pack**: it contains recompiled
+> code of your copy of the game. Please don't ask for or link to ISOs or game files.
 
-An unofficial Android (ARM64) port of **Fight Night Champion** (Xbox 360,
-2011), based on [FNC Reborn by Whompay](https://github.com/whompay/FNCReborn).
-The game's PowerPC code is statically recompiled with the
-[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) and runs as a native app
-with a Vulkan renderer, not under an emulator.
+> [!NOTE]
+> **I'm not a programmer. Claude, Anthropic's AI, writes this fork's changes**, on top of two
+> projects it depends on completely: [FNC Reborn by Whompay](https://github.com/whompay/FNCReborn)
+> and [FNC Reborn Android by zorcerer](https://github.com/zorcerer/fncreborn-android). See
+> [How this was made](#how-this-was-made).
 
-**This repository contains no game code or data, and the APK contains no game
-assets.** You need your own disc: the app installs the game's files from it.
-
-> [!IMPORTANT] 
-> A Snapdragon 8 Gen 2 class device (Adreno 740 with a Mesa
-> Turnip driver) runs the game at the default settings, 30 fps in the ring.
-> Mid-range Adreno 7-series devices currently sit around 15 to 20 fps in fights,
-> and Mali GPUs are not optimized yet. Details in
-> [Requirements](#requirements).
-
-> FNC Reborn Android is a fan project. It is not affiliated with, endorsed by or
-> sponsored by Electronic Arts, EA Sports, Microsoft or Whompay.
-
-For the Windows version, use [FNC Reborn](https://github.com/whompay/FNCReborn).
-
-**[Known issues](#known-issues)** · [Installing](#installing) ·
-[Building](#building) · [Playing](#playing) · [Settings](#settings)
+## Contents
+- [Status](#status)
+- [What you need](#what-you-need)
+- [Installing](#installing)
+- [Playing](#playing)
+- [Settings guide](#settings-guide)
+- [Known issues](#known-issues)
+- [Reporting problems](#reporting-problems)
+- [How this was made](#how-this-was-made)
+- [Repository layout](#repository-layout)
+- [Credits and license](#credits-and-license)
 
 ## Status
 
-Tested on a Retroid Pocket 6. Gameplay runs fine.
+**Playable at the original 30 FPS on the AYN Thor.** The game's program is recompiled ahead of
+time to ARM64 code with the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) and drawn with
+Vulkan. Numbers come from the app's own logs.
 
-## Known issues
+| Device | Chip (GPU) | GPU driver | Settings | Result |
+|---|---|---|---|---|
+| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults, build 13 | **30 FPS** in the ring. Graphics chip ~75% busy at ~630 MHz, CPU ~2.5 cores |
 
-> [!WARNING]
-> Read these before reporting a bug.
+Before this fork, zorcerer reported 30 FPS in the ring on the Retroid Pocket 6 (same chip) and
+15 to 20 FPS in fights on mid-range Adreno 7-series devices. Mali GPUs are much slower.
 
-| Issue | What to do |
-|---|---|
-| Now and then Android shows "FNC Reborn isn't responding" while the game keeps playing normally. | Tap **Wait**. The game is not affected. |
-| Above 30 fps the fight logic runs more often than it was made for, and knockouts happen noticeably more often. | Keep **Frame rate limit** at 30. |
-| The sound is occasionally 1.5 to 2 seconds behind the picture. A fix is being tested. | Restart the game if it happens. |
-| With **Texture readback: fast**, the fighters and the ring ropes can disappear for a moment. | Use **careful**, the default. |
-| Uninstalling the app also removes the installed game files. | Select your disc image again after reinstalling. |
-| The Settings screen has no **DISPLAY** tab. | On Android the display settings are in the launcher (see [Settings](#settings)). FNC Reborn is a port of the original game, not a gameplay or roster mod. |
+Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
-## Requirements
+## What you need
 
-- Your own Fight Night Champion (Xbox 360) disc, dumped to an `.iso` file, and
-  its files extracted to a folder (the one with `default.xex` and `databigs`).
-  `tools/xiso_extract` can extract them.
-- A 64-bit Linux PC with clang 19 or newer, CMake, Ninja, Git, rsync, a JDK (17 or
-  newer), curl, unzip and the X11 and Wayland headers (see `scripts/build.sh`). About 20 GB of free disk space.
-- An ARM64 Android 13 (or newer) device with Vulkan. An Adreno GPU with a
-  Mesa Turnip driver is what the port is tested with.
-- A GPU from roughly the last few years: **Adreno 6xx or newer, or Mali-G610
-  or newer.** The GPU emulation is heavy, and entry-level GPUs such as the
-  Mali-G57 MC2 (Helio G99) run the game at only a few frames per second.
-- Snapdragon 8 Gen 2 class hardware (Adreno 740 with Turnip) runs the game at
-  the default settings, 30 fps in the ring. Mid-range Adreno 7-series devices
-  sit around 15 to 20 fps in fights; slower hardware needs lower settings or
-  is not playable yet.
-- Mali GPUs are not tuned yet: the system driver may not start the game, and
-  speed is low. A PanVK driver installed with **Install GPU driver (.zip)**
-  usually works. Mali work is in progress, so this is subject to change.
+- **The game:** your own Fight Night Champion (USA, Europe) disc for Xbox 360, as an `.iso`.
+- **A device:** Android 13 or newer, ARM64, with Vulkan; an Adreno 6xx or newer GPU. A controller,
+  built in or connected, is best.
+- **A GPU driver:** on Snapdragon 8 Gen 2, a Turnip package such as Gen8 V39 from
+  [StevenMXZ/Adreno-Tools-Drivers](https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases).
+- **A PC, once, for the game pack:** Windows 11 with WSL2 (Ubuntu 24.04) or Ubuntu 24.04, about
+  20 GB of free disk space and 16 GB of memory.
 
 ### Checking your disc
 
@@ -96,107 +80,52 @@ trimmed XISO of the same disc give different hashes). If yours differs, check
 
 ## Installing
 
-There are two parts:
+### 1. Make the game pack on your PC
 
-- **The app** (launcher and engine, no game in it): download the newest
-  `Fisticuffs-<build>.apk` from this repository's Releases page. From then on it
-  offers new versions itself.
-- **The game pack**, `Fisticuffs-game.zip`: the game's program, recompiled from your
-  own disc. Build it on your PC (below), copy it to the device and select it in the
-  app. App updates keep it; the app says when it needs a new one. Do not share it: it
-  contains recompiled code of your game.
-
-Then follow [Playing](#playing).
-
-## Building
-
-On Ubuntu 24.04, or Windows 11 with WSL:
+In Ubuntu, with the path of your own ISO (`C:\Games\FNC.iso` is `/mnt/c/Games/FNC.iso`):
 
 ```sh
-bash scripts/build.sh "/mnt/c/Games/Fight Night Champion.iso"   # first time (a few hours)
-git pull && bash scripts/build.sh                               # every update
-bash scripts/use_version.sh 3 && bash scripts/build.sh          # go back to build 3
+git clone https://github.com/henroids/fisticuffs && cd fisticuffs
+bash scripts/build.sh "/mnt/c/Games/FNC.iso"
 ```
 
-It installs the build tools (it asks for your password), makes the game pack and,
-on Windows, copies `Fisticuffs-game.zip` to your Downloads folder. If it fails, it leaves
-`fisticuffs-build-log.txt` there. These are the steps it runs, for any Linux:
+It asks for your password to install the build tools, accepts the
+[Android SDK licences](https://developer.android.com/studio/terms) for you, and takes about an
+hour the first time. On Windows, `Fisticuffs-game.zip` ends up in your Downloads folder. If it
+fails, `fisticuffs-build-log.txt` is there instead. Details: [docs/BUILDING.md](docs/BUILDING.md).
 
-```sh
-scripts/setup-linux.sh /path/to/game-folder   # SDK, patches, recompiled game
-scripts/install-android-sdk.sh                # Android SDK and NDK, once
-scripts/build-android.sh pack                 # the game pack
-```
+### 2. Set up the app
 
-`install-android-sdk.sh` accepts the
-[Android SDK licence agreements](https://developer.android.com/studio/terms) on
-your behalf; read them first. Everything is downloaded into `build`. Finished
-steps are skipped when you run a script again.
+1. Install the newest `Fisticuffs-<build>.apk` from
+   [Releases](https://github.com/henroids/fisticuffs/releases). From then on the app offers new
+   versions itself and keeps your game pack.
+2. Open it and tap **Allow file access**.
+3. Tap **Select game pack (.zip)** and pick `Fisticuffs-game.zip`.
+4. Tap **Select disc image (.iso)** and pick your ISO. About 5.5 GB is copied into the app's
+   private storage.
+5. Tap **Driver**, then **Install GPU driver (.zip)**, and pick the Turnip package.
+6. Tap **Play**.
 
-### The app
-
-GitHub builds and publishes it (`.github/workflows/release-app.yml`) whenever
-`FISTICUFFS_BUILD` changes. In a fork, turn on Actions and add a signing key with
-`scripts/make-signing-key.sh`. `scripts/build-android.sh app` builds it yourself, as
-`dist/Fisticuffs-app.apk`. Point `FNC_SIGNING_PROPERTIES` at a properties file with
-`storeFile`, `storePassword`, `keyAlias` and `keyPassword` to sign it with your key.
+The app says so before an update that needs a new game pack: run
+`git pull && bash scripts/build.sh` and select the new zip under **Settings › Game pack**.
 
 ## Playing
 
-1. Open Fisticuffs and tap **Allow file access**.
-2. Tap **Select game pack (.zip)** and pick `Fisticuffs-game.zip`.
-3. Tap **Select disc image (.iso)** and pick the `.iso` of your own disc. The
-   app copies the game files (about 5.5 GB) into its private storage, which
-   Android reads faster than shared storage. Only the disc version this port
-   was made with is accepted.
-4. Optional: tap **Driver**, then **Install GPU driver (.zip)**, to use a Turnip driver package
-   (the format other Android emulators use).
-5. Tap **Play**.
-
-To leave the game, press **Select + Start** together, or **Back**, and choose
-**Quit to menu**.
-
-A controller works best. Without one, on-screen touch controls appear. The
-movement stick and the punch stick appear where your thumbs land in the lower
-left and lower right. Lean / Body, Push, Power and Block sit along the top edge
-for your index fingers. **Hide** at the top hides them.
-
-Saves, settings and the log (`FNCReborn.log`) are in the `Fisticuffs` folder.
-
-Uninstalling the app removes the game files with it; select your disc image
-again after reinstalling. Versions up to 0.1.1 put the game files in
-`Fisticuffs/game`. After updating, select your disc image once more, then delete
-that folder to free the space.
-
-### Settings
-
-The launcher sets the most useful ones. All of them are also in
-`Fisticuffs/FNCReborn.toml`.
-
-| Launcher button | Effect |
+| Buttons | Action |
 |---|---|
-| Frame rate limit | 30 (the original, recommended), 40, 50, 60 or 120 fps |
-| Rendering resolution | 1280 x 720 or 2560 x 1440 |
-| Upscaling | FSR 1, CAS or bilinear |
-| Texture readback | Careful (default), fast or full. Fast can make fighters and the ring ropes disappear for a moment; off breaks clothing and skin |
-| Touch controls | Auto (shown when no controller is connected, hidden once one is used), on or off |
-| Touch vibration | A short vibration on each touch button press, on (default) or off |
-| Controls | Remap buttons, or switch to a Nintendo layout (A/B and X/Y swapped) |
-| Frame rate counter | Shows the frame rate above the game |
-| Performance hints | On (default): asks Android for higher clocks when frames run late |
-| Audio buffer | Larger values fix crackling sound and add delay |
+| **Select + Start**, or **Back** | Quit to the menu (asks first) |
+| **Select** | Switches between the TV camera and a camera behind your boxer |
 
-Frame rates above 30 can be buggy or not work at all. Keep the limit at 30
-unless you want to experiment. The game's fight logic was made for 30 updates
-per second; above that it runs more often, and knockouts happen noticeably
-more often than they should.
+Without a controller, on-screen controls appear: the movement and punch sticks where your thumbs
+land, the other buttons along the top edge. Saves, settings and logs are in the `Fisticuffs`
+folder. Uninstalling removes the game files; saves stay.
 
 ### DLC
 
 DLC fighters come from your own Xbox 360 content packages: the `LIVE` or
 `PIRS` files of Fight Night Champion's DLC, copied from your console or its
-hard drive (for example with a USB drive or a tool such as Velocity). FNC
-Reborn doesn't include or download DLC.
+hard drive (for example with a USB drive or a tool such as Velocity). The app
+doesn't include or download DLC.
 
 Use **Install DLC package** in the launcher. The package is copied into the
 `Fisticuffs/dlc` folder and installed when the game next starts; you can also
@@ -204,46 +133,58 @@ put packages in that folder yourself. The log says what happened to each
 package (`[FNC-DLC]` lines), and packages that could not be installed stay in
 the folder with `.not-installed` added to their name.
 
-## How it works
+## Settings guide
 
-This repository is FNC Reborn with an Android build added. On top of
-Whompay's sources it adds:
+| Setting | Options | What it does |
+|---|---|---|
+| **Frame rate limit** | 30 (recommended) · 40 · 50 · 60 · 120 | The game was made for 30: its fight logic runs once per frame. Above 30, knockouts happen noticeably more often |
+| **Upscaling** | FSR 1 · CAS · bilinear | How the game's own 1280 x 720 picture is enlarged to your screen |
+| **Frames queued for the GPU** | 2 · 1 · 3 | Fewer: less input lag. More: steadier |
+| **Audio buffer** | 43 · 85 · 21 ms | Larger tolerates more hiccups and adds delay |
+| **Texture readback** (Advanced) | Careful · fast · full · off | Leave on careful. Fast makes fighters and ropes vanish for a moment, off breaks clothing and skin |
+| **Performance hints** (Advanced) | On · off | Asks Android for higher clocks when frames run late |
+| **Send logs to GitHub** | Off · on | For the developer: each game's logs go to a private repository, with a key of its own |
 
-| Path | Contents |
+All settings are also in `Fisticuffs/FNCReborn.toml`.
+
+## Known issues
+
+- Above 30 FPS, knockouts happen more often than they should.
+- Android can show "isn't responding" while the game plays on. Tap **Wait**.
+- Fighters can vanish for a moment after skipping a scene in a fight, and some menu text flickers
+  slightly.
+
+## Reporting problems
+
+Open an issue with what happened, where (venue, fighters, mode), your device and GPU driver, and
+the zip from **Settings › Export logs to a file**. It holds logs and a device report only. Please
+don't attach ISOs, game packs or other game files.
+
+## How this was made
+
+- **Whompay** made FNC Reborn, the Windows port with the game's fixes, and **zorcerer** made it
+  run on Android. Most of the code here is theirs.
+- **Claude** wrote what this fork adds: the split into app and game pack, updates and logs, the
+  scoreboard launcher, the build scripts and the performance work.
+- **I** set the direction, made the gloves of the logo, test every build on my own devices, report what I see
+  and decide what ships.
+
+The code wasn't reviewed by an experienced developer; read it with that in mind.
+
+## Repository layout
+
+| Path | What it is |
 |---|---|
-| `android` | The Android app: launcher, disc installer, settings, controls, GPU driver loading |
-| `patches/rexglue-sdk-posix-vulkan.patch` | Runs the SDK on Linux and Android with Vulkan |
-| `patches/rexglue-sdk-android.patch` | Android platform support, button remapping and audio settings |
-| `patches/rexglue-sdk-vulkan-*.patch` | Faster Vulkan rendering and texture readback |
-| `patches/rexglue-sdk-fsr1.patch` | FSR 1 and CAS upscaling |
-| `patches/rexglue-sdk-utility-drives.patch` | Mounts the `cache:` and `scratch:` drives the game needs for instant replays |
-| `patches/rexglue-sdk-optional-vertex-stores.patch` | Runs on GPUs without `vertexPipelineStoresAndAtomics` (the stock Mali drivers) |
-| `patches/rexglue-sdk-frame-generation.patch` | Lets the app add frame generation (lsfg-vk) to the Vulkan presenter |
-| `patches/rexglue-sdk-android-idle-waits.patch` | Lets the main and GPU threads sleep while idle instead of spinning |
-| `patches/rexglue-sdk-early-submission.patch` | Experimental: hands work to the GPU in smaller parts (launcher: GPU submission) |
-| `patches/rexglue-sdk-vulkan-message-limit.patch` | Stops drivers that repeat a message every draw from flooding the log |
-| `patches/rexglue-sdk-vulkan-transfer-area.patch` | Profiles transfer and clear bounds against their backing images |
-| `patches/rexglue-sdk-android-perf-defaults.patch` | Android defaults: no host occlusion queries, no shader/pipeline storage writes |
-| `project/src/fnc_android_jni.cpp` | What the app reads from the game, such as the frame rate |
-| `project/src/fnc_perf_log.cpp`, `fnc_profiler_posix.cpp` | Performance log and profiler for Linux and Android |
-| `scripts/*.sh` | The Linux and Android build scripts |
+| `android/` | The app: launcher, disc installer, settings, updates, logs |
+| `project/` | The game's side: hooks into the recompiled code, camera, performance log |
+| `config/` | What the recompiler has to know about the game |
+| `patches/` | Changes to the SDK: upstream's, and this fork's in `patches/fisticuffs/`; `patches/series` is the order |
+| `scripts/` | `build.sh` makes the game pack; `build-android.sh` is shared with the app's build on GitHub |
+| `tools/` | Disc extractor, logo sizes, and `check_repo.py`, which keeps the repository clean |
+| `docs/` | [Building](docs/BUILDING.md), [how the port works](docs/HOW_IT_WORKS.md), [development log](docs/DEVLOG.md) |
+| `HANDOFF.md` | Developer notes: rules, findings, plan |
 
-The Windows files from FNC Reborn (`installer`, `setup.bat`,
-`scripts/setup.ps1`) are kept as they are. See
-[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) for the game fixes.
-
-## Contributing
-
-Bug reports and fixes are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
-Include your device, GPU and driver, and attach `Fisticuffs/FNCReborn.log`.
-
-## Legal
-
-This repository contains only original source code, configuration files and
-patches to the BSD-licensed ReXGlue SDK. Neither the repository nor the release
-APKs include any game assets: no disc images or game files. You must provide
-the files from your own legally acquired copy of the game. Requests for or
-links to game files will be removed.
+## Credits and license
 
 FNC Reborn Android is a work based on **FNC Reborn by Whompay** and, like it,
 is released under the [Apache License 2.0](LICENSE). The [NOTICE](NOTICE) file
@@ -254,8 +195,6 @@ are covered by their own licenses; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). "Fight Night" and "Fight
 Night Champion" are trademarks of their owner and are used here only to name
 the game this project works with.
-
-## Credits
 
 - **FNC Reborn by Whompay**: the port this project is based on.
 - [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) by Tom Clay and
@@ -269,3 +208,6 @@ the game this project works with.
 - illusion, for the Fight Night Champion "Unlock FPS" patch in
   [xenia-canary/game-patches](https://github.com/xenia-canary/game-patches).
 - EA Canada, for the game.
+
+Fisticuffs is a fan project, not affiliated with or endorsed by Electronic Arts, Microsoft,
+Whompay or zorcerer.

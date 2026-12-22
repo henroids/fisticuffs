@@ -1,0 +1,99 @@
+# Before a picture is copied the short way, the app watches whether the game's own code reads
+# it. That took 150 frames after every change of scene, so the first eight seconds in the
+# ring ran at 20 FPS on a Retroid Pocket Duo (build 40). For pictures as wide as the screen
+# or half of it 9 frames are enough: the textures the game builds from copies (skin, clothes),
+# which are why it watches at all, never have that width.
+--- a/include/rex/graphics/vulkan/copy_tracker.h
++++ b/include/rex/graphics/vulkan/copy_tracker.h
+@@ -32,8 +32,10 @@
+   ~CopyTracker();
+ 
+   // At every copy, before it is made. `kind` stands for everything the copy is
+-  // made of. Returns whether only the GPU uses the destination.
+-  bool Begin(uint32_t start, uint32_t length, uint64_t kind, uint64_t frame);
++  // made of. `screen_wide`: as wide as the screen or half of it; a shorter look is enough,
++  // because no texture that the game builds has that width. Returns whether only the GPU uses
++  // the destination.
++  bool Begin(uint32_t start, uint32_t length, uint64_t kind, bool screen_wide, uint64_t frame);
+   // Keeps a destination on the way through guest memory for good, because
+   // something read it from there after it was copied directly.
+   void NeedMemory(uint64_t destination, const std::string& reader);
+@@ -64,6 +66,7 @@
+     uint64_t steady_since = 0;
+     uint64_t closed_since = 0;  // 0: pages open
+     uint64_t closed_last = 0;
++    bool screen_wide = false;
+     bool cpu_reads = false;
+     bool cpu_read_logged = false;
+     // The copies into it in this frame and in the last one that had any.
+--- a/src/graphics/vulkan/copy_tracker.cpp
++++ b/src/graphics/vulkan/copy_tracker.cpp
+@@ -16,6 +16,10 @@
+ constexpr uint64_t kSteadyFrames = 30;
+ // Frames without a read before it counts as the GPU's own.
+ constexpr uint64_t kProofFrames = 120;
++// The same for pictures as wide as the screen. Every change of scene starts over, and with the
++// numbers above the first eight seconds in the ring ran at 20 FPS on a Retroid Pocket Duo.
++constexpr uint64_t kSteadyFramesScreen = 3;
++constexpr uint64_t kProofFramesScreen = 6;
+ // Its pages are closed again this often: a write by the game opens them.
+ constexpr uint64_t kCloseAgainFrames = 64;
+ // Missing this many frames starts everything over.
+@@ -53,7 +57,8 @@
+   destination.closed_last = 0;
+ }
+ 
+-bool CopyTracker::Begin(uint32_t start, uint32_t length, uint64_t kind, uint64_t frame) {
++bool CopyTracker::Begin(uint32_t start, uint32_t length, uint64_t kind, bool screen_wide,
++                        uint64_t frame) {
+   gpu_only_ = false;
+   if (!length) {
+     return false;
+@@ -78,6 +83,7 @@
+     destination.count = 0;
+   }
+   destination.last_frame = frame;
++  destination.screen_wide = screen_wide;
+   const uint32_t index = destination.count++;
+   if (index >= kMaxPerFrame || index >= destination.count_before ||
+       destination.kinds_before[index] != kind) {
+@@ -87,7 +93,7 @@
+     destination.kinds[index] = kind;
+   }
+   gpu_only_ = !destination.cpu_reads && destination.closed_since &&
+-              frame >= destination.closed_since + kProofFrames;
++              frame >= destination.closed_since + (screen_wide ? kProofFramesScreen : kProofFrames);
+   return gpu_only_;
+ }
+ 
+@@ -108,7 +114,8 @@
+     if (destination.cpu_reads) {
+       log_read = !destination.cpu_read_logged;
+       destination.cpu_read_logged = true;
+-    } else if (frame >= destination.steady_since + kSteadyFrames &&
++    } else if (frame >= destination.steady_since +
++                            (destination.screen_wide ? kSteadyFramesScreen : kSteadyFrames) &&
+                (!destination.closed_since ||
+                 frame >= destination.closed_last + kCloseAgainFrames)) {
+       if (!Close(destination)) {
+--- a/src/graphics/vulkan/render_target_cache.cpp
++++ b/src/graphics/vulkan/render_target_cache.cpp
+@@ -6243,7 +6243,9 @@
+   if (!tracker || IsDrawResolutionScaled() || GetPath() != Path::kHostRenderTargets) {
+     return false;
+   }
+-  if (!tracker->Begin(start, length, HashCopy(resolve_info), frame)) {
++  const uint32_t width = uint32_t(resolve_info.coordinate_info.width_div_8) * 8;
++  if (!tracker->Begin(start, length, HashCopy(resolve_info), width == 1280 || width == 640,
++                      frame)) {
+     return false;
+   }
+   const bool is_depth = resolve_info.IsCopyingDepth();
+@@ -6253,7 +6255,6 @@
+   const draw_util::ResolveCoordinateInfo coordinates = resolve_info.coordinate_info;
+   const draw_util::ResolveCopyDestCoordinateInfo dest_coordinates =
+       resolve_info.copy_dest_coordinate_info;
+-  const uint32_t width = uint32_t(coordinates.width_div_8) * 8;
+   const uint32_t height = resolve_info.height_div_8 * 8;
+ 
+   // What else the log should say about where the picture comes from.

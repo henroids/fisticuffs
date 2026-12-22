@@ -26,6 +26,31 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 41
+
+- **Results of build 40.** The owner: the Thor "sounds fine, and runs fine". On the Duo the sound "is still pretty bad"; with
+  the 21 ms buffer the hits were better, "but things like the commentary are crackly", and "the first 2 seconds of gameplay
+  are pretty rough".
+  - **Clears:** the faster way now works in fights. 11 clears per frame instead of 2, 24 moves between targets instead of 53,
+    59 passes instead of 88 to 93. **Duo 27.5 FPS and 33.3 ms** (24.9 and 36.3 in build 39). Thor 30 FPS and 19.1 ms (19.8).
+  - **The scene once never started**, on either device. Reason in the log: "copies that clear". It counted as a surprise when
+    a copy of a strip clears what it copied, and the game does that in every frame.
+  - **The rough start** is something else. In the first eight seconds the Duo ran at 20 FPS, because every change of scene
+    started the 150 frames over in which the app watches whether the game reads a picture itself. Until then every picture
+    takes the long way through memory.
+  - **Sound on the Duo:** with 11 ms 30 gaps in 4.5 minutes, 24 of them after the start. With 21 ms none after the start,
+    and nothing cut off. So the crackle in the commentary is already in what the game hands over.
+- **The scene once, with copies that clear** (`scene-once.patch`). A copy tells the target its first row instead of getting a
+  moved address, so the clear lands in the same rows. It starts after 10 steady frames instead of 60; after a surprise it
+  waits twice as long each time. New check: something has to clear the first strip. If it stays off, the log now lists every
+  reason and the order of a frame's draws and copies. Simulated: on after 11 frames, 0 wrong rows in 300 frames.
+- **Quick copies** (`quick-copies.patch`). 9 frames of watching instead of 150 for pictures 640 or 1280 pixels wide. Skin
+  and clothes, for which the watching was made, are never that wide.
+- **Whole voices** (`whole-voices.patch`). If the decoder's own thread was busy with a sound, the game's thread went on as if
+  it was finished. In a test here with two threads that happened in 17% of 100,000 tries, and never with the change. That
+  this is what crackled is likely, not proven: `audio stats` now counts how often the commentary breaks off.
+- **The sound queue grows** by one frame of 5 ms after a gap, up to four. Only a device that has gaps gets more delay.
+
 ## Build 40
 
 - **Results of builds 38 and 39.** The owner: "Build looks fine. I think it sounds better".

@@ -65,7 +65,7 @@ Vulkan. Numbers come from the app's own logs.
 | Device | Chip (GPU) | GPU driver | Settings | Result |
 |---|---|---|---|---|
 | **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 36 | **30 FPS** in the ring. Graphics chip ~67% busy at ~617 MHz, CPU ~2.8 cores |
-| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | All defaults (30 FPS, 720p), build 36, profiler on | **About 25.6 FPS** in the ring (16 before build 33). 36 ms of graphics work per picture; 30 FPS needs 33 or less |
+| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | All defaults (30 FPS, 720p), build 40, profiler on | **About 27.5 FPS** in the ring (16 before build 33). 33.3 ms of graphics work per picture; 30 FPS needs 33 or less |
 
 These two are the only devices it has been tried on. Others with an Adreno graphics chip may work; on
 Mali and other chips it is untested.
@@ -94,13 +94,13 @@ The same scene (a fight in the ring, 30 FPS limit, 720p) on the Thor, averages f
 | Graphics chip | 75% busy at 634 MHz | 73% busy at 617 MHz |
 | CPU | 258% of a core | 278% of a core, with all of the sound being made |
 
-Up to build 32 the gains were in sound, stutters and stability. Builds 33 to 36 are about speed, to
+Up to build 32 the gains were in sound, stutters and stability. Builds 33 to 41 are mostly about speed, to
 make weaker handhelds possible. The Retroid Pocket Duo in the ring, with Turnip Duo v5.1:
 
-| | Build 32 | Build 34 | Build 35 | Build 36 |
-|---|---|---|---|---|
-| Frame rate | 16 | 19.5 | 24.3 | **25.6** |
-| Graphics work per picture | 59 ms | 48 ms | 38 ms | **36 ms** |
+| | Build 32 | Build 34 | Build 35 | Build 36 | Build 40 |
+|---|---|---|---|---|---|
+| Frame rate | 16 | 19.5 | 24.3 | 25.6 | **27.5** |
+| Graphics work per picture | 59 ms | 48 ms | 38 ms | 36 ms | **33 ms** |
 
 Most of the work was not drawing, but imitating the console's video memory. How that was found and what
 was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
@@ -135,7 +135,8 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 37 | The game's clears are drawn the direct way, without moving pictures there and back; the speed-up code tidied and explained | Runs well, but hardly any gain on the Thor: one small draw switched it off during fights |
 | 38 | That fixed; a mistake in the engine fixed; **less work for the processor** while the game waits; counts whether the scene is drawn three times | Works. No clear change in speed or load. **The scene is drawn three times**: about 280 of 800 draws are repeats |
 | 39 | **Sound:** no more crackle on loud hits, and no click when sound comes late | Works: nothing cut off any more. "I think it sounds better" |
-| 40 | **The ring is drawn once** instead of three times; sound threads go first, so that sound is late less often | Waiting for a test |
+| 40 | **The ring is drawn once** instead of three times; sound threads go first, so that sound is late less often | The ring was still drawn three times (fixed in 41). The faster clears now work in fights: Duo from 24.9 to **27.5 FPS**. Thor "sounds fine, and runs fine"; commentary on the Duo crackles |
+| 41 | **Commentary:** a sound is no longer used before it is decoded. **Start of a fight:** the short way for pictures starts after 9 frames instead of 150. The ring should now really be drawn once | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -295,6 +296,7 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 Seen on the two test devices, or not finished:
 
 - **The Retroid Pocket Duo doesn't reach 30 FPS in the ring yet**, see [Status](#status).
+- **The commentary crackles on the Retroid Pocket Duo** in build 40. Build 41 has a likely fix, not tested yet.
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.
 - **A picture is shown twice about every 24 seconds** on the Thor, according to its log.

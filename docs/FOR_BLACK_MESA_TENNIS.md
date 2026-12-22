@@ -15,7 +15,7 @@ Night Champion; the gain in another game can differ. Updated with every build th
 | Game's own MSAA | Off | Not compared here | Has it already: 20 to 29 FPS there |
 | Direct picture copies | On | Duo 16 to 25.6 FPS (builds 33 to 36) | Has its own version |
 | Draw the scene once | On, not tested yet | About 280 of 800 draws are repeats (build 39) | Has it already, through MSAA off |
-| Audio output and buffer | AAudio, 11 ms, low latency | No gaps, less delay (builds 17 and 28) | Where it came from |
+| Audio output and buffer | AAudio, 11 ms, low latency; 21 ms on the Duo | Thor good. Duo: gaps with 11 ms, none with 21 ms (build 40) | Where it came from |
 | Upscaling | Any: FSR looks sharper | FSR and bilinear are equally fast | Free choice |
 | Turnip rendering | Automatic | Direct (sysmem) the same: 24.5 and 24.7 FPS | Leave it |
 
@@ -27,7 +27,10 @@ Night Champion; the gain in another game can differ. Updated with every build th
 | 2 | Sleeping on while the game waits | `less-processor-work.patch`, 4 | In a test 60% less processor time for the wait | **Yes, if** its log shows time in `NtYieldExecution` |
 | 3 | Fewer locks, registers copied in runs | `less-processor-work.patch`, 1 to 3 | No clear difference in the whole app's load | Maybe |
 | 4 | Loud moments turned down instead of cut off, gaps faded | `clean-sound.patch` | No cut-off samples any more (build 39); the owner: "I think it sounds better" | **Yes** |
-| 5 | Sound threads go first | `clean-sound.patch` | Not tested yet (build 40) | If it helps here |
+| 5 | Sound threads go first | `clean-sound.patch` | No clear gain by itself: the Duo still had 24 gaps in 4.5 minutes (build 40) | Later, if at all |
 | 6 | Effects kept between games | `keep-effects.patch` | No stutter from new effects from the second game on | Has its own version |
-| 7 | Moves left out that a draw overwrites, clears without moves | `fewer-copies-and-moves.patch` | Duo 24.3 to 25.6 FPS | Maybe: it moves less |
+| 7 | Moves left out that a draw overwrites, clears without moves | `fewer-copies-and-moves.patch` | Duo 24.3 to 25.6 FPS, and 24.9 to **27.5** once the clears worked in fights (build 40) | Maybe: it moves less |
 | 8 | The game pauses behind other apps | `pause-in-background.patch` | Works | Check whether it has it |
+| 9 | A sound is not used before it is decoded | `whole-voices.patch` | Not tested yet (build 41); in a test the hole showed in 17% of tries | **Look first** whether its decoder has the same early check |
+| 10 | The sound queue grows after a gap | `whole-voices.patch` | Not tested yet (build 41) | If it helps here |
+| 11 | A short look at screen-wide copies | `quick-copies.patch` | Not tested yet (build 41); the first 8 seconds in the ring ran at 20 FPS | Only if it watches copies too |

@@ -50,6 +50,8 @@ ropes then vanish for a moment. So it is measured (`CopyTracker`, `copy_tracker.
 2. If the game reads it, the read is caught, the memory opens, and the picture is copied back from
    then on.
 3. After 120 frames without a read, only the graphics chip uses it. Step 3 is left out.
+   For pictures 640 or 1280 pixels wide it is 3 and 6 frames (**build 41**): skin and clothes never are. Before, the first
+   eight seconds in the ring ran at 20 FPS on the Duo, because the ring starts everything over.
 4. **Any change starts this over**: another number of copies per frame, another size, another source.
    Build 33 did not have this rule. A texture that the game built once while loading then came from old
    bytes, and a fighter's face was orange from a distance.
@@ -79,7 +81,8 @@ expensive way: move the contents to the four-sample image, paint over them, and 
   EDRAM that is the same, and no move is needed (`OneSampleRectangle` in `command_processor.cpp`). Only for
   one rectangle of whole pixels, with the same colour and depth everywhere, and only while the game
   draws nothing else with four samples into targets of that width. Build 37 looked at all targets, and so
-  did nothing during fights. Checked with 200,000 random rectangles.
+  did nothing during fights. Checked with 200,000 random rectangles. Since **build 40** it works in fights: 24 moves per
+  frame instead of 53, and the Duo went from 24.9 to 27.5 FPS.
 - **Build 36** leaves out of a move what the next draw surely replaces (`draw_overwrite.h`). For that the
   vertex shader is run on the processor, to know where the rectangle is. No test and no blending may
   hold it back.
@@ -97,9 +100,9 @@ Without the four samples (they are off here) the scene fits as a whole. **Build 
 2. A clear of exactly the first strip is repeated for the rows of the others.
 3. The draws of the other strips are left out. The game helps: it asks where each draw is, and with the answer "in
    the first strip" doesn't send it for the others.
-4. The copies of every strip start from its own rows.
+4. The copies of every strip start from its own rows. Some also clear what they copied; that lands in the same rows.
 
-It starts after 60 frames with the same strips. Another kind of strip, a draw after a copy, or color and depth that would
+It starts after 10 frames with the same strips; in build 40 it never did, because it didn't expect the clears. Another kind of strip, a draw after a copy, or color and depth that would
 reach into each other end it, and the log says which (`[FNC-STRIP]`). Not tested on a device yet.
 
 ## Smaller things

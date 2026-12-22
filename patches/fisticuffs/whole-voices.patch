@@ -1,0 +1,173 @@
+# The commentary crackled on a Retroid Pocket Duo although every frame reached the device in
+# time (build 40, 21 ms buffer), so it was already broken when the game mixed it.
+#
+# When the game starts a sound, both its own thread and the decoder's could decode it. If the
+# decoder's was first, the game's saw "being decoded" as "done" and mixed what was there. Now
+# it waits for the lock before it looks, and the decoder's thread, which had nothing left to
+# do anyway, is no longer woken. The second look, under the
+# lock, was new in an earlier build: without it the later thread decoded a second time and
+# wrote old positions over what the game had set meanwhile.
+#
+# Also: after a gap one more frame is kept queued, up to four, so a slower device gets the
+# delay it needs. "audio stats" says how often the commentary starts or stops with a hard
+# edge, which is what a sound that came too late leaves behind.
+--- a/src/audio/audio_system.cpp
++++ b/src/audio/audio_system.cpp
+@@ -47,6 +47,8 @@
+ 
+ namespace {
+ constexpr std::chrono::milliseconds kWorkerShutdownTimeout{500};
++// The driver may queue this many more, one after each gap.
++constexpr int kLateFrames = 4;
+ 
+ // Android opens the device with two buffers and may take both at once, however
+ // evenly it plays them (AYN Thor: pairs, 80 ms apart). Played frames come back one
+@@ -76,7 +78,7 @@
+   REXAPU_INFO("audio queue: {} frames", queued_frames_);
+ 
+   for (size_t i = 0; i < kMaximumClientCount; ++i) {
+-    client_semaphores_[i] = rex::thread::Semaphore::Create(0, queued_frames_);
++    client_semaphores_[i] = rex::thread::Semaphore::Create(0, queued_frames_ + kLateFrames);
+     assert_not_null(client_semaphores_[i]);
+     wait_handles_[i] = client_semaphores_[i].get();
+   }
+--- a/src/audio/sdl/sdl_audio_driver.cpp
++++ b/src/audio/sdl/sdl_audio_driver.cpp
+@@ -127,11 +127,37 @@
+   uint32_t late = 0;           // callbacks three buffers after the last one
+   float peak = 0.0f;           // of what goes to the device; 1 is full scale
+   float channel_peak[6] = {};  // of the game's channels
++  uint32_t broken_off = 0;     // places where the centre, the commentary, starts or stops at once
++  uint32_t jumps = 0;          // from one sample of it to the next, as in a crackle
+   size_t queue_min = SIZE_MAX;
+   size_t queue_max = 0;
+ };
+ AudioStats g_stats;
+ 
++// Whether the commentary is whole when the game hands it over. A sound that is not decoded
++// in time leaves a hole with hard edges. Only touched from SDL's audio thread.
++class VoiceCheck {
++ public:
++  void Look(float sample) {
++    if (sample == 0.0f) {
++      g_stats.broken_off += ++zeros_ == kHole && std::fabs(before_) > kLoud;
++    } else {
++      g_stats.broken_off += zeros_ >= kHole && std::fabs(sample) > kLoud;
++      g_stats.jumps += !zeros_ && std::fabs(sample - before_) > kJump;
++      before_ = sample;
++      zeros_ = 0;
++    }
++  }
++
++ private:
++  static constexpr uint32_t kHole = 8;  // samples
++  static constexpr float kLoud = 0.02f;
++  static constexpr float kJump = 0.3f;
++  uint32_t zeros_ = 0;
++  float before_ = 0.0f;  // the last sample that was not zero
++};
++VoiceCheck g_voice_check;
++
+ // `data` is one frame as it goes to the device, `guest_frame` as the game made it.
+ void MeasureFrame(const float* data, int sample_count, const float* guest_frame,
+                   uint32_t channel_samples) {
+@@ -150,6 +176,9 @@
+           std::max(g_stats.channel_peak[channel], std::fabs(rex::byte_swap(samples[i])));
+     }
+   }
++  for (uint32_t i = 0; i < channel_samples; ++i) {
++    g_voice_check.Look(rex::byte_swap(guest_frame[2 * channel_samples + i]));
++  }
+ }
+ 
+ // Makes punches less of a boom and more of a slap. The game hands over one finished mix, so
+@@ -281,6 +310,15 @@
+ };
+ OutputGuard g_output_guard;
+ 
++// How many frames more than at the start are kept queued: one more after each gap, so a slower
++// device gets the delay it needs and a fast one none. AudioSystem's semaphore has room for
++// them. Only touched from SDL's audio thread.
++constexpr uint32_t kMostLateFrames = 4;
++// Ten seconds, for the gaps while the game starts.
++constexpr uint32_t kStartFrames = 1875;
++uint32_t g_late_frames = 0;
++uint32_t g_frames_played = 0;
++
+ // For audio_dump_seconds. Only touched from SDL's audio thread.
+ struct AudioDump {
+   std::FILE* file = nullptr;
+@@ -623,6 +661,10 @@
+         g_output_guard.FillGap(data, channel_samples_);
+       }
+       ++g_stats.silence;
++      if (g_frames_played > kStartFrames && g_late_frames < kMostLateFrames) {
++        ++g_late_frames;
++        driver->semaphore_->Release(1, nullptr);
++      }
+       if (!SDL_PutAudioStreamData(stream, data, len)) {
+         REXAPU_ERROR("SDL_PutAudioStreamData() failed while filling silence: {}", SDL_GetError());
+         break;
+@@ -670,6 +712,7 @@
+       }
+       driver->frames_unused_.push(buffer);
+       ++g_stats.frames;
++      ++g_frames_played;
+ 
+       if (driver->pacer_running_.load(std::memory_order_relaxed)) {
+         driver->pacer_pending_.fetch_add(1, std::memory_order_relaxed);
+@@ -693,13 +736,15 @@
+           "audio stats: {:.1f} s, {} callbacks (longest gap {} ms), {:.1f} frames/s played "
+           "(real time is {:.1f}), {} silent frames inserted, queue {}-{} frames, "
+           "peak {:.2f}, bass {:.2f}, {} samples clipped, {} frames without sound, "
+-          "{} frames turned down, {} late callbacks, front {:.2f} {:.2f}, centre {:.2f}, rear "
++          "{} frames turned down, {} late callbacks, {} frames added to the queue, commentary "
++          "broken off {} times with {} jumps, front {:.2f} {:.2f}, centre {:.2f}, rear "
+           "{:.2f} {:.2f}",
+           seconds, g_stats.callbacks, g_stats.max_gap_ns / 1000000ull,
+           double(g_stats.frames) / seconds, double(frame_frequency_) / double(channel_samples_),
+           g_stats.silence, g_stats.queue_min == SIZE_MAX ? 0 : g_stats.queue_min, g_stats.queue_max,
+           g_stats.peak, channel[3], g_stats.clipped, g_stats.quiet, g_output_guard.TakeLimited(),
+-          g_stats.late, channel[0], channel[1], channel[2], channel[4], channel[5]);
++          g_stats.late, g_late_frames, g_stats.broken_off, g_stats.jumps, channel[0], channel[1],
++          channel[2], channel[4], channel[5]);
+       g_stats = AudioStats{};
+       g_stats.window_start_ns = now_ns;
+       g_stats.last_callback_ns = now_ns;
+--- a/src/audio/xma_context.cpp
++++ b/src/audio/xma_context.cpp
+@@ -93,11 +93,12 @@
+ }
+ 
+ bool XmaContext::Work() {
++  // Looked at only once no other thread is at it. A context stops being enabled when its
++  // decoding starts, so without the lock the game went on before the sound was there.
++  std::lock_guard<std::mutex> lock(lock_);
+   if (!is_allocated() || !is_enabled()) {
+     return false;
+   }
+-
+-  std::lock_guard<std::mutex> lock(lock_);
+   set_is_enabled(false);
+ 
+   auto context_ptr = memory()->TranslateVirtual(guest_ptr());
+--- a/src/audio/xma_decoder.cpp
++++ b/src/audio/xma_decoder.cpp
+@@ -294,7 +294,8 @@
+       }
+     }
+     // Decode inline. waiting on the worker sweep stalls the realtime
+-    // audio thread 50-100ms during kick bursts.
++    // audio thread 50-100ms during kick bursts. The worker is not woken for it:
++    // nothing is left to do, and it would only hold contexts the game is waiting for.
+     for (int i = 0; kicked_value && i < 32; ++i, kicked_value >>= 1) {
+       if (kicked_value & 1) {
+         uint32_t context_id = base_context_id + i;
+@@ -304,7 +305,6 @@
+         }
+       }
+     }
+-    work_event_->Set();
+   } else if (r >= XmaRegister::Context0Lock && r <= XmaRegister::Context9Lock) {
+     // Context lock command.
+     // This requests a lock by flagging the context.

@@ -43,7 +43,7 @@
    // scissor. `plain`: every vertex exports the same depth and interpolators.
 --- /dev/null
 +++ b/include/rex/graphics/util/scene_strips.h
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,304 @@
 +// Fisticuffs: the scene drawn once instead of once per strip.
 +//
 +// The scene does not fit into the console's video memory with four samples per pixel, so
@@ -51,10 +51,10 @@
 +// their pictures, then the same for 256 to 511 and 512 to 719. The console leaves out what a
 +// strip doesn't show; here everything was drawn three times. Without the four samples the
 +// scene fits. So the first strip is drawn at full height, the draws of the others are left
-+// out, and every strip's copies take its own rows (docs/PERFORMANCE.md).
++// out, and every strip's copies take, and clear, its own rows (docs/PERFORMANCE.md).
 +//
-+// It starts once kSteadyFrames frames in a row have shown the same strips, and any surprise
-+// ends it again.
++// It starts once a few frames in a row have shown the same strips, and any surprise ends it
++// again. After each surprise it waits twice as long, so that it cannot flicker for long.
 +#pragma once
 +
 +#include <algorithm>
@@ -94,17 +94,53 @@
 +  // depth and color everywhere, or not.
 +  enum class Clear { kNo, kPlain, kOther };
 +
-+  // For every draw that is not a copy. `tiny`: whatever it is for, it stays in its corner.
++  // Whether a draw could be a clear of a strip. The first can also be cleared before the strips
++  // begin, by a draw into the same targets.
++  bool MayClear(const RegisterFile& regs, uint64_t bin_select) const {
++    if (InStrips(bin_select)) {
++      return true;
++    }
++    const auto surface = regs.Get<reg::RB_SURFACE_INFO>();
++    if (!rows_ || frame_.first_draws ||
++        xenos::GetSurfacePitchTiles(surface.surface_pitch, surface.msaa_samples, false) !=
++            scene_pitch_tiles_) {
++      return false;
++    }
++    const auto depth_control = regs.Get<reg::RB_DEPTHCONTROL>();
++    return (depth_control.z_enable && depth_control.z_write_enable &&
++            regs.Get<reg::RB_DEPTH_INFO>().depth_base == depth_base_) ||
++           ((regs[XE_GPU_REG_RB_COLOR_MASK] & 0xF) &&
++            regs.Get<reg::RB_COLOR_INFO>().color_base == color_base_);
++  }
++
++  // For every draw that is not a copy, with kNo unless MayClear. `tiny`: whatever it is for, it
++  // stays in its corner.
 +  Way OnDraw(const RegisterFile& regs, uint64_t bin_select, Clear clear, bool tiny) {
 +    SyncStrip(bin_select);
++    const bool clears_strip = clear != Clear::kNo;
++    const auto depth_control = regs.Get<reg::RB_DEPTHCONTROL>();
++    const bool clears_depth =
++        clear == Clear::kPlain && depth_control.z_enable && depth_control.z_write_enable;
 +    if (!InStrips(bin_select)) {
-+      return Way::kAsIs;
++      if (!clears_strip) {
++        return Way::kAsIs;
++      }
++      Step("clear before the strips");
++      depth_cleared_ |= clears_depth;
++      return active_ ? Way::kEachStrip : Way::kAsIs;
 +    }
++    Step(clears_strip ? "clear" : tiny ? "tiny draw" : "draw");
 +    if (clear == Clear::kOther) {
 +      Surprise("a rectangle over the strip that is no plain clear");
 +    }
-+    const bool clears_strip = clear != Clear::kNo;
 +    const bool first = IsFirst(bin_select);
++    if (first && !tiny) {
++      depth_cleared_ |= clears_depth;
++      if (!clears_strip && !std::exchange(depth_cleared_, true)) {
++        // Then the rows of the other strips would still hold what was there before.
++        Surprise("nothing clears the first strip");
++      }
++    }
 +    ++(first ? frame_.first_draws : frame_.later_draws);
 +    if (regs.Get<reg::RB_SURFACE_INFO>().msaa_samples != xenos::MsaaSamples::k1X && !clears_strip &&
 +        !tiny) {
@@ -135,9 +171,8 @@
 +    }
 +    copied_ = true;
 +    const auto control = regs.Get<reg::RB_COPY_CONTROL>();
-+    if (control.color_clear_enable || control.depth_clear_enable) {
-+      Surprise("copies that clear");
-+    }
++    Step(control.copy_src_select > 3 ? "copy of depth" : "copy of color",
++         control.color_clear_enable, control.depth_clear_enable);
 +    const int32_t offset = regs.Get<reg::PA_SC_WINDOW_OFFSET>().window_y_offset;
 +    if (offset > 0 || regs.Get<reg::PA_SC_WINDOW_OFFSET>().window_x_offset ||
 +        regs.Get<reg::RB_SURFACE_INFO>().msaa_samples != xenos::MsaaSamples::k1X) {
@@ -166,20 +201,37 @@
 +    }
 +    frame_.last_base = std::max({frame_.last_base, depth ? depth_base : 0, color ? color_base : 0});
 +    frame_.pitch_tiles = std::max(frame_.pitch_tiles, pitch_tiles);
++    if (depth) {
++      depth_base_ = depth_base;
++    }
++    if (color) {
++      color_base_ = color_base;
++    }
 +  }
 +
 +  // Returns true if it has started or stopped.
 +  bool EndFrame(bool wanted) {
++    EndStep();
 +    const Frame frame = std::exchange(frame_, Frame{});
++    if (frame.rows) {
++      scene_pitch_tiles_ = frame.pitch_tiles;
++    }
 +    const bool was_active = active_;
++    depth_cleared_ = false;
++    if (frame.rows && !frame.steps.empty()) {
++      steps_ = frame.steps;
++    }
 +    if (!wanted) {
 +      active_ = false;
 +      steady_frames_ = 0;
 +      why_not_ = "switched off";
-+    } else if (frame.surprise) {
++    } else if (!frame.surprises.empty()) {
++      if (active_) {
++        wait_frames_ = std::min(wait_frames_ * 2, kMostSteadyFrames);
++      }
 +      active_ = false;
 +      steady_frames_ = 0;
-+      why_not_ = frame.surprise;
++      why_not_ = frame.surprises;
 +      if (frame.rows) {
 +        rows_ = frame.rows;
 +        strip_rows_ = frame.strip_rows == UINT32_MAX ? 0 : frame.strip_rows;
@@ -201,7 +253,7 @@
 +      rows_ = frame.rows;
 +      strip_rows_ = frame.strip_rows == UINT32_MAX ? 0 : frame.strip_rows;
 +      steady_frames_ = why_not ? 0 : steady_frames_ + 1;
-+      active_ = !why_not && (active_ || steady_frames_ >= kSteadyFrames);
++      active_ = !why_not && (active_ || steady_frames_ >= wait_frames_);
 +      why_not_ = why_not ? why_not : "waiting for steady frames";
 +    }
 +    active_frames_ += active_;
@@ -216,13 +268,16 @@
 +
 +  // For the frames since the last report.
 +  std::string Report(uint32_t frames) {
-+    return fmt::format("{}; {} of {} frames once, {:.0f} draws left out per frame", Describe(),
++    return fmt::format("{}; {} of {} frames once, {:.0f} draws left out per frame{}{}", Describe(),
 +                       std::exchange(active_frames_, 0), frames,
-+                       float(std::exchange(left_out_, 0)) / float(frames));
++                       float(std::exchange(left_out_, 0)) / float(frames),
++                       active_ || steps_.empty() ? "" : "; a frame:", active_ ? "" : steps_);
 +  }
 +
 + private:
-+  static constexpr uint32_t kSteadyFrames = 60;
++  static constexpr uint32_t kSteadyFrames = 10;
++  static constexpr uint32_t kMostSteadyFrames = 640;
++  static constexpr size_t kMaxSteps = 700;
 +
 +  struct Frame {
 +    uint32_t strip_rows = UINT32_MAX;
@@ -232,18 +287,48 @@
 +    uint32_t tiles_apart = UINT32_MAX;
 +    uint32_t last_base = 0;
 +    uint32_t pitch_tiles = 0;
-+    const char* surprise = nullptr;
++    // Without repeats, for the log.
++    std::string surprises;
++    // What the frame does with its strips, one after the other, for the log.
++    std::string steps;
++    std::string step;
++    uint32_t step_count = 0;
 +  };
 +
 +  void SyncStrip(uint64_t bin_select) {
 +    if (bin_select != bin_select_) {
++      if (InStrips(bin_select)) {
++        Step(IsFirst(bin_select) ? "[first strip]" : "[strip]");
++      }
 +      bin_select_ = bin_select;
 +      copied_ = false;
 +    }
 +  }
 +  void Surprise(const char* what) {
-+    if (!frame_.surprise) {
-+      frame_.surprise = what;
++    if (frame_.surprises.find(what) == std::string::npos) {
++      frame_.surprises += (frame_.surprises.empty() ? "" : ", ") + std::string(what);
++    }
++  }
++  // Only while not active, so it costs nothing in a fight that is drawn once.
++  void Step(const char* what, bool clears_color = false, bool clears_depth = false) {
++    if (active_ || frame_.steps.size() > kMaxSteps) {
++      return;
++    }
++    if (frame_.step == what && !clears_color && !clears_depth) {
++      ++frame_.step_count;
++      return;
++    }
++    EndStep();
++    frame_.step = what;
++    frame_.step += clears_color ? " that clears color" : "";
++    frame_.step += clears_depth ? " that clears depth" : "";
++    frame_.step_count = 1;
++  }
++  void EndStep() {
++    if (frame_.step_count > 1) {
++      frame_.steps += fmt::format(" {}x {}", frame_.step_count, frame_.step);
++    } else if (frame_.step_count) {
++      frame_.steps += " " + frame_.step;
 +    }
 +  }
 +
@@ -251,10 +336,14 @@
 +  uint64_t bin_select_ = UINT32_MAX;
 +  // In the current strip.
 +  bool copied_ = false;
++  // In this frame, the first strip's.
++  bool depth_cleared_ = false;
 +  bool active_ = false;
-+  uint32_t steady_frames_ = 0;
++  uint32_t steady_frames_ = 0, wait_frames_ = kSteadyFrames;
 +  uint32_t rows_ = 0, strip_rows_ = 0;
-+  const char* why_not_ = "not seen yet";
++  uint32_t depth_base_ = UINT32_MAX, color_base_ = UINT32_MAX, scene_pitch_tiles_ = 0;
++  std::string why_not_ = "not seen yet";
++  std::string steps_;
 +  uint32_t active_frames_ = 0, left_out_ = 0;
 +};
 +
@@ -288,6 +377,15 @@
    bool IssueCopy() override;
  
   private:
+@@ -438,7 +442,7 @@
+   bool CanEndSubmissionImmediately() const;
+ 
+   void ClearTransientDescriptorPools();
+-  bool IssueCopy_ReadbackResolvePath();
++  bool IssueCopy_ReadbackResolvePath(uint32_t first_row);
+   bool IssueDraw_MemexportReadbackFullPath(uint32_t total_size);
+   bool IssueDraw_MemexportReadbackFastPath(uint32_t total_size);
+ 
 @@ -644,6 +648,7 @@
    std::unordered_map<uint32_t, uint64_t> four_samples_frames_;
    uint32_t one_sample_rectangles_ = 0;
@@ -324,6 +422,19 @@
      VkExtent3D extent;
 --- a/include/rex/graphics/vulkan/render_target_cache.h
 +++ b/include/rex/graphics/vulkan/render_target_cache.h
+@@ -109,10 +109,10 @@
+ 
+   // Performs the resolve to a shared memory area according to the current
+   // register values, and also clears the render targets if needed. Must be in a
+-  // frame for calling.
++  // frame for calling. `first_row`: of a scene drawn at once, the row its strip starts at.
+   bool Resolve(const memory::Memory& memory, VulkanSharedMemory& shared_memory,
+                VulkanTextureCache& texture_cache, uint32_t& written_address_out,
+-               uint32_t& written_length_out);
++               uint32_t& written_length_out, uint32_t first_row);
+ 
+   bool Update(bool is_rasterization_done, reg::RB_DEPTHCONTROL normalized_depth_control,
+               uint32_t normalized_color_mask, const Shader& vertex_shader) override;
 @@ -830,6 +830,7 @@
      uint32_t height;
      uint32_t dest_y;
@@ -600,7 +711,7 @@
  class OneSampleRectangle {
   public:
    explicit OneSampleRectangle(RegisterFile& regs) : regs_(regs) {}
-@@ -4009,6 +4052,80 @@
+@@ -4009,6 +4052,79 @@
  bool VulkanCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type, uint32_t index_count,
                                         IndexBufferInfo* index_buffer_info,
                                         bool major_mode_explicit) {
@@ -611,27 +722,26 @@
 +  if (regs.Get<reg::RB_MODECONTROL>().edram_mode == xenos::EdramMode::kCopy) {
 +    return draw();
 +  }
-+  if (!SceneStrips::InStrips(bin_select_)) {
-+    scene_strips_.OnDraw(regs, bin_select_, SceneStrips::Clear::kNo, false);
-+    return draw();
-+  }
-+
++  const bool in_strips = SceneStrips::InStrips(bin_select_);
 +  const auto surface = regs.Get<reg::RB_SURFACE_INFO>();
 +  const uint32_t samples_y_log2 = uint32_t(surface.msaa_samples >= xenos::MsaaSamples::k2X);
 +  const uint32_t strip_rows = scene_strips_.strip_rows() >> samples_y_log2;
 +  const uint32_t rows = scene_strips_.rows() >> samples_y_log2;
 +  auto clear = SceneStrips::Clear::kNo;
 +  auto* const vertex_shader = static_cast<VulkanShader*>(active_vertex_shader());
-+  if (vertex_shader && strip_rows && prim_type == xenos::PrimitiveType::kRectangleList) {
++  if (vertex_shader && strip_rows && prim_type == xenos::PrimitiveType::kRectangleList &&
++      scene_strips_.MayClear(regs, bin_select_)) {
 +    pipeline_cache_->AnalyzeShaderUcode(*vertex_shader);
 +    clear = draw_overwrite_->ClearsRows(*vertex_shader, strip_rows);
 +  }
-+  const auto depth_control = regs.Get<reg::RB_DEPTHCONTROL>();
-+  scene_strips_.OnTargets(
-+      depth_control.z_enable || depth_control.stencil_enable,
-+      regs.Get<reg::RB_DEPTH_INFO>().depth_base, regs[XE_GPU_REG_RB_COLOR_MASK],
-+      regs.Get<reg::RB_COLOR_INFO>().color_base,
-+      xenos::GetSurfacePitchTiles(surface.surface_pitch, surface.msaa_samples, false));
++  if (in_strips) {
++    const auto depth_control = regs.Get<reg::RB_DEPTHCONTROL>();
++    scene_strips_.OnTargets(
++        depth_control.z_enable || depth_control.stencil_enable,
++        regs.Get<reg::RB_DEPTH_INFO>().depth_base, regs[XE_GPU_REG_RB_COLOR_MASK],
++        regs.Get<reg::RB_COLOR_INFO>().color_base,
++        xenos::GetSurfacePitchTiles(surface.surface_pitch, surface.msaa_samples, false));
++  }
 +
 +  ScopedRegisters changed(regs);
 +  // The scissor on the whole screen ends with the scene, not with the strip.
@@ -681,7 +791,7 @@
  #if XE_GPU_FINE_GRAINED_DRAW_SCOPES
    SCOPE_profile_cpu_f("gpu");
  #endif  // XE_GPU_FINE_GRAINED_DRAW_SCOPES
-@@ -4128,7 +4245,7 @@
+@@ -4128,7 +4244,7 @@
    OneSampleRectangle one_sample_rectangle(*register_file_);
    if (is_rasterization_done && memexport_ranges_.empty() &&
        regs.Get<reg::RB_SURFACE_INFO>().msaa_samples == xenos::MsaaSamples::k4X &&
@@ -690,7 +800,7 @@
      const uint32_t pitch = regs.Get<reg::RB_SURFACE_INFO>().surface_pitch;
      const char* const why_not = draw_overwrite_->IsPlainRectangle(*vertex_shader, pixel_shader);
      if (why_not) {
-@@ -4865,11 +4982,12 @@
+@@ -4865,11 +4981,12 @@
    return true;
  }
  
@@ -707,34 +817,43 @@
  }
  
  bool VulkanCommandProcessor::IssueCopy() {
-@@ -4882,6 +5000,27 @@
+@@ -4882,24 +4999,32 @@
      return false;
    }
  
 +  // From its strip's own rows, when all of them have been drawn at once.
-+  RegisterFile& regs = *register_file_;
-+  ScopedRegisters changed(regs);
++  uint32_t first_row = 0;
 +  draw_util::ResolveInfo strip_info;
 +  if (SceneStrips::InStrips(bin_select_) &&
-+      draw_util::GetResolveInfo(regs, *memory_, 1, 1, false, false, strip_info)) {
-+    const uint32_t row = scene_strips_.OnCopy(regs, bin_select_, strip_info.height_div_8 * 8);
-+    if (row) {
-+      const uint32_t tiles =
-+          row / xenos::kEdramTileHeightSamples *
-+          xenos::GetSurfacePitchTiles(regs.Get<reg::RB_SURFACE_INFO>().surface_pitch,
-+                                      xenos::MsaaSamples::k1X, false);
-+      auto depth_info = regs.Get<reg::RB_DEPTH_INFO>();
-+      depth_info.depth_base += tiles;
-+      changed.Set(XE_GPU_REG_RB_DEPTH_INFO, depth_info.value);
-+      auto color_info = regs.Get<reg::RB_COLOR_INFO>();
-+      color_info.color_base += tiles;
-+      changed.Set(XE_GPU_REG_RB_COLOR_INFO, color_info.value);
-+    }
++      draw_util::GetResolveInfo(*register_file_, *memory_, 1, 1, false, false, strip_info)) {
++    first_row = scene_strips_.OnCopy(*register_file_, bin_select_, strip_info.height_div_8 * 8);
 +  }
 +
    ReadbackResolveMode readback_mode = GetReadbackResolveMode(REXCVAR_GET(vulkan_readback_resolve));
    if (readback_mode == ReadbackResolveMode::kDisabled) {
      uint32_t written_address, written_length;
+     return render_target_cache_->Resolve(*memory_, *shared_memory_, *texture_cache_,
+-                                         written_address, written_length);
++                                         written_address, written_length, first_row);
+   }
+ 
+-  return IssueCopy_ReadbackResolvePath();
++  return IssueCopy_ReadbackResolvePath(first_row);
+ }
+ 
+-bool VulkanCommandProcessor::IssueCopy_ReadbackResolvePath() {
++bool VulkanCommandProcessor::IssueCopy_ReadbackResolvePath(uint32_t first_row) {
+   const ui::vulkan::VulkanDevice* const vulkan_device = GetVulkanDevice();
+   const ui::vulkan::VulkanDevice::Functions& dfn = vulkan_device->functions();
+   const VkDevice device = vulkan_device->device();
+ 
+   uint32_t written_address, written_length;
+   if (!render_target_cache_->Resolve(*memory_, *shared_memory_, *texture_cache_, written_address,
+-                                     written_length)) {
++                                     written_length, first_row)) {
+     return false;
+   }
+ 
 --- a/src/graphics/vulkan/deferred_command_buffer.cpp
 +++ b/src/graphics/vulkan/deferred_command_buffer.cpp
 @@ -190,13 +190,14 @@
@@ -756,7 +875,30 @@
          }
 --- a/src/graphics/vulkan/render_target_cache.cpp
 +++ b/src/graphics/vulkan/render_target_cache.cpp
-@@ -6297,10 +6297,16 @@
+@@ -1144,7 +1144,8 @@
+ bool VulkanRenderTargetCache::Resolve(const memory::Memory& memory,
+                                       VulkanSharedMemory& shared_memory,
+                                       VulkanTextureCache& texture_cache,
+-                                      uint32_t& written_address_out, uint32_t& written_length_out) {
++                                      uint32_t& written_address_out, uint32_t& written_length_out,
++                                      uint32_t first_row) {
+   written_address_out = 0;
+   written_length_out = 0;
+ 
+@@ -1157,6 +1158,12 @@
+     return false;
+   }
+ 
++  // The targets stay the same, so a clear that comes with the copy lands in these rows too.
++  for (draw_util::ResolveEdramInfo* info :
++       {&resolve_info.depth_edram_info, &resolve_info.color_edram_info}) {
++    info->base_tiles += first_row / xenos::kEdramTileHeightSamples * info->pitch_tiles;
++  }
++
+   // Nothing to copy/clear.
+   if (!resolve_info.coordinate_info.width_div_8 || !resolve_info.height_div_8) {
+     return true;
+@@ -6297,10 +6304,16 @@
    }
    auto& source = *static_cast<VulkanRenderTarget*>(dump_rectangles_[0].render_target);
    const RenderTargetKey source_key = source.key();
@@ -774,7 +916,7 @@
        (source_key.pitch_tiles_at_32bpp << uint32_t(edram.format_is_64bpp)) != dump_pitch ||
        width > dump_pitch * pixels_per_tile) {
      source_note = fmt::format(
-@@ -6351,14 +6357,16 @@
+@@ -6351,14 +6364,16 @@
                                             nullptr);
      const CopyDepthConstants constants = {target.extent.width, target.extent.height, target.y,
                                            uint32_t(xenos::DepthRenderTargetFormat(edram.format) ==

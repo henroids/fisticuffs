@@ -168,8 +168,9 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
   repaint, because the format it was made for was never stored.
 - **Memory order** (`memory-order.patch`). The game's memory barriers are compiled in. The SDK
   leaves them out, because x86 processors keep the order by themselves; ARM ones don't.
-- **Sound decoder** (`sound-decoder-race.patch`). A thread that waited for another to decode a sound
-  checks again whether there is anything left to do, instead of overwriting the game's changes.
+- **Whole voices** (`whole-voices.patch`). Two threads could decode the same sound. The game's went on while the
+  other was still at it, and mixed a sound that wasn't there yet. Now it waits. Also, after a gap one more frame
+  of sound is kept queued, up to four.
 - **Stereo sound** (`stereo-sound.patch`). Android's low-latency mode and smaller buffers, the game's
   bass channel mixed in, and less of its echo channels. "Punch sound" acts on sudden jumps in
   loudness: for a moment the low end goes down and 1 to 4 kHz comes up.
@@ -188,6 +189,8 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
   his shadows, which use the same vertices. The game still runs him.
 - **Scene once** (`scene-once.patch`). The scene comes in three strips, each with all of its draws. It is drawn
   once at full height; see [PERFORMANCE.md](PERFORMANCE.md#strips).
+- **Quick copies** (`quick-copies.patch`). Pictures as wide as the screen or half of it are watched for 9 frames
+  instead of 150 before they take the short way; see [PERFORMANCE.md](PERFORMANCE.md#which-pictures-does-the-game-read-itself).
 - **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same
   target. It used to go on in the move's, which lacks the other targets.
 - **Less processor work** (`less-processor-work.patch`). Fewer locks, registers copied in runs, and a calmer

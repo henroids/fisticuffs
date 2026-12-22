@@ -26,10 +26,30 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 33
+
+- **Less work for the graphics chip: direct picture copies** (`direct-copies.patch`). In a fight the
+  game copies 18 finished pictures a frame out of the console's video memory. Each took four steps,
+  one of them back to the processor. Now, for each picture written every frame:
+  - The engine finds out whether the game's own code reads it, by closing that memory to the game. If
+    the game reads it, the memory opens again and the picture is copied back as before.
+  - After 300 frames without a read it is no longer copied back.
+  - If the pixels would not change on the way, it goes straight into the texture that shows it.
+- The log says which way each picture takes and why (`[FNC-COPY]`), to see what can be next.
+- Can be switched off: Advanced > Direct picture copies. In the Table Tennis port, Turnip on the
+  Retroid Pocket Duo is suspected of not coping with such copies.
+- Tried here before release: the memory closing, with reads, writes, eight threads at once and memory
+  freed and used again. Not tried here: the drawing, which needs the game.
+
 ## Build 32
 
 - **Credits.** The app's About section and the README name bjarnimaron, whose FNCReborn-TU2 title update 2
   and the unlocked fighters rest on. The README's results are those of build 29.
+- **Results** (Thor, game pack of build 32): title update 2 loads ("0.0.0.3 to 0.0.2.3"), 16 story
+  fighters are unlocked and none stays locked. 13 minutes at 30 FPS, GPU ~72% at ~617 MHz, 86 passes a
+  frame, no gaps in the sound, closed normally. The picture comes back after 68 seconds in another app.
+- To watch: the hottest part of the processor was at 88 to 96 °C, more than the ~80 °C before. And one
+  short run ended in the menus without a closing line or an error report; perhaps swiped away.
 
 ## Build 31
 

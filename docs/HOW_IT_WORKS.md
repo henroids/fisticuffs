@@ -85,6 +85,12 @@ In `patches/rexglue-sdk.patch`, `src/codegen/builders/vector.cpp`:
   same number of times every frame are only read by the GPU, so they are not
   copied at all (`readback_resolve_smart_skip_steady`); that saves about a
   quarter of the GPU thread's time in a fight.
+- **Direct copies** (Fisticuffs). Some of those buffers are read by the CPU after
+  all, so skipping by count alone made fighters and ropes vanish for a moment. A
+  destination written every frame now has its guest pages closed; a read opens
+  them again and marks it as read by the CPU. What stays unread for 300 frames is
+  not copied back, and if the pixels need no conversion, one image copy goes from
+  the render target into the texture (`vulkan_direct_copies`, `copy_tracker.h`).
 
 ## Input
 

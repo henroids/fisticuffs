@@ -43,7 +43,7 @@ On top of the port it is based on:
 |---|---|
 | **Sound** | No gaps on the Thor (28% of it was missing), much less delay, and punches that can sound fleshier |
 | **Smoothness** | Effects are kept between games, so they no longer cause a stutter the first time they show up in each fight |
-| **Fighters** | Title update 2, and the fighters of the story can be picked from the start (build 31, being tested) |
+| **Fighters** | Title update 2, and the fighters of the story can be picked from the start |
 | **Referee** | Can be hidden, so he never stands in front of the fight |
 | **Stability** | A probable fix for a crash after a few minutes and for lost sound (not seen again so far), and a fix for a crash when quitting |
 | **Pause** | The game stands still while another app covers it |
@@ -95,8 +95,8 @@ The same scene (a fight in the ring, 30 FPS limit, 720p) on the Thor, averages f
 
 So far the gains are in sound, stutters and stability. The graphics chip works nearly as hard as it
 did. The profiler of build 30 shows why: of 25 ms per picture, about 10 go to imitating the console's
-video memory (5.2 ms of copies, 4.6 ms of moves between buffers) and not to drawing. That is next,
-also to make weaker handhelds such as the Retroid Pocket Duo possible.
+video memory (5.2 ms of copies, 4.6 ms of moves between buffers) and not to drawing. Build 33 starts
+on the copies, also to make weaker handhelds such as the Retroid Pocket Duo possible.
 
 ### What each build changed
 
@@ -116,11 +116,12 @@ also to make weaker handhelds such as the Retroid Pocket Duo possible.
 | 25 | **Punch sound**: original, less boom or fleshy. Scoreboard look for the numbers over the game | "I like the fleshy punches. Sounds better." |
 | 26 | Frame rate, CPU, GPU, temperature, fan and RAM over the game | Works, the fan too. The texts were off-centre |
 | 27 | Those texts centred; a search for the table of unlocked fighters | Black screen when coming back from another app. Two of three tables found |
-| 28 | The picture comes back after another app was in front; about 40 ms less sound delay | Sound good in a fight. The picture after another app: waiting for a test |
+| 28 | The picture comes back after another app was in front; about 40 ms less sound delay | Sound good in a fight, and the picture comes back |
 | 29 | **Fewer stutters**: effects are kept between games instead of made again in the middle of a round | Works: no new effects in the second game. "Fight was fine" |
 | 30 | The profiler measures the graphics chip per effect, to get ready for weaker devices | About 40% of its time goes to imitating the console's video memory, not to drawing |
-| 31 | **Title update 2** and **unlocked story fighters** (new game pack) | Waiting for a test |
+| 31 | **Title update 2** and **unlocked story fighters** (new game pack) | Works: 16 story fighters unlocked, 13 minutes at 30 FPS |
 | 32 | Credits in the app: bjarnimaron, for title update 2 | |
+| 33 | **Direct picture copies**: finished pictures go straight to where they are shown, for less work for the graphics chip | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -258,6 +259,7 @@ The top row of the first page has the ones used most: **Frame rate**, **Upscalin
 | **Turnip rendering** | Automatic · GMEM · sysmem | How Turnip draws. Leave on automatic |
 | **MSAA** | Off · on | The game's own edge smoothing. Costs graphics power |
 | **Texture readback** | Careful · fast · full · off | Leave on careful. Fast makes fighters and ropes vanish for a moment, off breaks clothing and skin |
+| **Direct picture copies** | On · off | Less work for the graphics chip. Switch off if something looks wrong |
 | **Performance hints** | On · off | Asks Android for higher clocks when frames run late |
 | **Frame generation** | Off · 2x · 3x | Frames made up between the real ones, with your own copy of Lossless Scaling's `Lossless.dll`. Adds input lag |
 | **Shader storage** | On · off | Prepares the effects of earlier games at the start, for fewer stutters |

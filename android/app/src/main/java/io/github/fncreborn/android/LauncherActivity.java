@@ -217,11 +217,6 @@ public class LauncherActivity extends Activity {
             params.weight = 1;
             params.leftMargin = more.indexOfChild(button) > 0 ? Ui.dp(this, 8) : 0;
         }
-        TextView credits = Ui.text(this, "Build " + versionName() + ". Based on FNC Reborn by "
-                + "Whompay and FNC Reborn Android by zorcerer.", 12, Ui.MUTED);
-        credits.setPadding(0, Ui.dp(this, 10), 0, 0);
-        credits.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        home.addView(credits);
 
         Ui.section(this, dlc, "Installed");
         dlcStatus = Ui.text(this, "", 14, Ui.MUTED);
@@ -274,6 +269,12 @@ public class LauncherActivity extends Activity {
         packRow = Ui.row(this, settings, "Game pack", v -> pickFile(REQUEST_PICK_PACK));
         logsRow = Ui.row(this, settings, "Send logs to GitHub", v -> askForLogKey());
         Ui.button(this, settings, "Export logs to a file", false, v -> exportLogs());
+
+        Ui.section(this, settings, "About");
+        TextView about = Ui.text(this, "Fisticuffs build " + versionName() + ". Based on FNC Reborn "
+                + "by Whompay and FNC Reborn Android by zorcerer.", 14, Ui.MUTED);
+        about.setLineSpacing(0, 1.15f);
+        settings.addView(about);
 
         Ui.section(this, advanced, "GPU driver");
         maybeShowMaliNotice();

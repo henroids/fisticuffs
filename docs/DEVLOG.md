@@ -26,6 +26,10 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 20
+
+- The credits moved from Home to Settings > About, as the owner asked.
+
 ## Build 19
 
 - **Referee: Shown / Hidden** (Settings). Only his drawing is left out, shadows included; the game

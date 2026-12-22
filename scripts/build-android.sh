@@ -4,8 +4,8 @@
 #
 # usage: scripts/build-android.sh [debug|release]
 #
-# Run scripts/setup-linux.sh first: it fetches and patches the SDK and
-# recompiles the game (build/generated), which this script reuses. Then run
+# Run scripts/setup-linux.sh first: it fetches the SDK and recompiles
+# the game (build/generated), which this script reuses. Then run
 # scripts/install-android-sdk.sh once for the Android SDK and NDK.
 set -euo pipefail
 
@@ -38,62 +38,7 @@ step() { printf '\n==> %s\n' "$*"; }
     { echo "Android NDK not found in $NDK; run scripts/install-android-sdk.sh" >&2; exit 1; }
 [ -f "$BUILD/generated/sources.cmake" ] ||
     { echo "Recompiled game code not found; run scripts/setup-linux.sh first" >&2; exit 1; }
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-android.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-android.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-android.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-audio-pacing.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-audio-pacing.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-audio-pacing.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-touch-pad.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-touch-pad.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-touch-pad.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-optional-vertex-stores.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-optional-vertex-stores.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-optional-vertex-stores.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-frame-generation.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-frame-generation.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-frame-generation.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-android-idle-waits.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-android-idle-waits.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-android-idle-waits.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-early-submission.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-early-submission.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-early-submission.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-vulkan-message-limit.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-vulkan-message-limit.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-vulkan-message-limit.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-vulkan-bounded-transfers.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-vulkan-bounded-transfers.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-vulkan-bounded-transfers.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-vulkan-transfer-area.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-vulkan-transfer-area.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-vulkan-transfer-area.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-vulkan-bound-draw-area.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-vulkan-bound-draw-area.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-vulkan-bound-draw-area.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-android-perf-defaults.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-android-perf-defaults.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-android-perf-defaults.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-dlc-license.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-dlc-license.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-dlc-license.patch"
-fi
-if git -C "$SDK_SRC" apply --check "$ROOT/patches/rexglue-sdk-live-profile.patch" 2>/dev/null; then
-    step "Applying patches/rexglue-sdk-live-profile.patch"
-    git -C "$SDK_SRC" apply "$ROOT/patches/rexglue-sdk-live-profile.patch"
-fi
+"$ROOT/scripts/stage-sdk.sh"
 
 if [ ! -f "$ADRENOTOOLS/CMakeLists.txt" ]; then
     step "Fetching libadrenotools"
@@ -161,6 +106,10 @@ export ANDROID_HOME="$ANDROID/sdk"
 # whatever HOME is.
 export GRADLE_USER_HOME="$ANDROID/gradle-home"
 export ANDROID_USER_HOME="$ANDROID/android-home"
+# Shown in the launcher and in every log, so a log says which build made it.
+FNC_COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2> /dev/null || echo unknown)"
+[ -z "$(git -C "$ROOT" status --porcelain --untracked-files=no 2> /dev/null)" ] || FNC_COMMIT+="+edits"
+export FNC_COMMIT
 task="assembleDebug"
 [ "$VARIANT" = release ] && task="assembleRelease"
 (cd "$ROOT/android" && "$ANDROID/gradle-$GRADLE_VERSION/bin/gradle" --no-daemon -q \
@@ -169,5 +118,5 @@ task="assembleDebug"
 mkdir -p "$ROOT/dist"
 # A release without a signing key is named app-release-unsigned.apk.
 cp "$(find "$ROOT/android/app/build/outputs/apk/$VARIANT" -name '*.apk' -print -quit)" \
-    "$ROOT/dist/FNCReborn-android-$VARIANT.apk"
-echo "Done: $ROOT/dist/FNCReborn-android-$VARIANT.apk"
+    "$ROOT/dist/Fisticuffs-android-$VARIANT.apk"
+echo "Done: $ROOT/dist/Fisticuffs-android-$VARIANT.apk"

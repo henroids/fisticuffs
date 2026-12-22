@@ -1,9 +1,13 @@
+// Modified for Fisticuffs (see NOTICE).
 // Periodic performance line in the log, for devices where no profiler can be
 // attached (Android handhelds). Every fnc_perf_log seconds:
 //   [FNC-PERF] 19.8 fps | mem 2310 MB | GPU Commands 97% cpu7 | Main Thread 64% cpu6 | ...
 // fps is the game's own frame swaps; the threads are the ones that used the most
 // CPU time since the last line, with the core each last ran on (on a phone
 // chip that shows whether a busy thread sits on a slow core).
+//   [FNC-PERF] load: app 181% of a core | gpu 83% busy, 655 MHz, 551 MHz used (10 samples)
+// compares builds when the frame rate is capped: the whole app's CPU time, and
+// the GPU's busy share times its clock ("used"), each averaged over the interval.
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
@@ -34,6 +38,7 @@ REXCVAR_DEFINE_INT32(fnc_perf_log, FNC_PERF_LOG_DEFAULT, "Game",
 #include <vector>
 
 #include <dirent.h>
+#include <sys/resource.h>
 #include <unistd.h>
 
 namespace fnc_fps {
@@ -204,6 +209,35 @@ std::string DeviceTemperatures() {
   return text;
 }
 
+// Adreno only, where the device lets an app read it. The kernel updates the
+// busy share about once a second, so it is sampled at that rate.
+struct GpuLoad {
+  double busy = 0;   // percent
+  double clock = 0;  // MHz
+  double used = 0;   // busy share x clock, MHz
+  int samples = 0;
+
+  void Sample() {
+    long long percent = ReadNumber("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage");
+    long long hertz = ReadNumber("/sys/class/kgsl/kgsl-3d0/gpuclk");
+    if (percent < 0 || hertz < 0) {
+      return;
+    }
+    busy += double(percent);
+    clock += hertz / 1e6;
+    used += percent / 100.0 * (hertz / 1e6);
+    ++samples;
+  }
+};
+
+// CPU time of the whole app so far, in seconds.
+double AppCpuSeconds() {
+  rusage usage{};
+  getrusage(RUSAGE_SELF, &usage);
+  return double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) +
+         double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6;
+}
+
 void Run(int interval_seconds) {
   const double ticks_per_second = double(sysconf(_SC_CLK_TCK));
   std::unordered_map<std::string, uint64_t> last_ticks;  // by thread id
@@ -212,10 +246,15 @@ void Run(int interval_seconds) {
   uint64_t last_gpu[kGpuCounters] = {};
   fnc_fps::GpuCounters(last_gpu, kGpuCounters);
   bool have_swaps = fnc_fps::SwapCount(last_swaps);
+  double last_cpu = AppCpuSeconds();
   auto last_time = std::chrono::steady_clock::now();
 
   for (;;) {
-    std::this_thread::sleep_for(std::chrono::seconds(interval_seconds));
+    GpuLoad gpu_load;
+    for (int second = 0; second < interval_seconds; ++second) {
+      std::this_thread::sleep_for(std::chrono::seconds(1));
+      gpu_load.Sample();
+    }
     auto now = std::chrono::steady_clock::now();
     double seconds = std::chrono::duration<double>(now - last_time).count();
     last_time = now;
@@ -289,6 +328,16 @@ void Run(int interval_seconds) {
       text += item;
     }
     REXLOG_INFO("[FNC-PERF] {}", text);
+    const double cpu = AppCpuSeconds();
+    std::string load = fmt::format("app {:.0f}% of a core", (cpu - last_cpu) / seconds * 100.0);
+    last_cpu = cpu;
+    if (gpu_load.samples) {
+      const double n = gpu_load.samples;
+      load += fmt::format(" | gpu {:.0f}% busy, {:.0f} MHz, {:.0f} MHz used ({} samples)",
+                          gpu_load.busy / n, gpu_load.clock / n, gpu_load.used / n,
+                          gpu_load.samples);
+    }
+    REXLOG_INFO("[FNC-PERF] load: {}", load);
     std::string clocks = DeviceClocks();
     std::string temperatures = DeviceTemperatures();
     if (!temperatures.empty()) {

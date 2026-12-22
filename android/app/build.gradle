@@ -6,6 +6,10 @@ plugins {
 }
 
 def forkRoot = rootProject.projectDir.parentFile
+// Upstream's version, our build number (FISTICUFFS_BUILD) and the commit.
+def upstreamVersion = '2.0.2'
+def forkBuild = new File(forkRoot, 'FISTICUFFS_BUILD').text.trim()
+def forkCommit = System.getenv('FNC_COMMIT') ?: 'unknown'
 def nativeLibs = new File(forkRoot, 'build/android/jniLibs')
 // SDL's own Android activity (zlib licence), taken from the SDL checkout the
 // SDK was built with so the Java and native sides always match.
@@ -17,11 +21,15 @@ android {
     ndkPath new File(forkRoot, 'build/android/android-ndk-r27c').absolutePath
 
     defaultConfig {
-        applicationId 'io.github.fncreborn.android'
+        // Not upstream's, so both can be installed side by side. The Java
+        // package (namespace) stays: the native code's JNI names depend on it.
+        applicationId 'io.github.henroids.fisticuffs'
         minSdk 33
         targetSdk 34
-        versionCode 202
-        versionName '2.0.2'
+        // Always 1: Android refuses to install a lower code over a higher
+        // one, and going back a build must not cost the installed game files.
+        versionCode 1
+        versionName "${upstreamVersion}-f${forkBuild} (${forkCommit})"
         ndk {
             abiFilters 'arm64-v8a'
         }

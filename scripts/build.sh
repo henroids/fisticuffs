@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# The one build command. Makes Fisticuffs.apk from your own disc image, and on
+# Windows (WSL) copies it to your Downloads folder.
+#
+#   bash scripts/build.sh "/mnt/c/Games/Fight Night Champion.iso"    # first time
+#   bash scripts/build.sh                                            # every time after
+#
+# For Ubuntu 24.04. The first run installs the build tools (asks for your password),
+# ACCEPTS the Android SDK licences for you (https://developer.android.com/studio/terms),
+# downloads about 10 GB into build/ and takes a few hours. Later runs only redo what
+# changed. Never share the APK: it contains recompiled code of your copy of the game.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BUILD="$ROOT/build"
+GAME="$ROOT/dist/game"
+LOG="$BUILD/build-log.txt"
+XEX_SHA1="498796af783f0d598bbda166b6bc8d518edf8428"   # Fight Night Champion (USA, Europe), disc
+ISO="${1:-}"
+
+mkdir -p "$BUILD" "$ROOT/dist"
+exec > >(tee "$LOG") 2>&1
+
+step() { printf '\n=== [%s] %s ===\n' "$(date +%H:%M:%S)" "$*"; }
+fail() { printf '\n!!! %s\n' "$*"; exit 1; }
+downloads() {
+    local profile
+    command -v cmd.exe > /dev/null && command -v wslpath > /dev/null || return 1
+    profile="$(cd /mnt/c && cmd.exe /c 'echo %USERPROFILE%' 2> /dev/null | tr -d '\r')" || return 1
+    [ -n "$profile" ] && profile="$(wslpath "$profile")/Downloads" && [ -d "$profile" ] || return 1
+    printf '%s\n' "$profile"
+}
+finish() {
+    local code=$? folder
+    [ "$code" -eq 0 ] && return
+    printf '\n!!! BUILD FAILED. No new APK was made.\n'
+    sleep 1   # let tee write the end of the log
+    if folder="$(downloads)" && cp "$LOG" "$folder/fisticuffs-build-log.txt"; then
+        echo "Send Claude: fisticuffs-build-log.txt (in your Windows Downloads folder)"
+    else
+        echo "Send Claude: $LOG"
+    fi
+}
+trap finish EXIT
+
+echo "Fisticuffs build $(cat "$ROOT/FISTICUFFS_BUILD") ($(git -C "$ROOT" log -1 --format='%h %s' | cut -c1-90))"
+
+step "1/5 Build tools"
+# The X11 and Wayland headers are for the SDK's own Linux build, which provides the
+# recompiler. clang must be 19 or newer; Ubuntu 24.04's plain "clang" is 18.
+packages=(git curl unzip rsync cmake ninja-build clang-19 pkg-config openjdk-17-jdk-headless
+    libx11-dev libx11-xcb-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev
+    libxtst-dev libxkbcommon-dev libwayland-dev)
+missing=()
+for package in "${packages[@]}"; do
+    [ "$(dpkg-query -W -f='${Status}' "$package" 2> /dev/null)" = "install ok installed" ] ||
+        missing+=("$package")
+done
+if [ "${#missing[@]}" -gt 0 ]; then
+    echo "Installing: ${missing[*]}"
+    sudo apt-get update -q
+    sudo apt-get install -y -q "${missing[@]}"
+fi
+export CC=clang-19 CXX=clang++-19
+if [ -z "${JOBS:-}" ]; then
+    # The recompiled game needs about 2 GB of memory per compiler.
+    memory_gb=$(($(awk '/^MemTotal/ {print $2}' /proc/meminfo) / 1048576))
+    JOBS=$((memory_gb / 2))
+    [ "$JOBS" -le "$(nproc)" ] || JOBS="$(nproc)"
+    [ "$JOBS" -ge 1 ] || JOBS=1
+    echo "$memory_gb GB of memory, $(nproc) cores: $JOBS compilers at a time"
+fi
+export JOBS
+
+step "2/5 Game program from your disc"
+if [ ! -f "$GAME/default.xex" ]; then
+    [ -n "$ISO" ] || fail "First time: give your disc image, as in: bash scripts/build.sh \"/mnt/c/Games/disc.iso\""
+    [ -f "$ISO" ] || fail "Disc image not found: $ISO"
+    clang++-19 -std=c++17 -O2 -o "$BUILD/xiso_extract" "$ROOT/tools/xiso_extract/xiso_extract.cpp"
+    # The build only needs the program. The 5 GB of game data (databigs) is
+    # installed on the device from the disc image by the app.
+    rm -rf "$BUILD/disc"
+    "$BUILD/xiso_extract" "$ISO" "$BUILD/disc" --skip-name databigs --skip-name "\$SystemUpdate" \
+        --skip-name layer1filler.bin --skip-name layer2filler.bin
+    [ -f "$BUILD/disc/default.xex" ] || fail "There is no default.xex on this disc image"
+    [ "$(sha1sum < "$BUILD/disc/default.xex" | cut -d' ' -f1)" = "$XEX_SHA1" ] ||
+        fail "This is a different version of the game. Only Fight Night Champion (USA, Europe), disc version, works."
+    rm -rf "$GAME"
+    mv "$BUILD/disc" "$GAME"
+fi
+[ "$(sha1sum < "$GAME/default.xex" | cut -d' ' -f1)" = "$XEX_SHA1" ] ||
+    fail "$GAME/default.xex is not the supported version; delete $GAME and give your disc image again"
+echo "default.xex is the supported version"
+
+step "3/5 Recompiled game code"
+"$ROOT/scripts/stage-sdk.sh"
+# Made again only when something it is made from changed: the list of functions or
+# the recompiler. (Going back to an older build with use_version.sh can do that.)
+sources="$(cd "$BUILD/rexglue-sdk" && {
+    find src/codegen src/rexglue include/rex/codegen -type f -print0 | sort -z | xargs -0 sha1sum
+    sha1sum < "$ROOT/config/fnc_manifest.toml"
+} | sha1sum | cut -d' ' -f1)"
+if [ ! -f "$BUILD/generated/sources.cmake" ] ||
+        [ "$(cat "$BUILD/.generated-from" 2> /dev/null)" != "$sources" ]; then
+    rm -rf "$BUILD/generated" "$BUILD/.generated-from"
+    "$ROOT/scripts/setup-linux.sh"
+    echo "$sources" > "$BUILD/.generated-from"
+else
+    echo "Up to date"
+fi
+
+step "4/5 Android SDK"
+if [ -f "$BUILD/android/android-ndk-r27c/build/cmake/android.toolchain.cmake" ] &&
+        [ -d "$BUILD/android/sdk/platforms/android-35" ]; then
+    echo "Already installed"
+else
+    "$ROOT/scripts/install-android-sdk.sh"
+fi
+
+step "5/5 The app"
+"$ROOT/scripts/build-android.sh" debug
+cp "$ROOT/dist/Fisticuffs-android-debug.apk" "$ROOT/dist/Fisticuffs.apk"
+
+step "Done"
+if folder="$(downloads)" && cp "$ROOT/dist/Fisticuffs.apk" "$folder/Fisticuffs.apk"; then
+    echo "Fisticuffs.apk is in your Windows Downloads folder. Copy it to the device and install it."
+else
+    echo "The app is $ROOT/dist/Fisticuffs.apk"
+fi

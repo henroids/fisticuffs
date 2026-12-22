@@ -5,8 +5,11 @@ goal, the owner's rules, what the upstream Android port already does, what the
 Table Tennis port (black-mesa-tennis) learned on the same SDK and the same devices,
 which of those lessons should carry over, and a test plan in priority order.
 
-**Fisticuffs** is this fork's repo name (a fork of `zorcerer/fncreborn-android`). The app
-itself still carries upstream's name, icon and application ID.
+**Fisticuffs** is this fork's name (a fork of `zorcerer/fncreborn-android`). Since build 1
+the app has its own name, application ID and storage folder; the icon is still upstream's.
+
+**Status:** plan step 1 (tooling) is written, as build 1. It has not been built or run on
+a device yet: that is the start of step 2. See section 6.
 
 Written 2026-12-22, from upstream `zorcerer/fncreborn-android` at `b85fed5` (v2.0.2,
 2026-12-14) and `henroids/black-mesa-tennis` at `a610103` (Table Tennis v108,
@@ -155,19 +158,26 @@ scripts/build-android.sh                         # SDK for Android, libmain.so, 
 - **App:** `io.github.fncreborn.android`, minSdk 33, targetSdk 34. It needs "All files
   access" (`MANAGE_EXTERNAL_STORAGE`), installs about 5.5 GB of game files into private
   storage, and keeps saves, settings and `FNCReborn.log` in a shared `FNCReborn` folder.
-- **Weak spots to fix early:**
-  1. **Patches are applied in place, and failures are silently skipped.** Each
-     `git apply --check … && git apply …` just moves on if a patch doesn't apply, and
-     everything patches one long-lived `build/rexglue-sdk` tree. A failed or removed
-     patch can go unnoticed or linger. Table Tennis fixed exactly this in v56: apply
-     every patch to a **fresh copy of the SDK sources every build**, fail loudly on any
-     patch error, and rsync only changed files into the build tree (so incremental
-     builds stay fast).
-  2. **Same application ID as upstream.** The fork's APK can't be installed next to (or
-     over) an upstream install. Decide whether to change `applicationId` (and the
-     `FNCReborn` storage folder) so both can coexist for A/B comparisons.
-  3. **No one-tap log export.** Upstream's log is `FNCReborn/FNCReborn.log` in shared
-     storage. Table Tennis's "Export logs" zip worked well with the owner (see 5.3).
+- **Changed in this fork (build 1):**
+  - `bash scripts/build.sh [disc.iso]` does everything and copies `Fisticuffs.apk` to the
+    Windows Downloads folder. `bash scripts/use_version.sh N` goes back to build N.
+  - `scripts/stage-sdk.sh` applies `patches/series` to a clean SDK copy every build, stops
+    at any failure, and updates only changed files. Our patches: `patches/fisticuffs/`.
+  - `applicationId` is `io.github.henroids.fisticuffs` and the folder is `Fisticuffs`, so
+    upstream's app can stay installed for A/B comparisons. `versionCode` stays 1 so that
+    older builds install over newer ones without losing the installed game.
+  - "Export logs" (Play tab) puts a zip in Download: the last 12 runs (`runs/<date>/` with
+    the log and `run.txt`: build, device, driver, all settings), `sessions.txt`, logcat and
+    Android's reasons for the last app exits. Never game files, saves or audio.
+  - New log line `[FNC-PERF] load:` with app CPU % and GPU busy %, MHz and busy x clock,
+    sampled every second.
+- **Upstream build bug found:** on a clean SDK, `vulkan-bounded-transfers` and
+  `vulkan-bound-draw-area` do **not** apply in upstream's order (bounded-transfers needs
+  transfer-area first), and its scripts skip them silently. They only go in when the build
+  is run a second time. So a first build of upstream's source lacks the 55 → 48 ms fix. Our order is
+  corrected, and matches upstream's tree after two runs exactly. Worth a pull request.
+- **For baselines:** `build.sh` makes a non-PGO build, while upstream's releases are PGO'd.
+  Don't compare our CPU numbers with theirs directly.
 
 ### 4.3 Upstream's SDK patch stack (order matters)
 
@@ -178,7 +188,8 @@ Then by `build-android.sh`: `android` → `audio-pacing` → `touch-pad` →
 `optional-vertex-stores` → `frame-generation` → `android-idle-waits` →
 `early-submission` → `vulkan-message-limit` → `vulkan-bounded-transfers` →
 `vulkan-transfer-area` → `vulkan-bound-draw-area` → `android-perf-defaults` →
-`dlc-license` → `live-profile`.
+`dlc-license` → `live-profile`. (Here: `patches/series`, with `transfer-area` before
+`bounded-transfers`; see 4.2.)
 
 | Patch | What it does (from its header/commits) |
 |---|---|
@@ -377,7 +388,8 @@ Each round: one build, one Test row (Off + variants), the owner plays a fixed sc
 (e.g. one Fight Now round in the same venue, same fighters, ~2-3 minutes), exports
 logs. Report FPS and load per variant with device/driver/settings.
 
-1. **Set up the fork's tooling.**
+1. **Set up the fork's tooling.** *(Written as build 1; see 4.2. Not yet built on the
+   owner's PC or run on a device.)*
    - Fresh-SDK-per-build patching that fails loudly.
    - Our patches in their own files.
    - A decision on `applicationId`.

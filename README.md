@@ -1,6 +1,16 @@
 <p align="center"><img src="docs/icon.png" width="128" alt="FNC Reborn Android icon"></p>
 
-# FNC Reborn Android
+# Fisticuffs
+
+> **Fisticuffs** is a personal fork of
+> [FNC Reborn Android by zorcerer](https://github.com/zorcerer/fncreborn-android),
+> itself based on **FNC Reborn by Whompay**, aimed at lower GPU and CPU load and
+> steadier play. It installs as its own app next to upstream's, with its own
+> `Fisticuffs` folder. There are no APK downloads here: build it from your own disc
+> with [one command](#building). The text below is upstream's, adjusted where this
+> fork differs.
+
+## FNC Reborn Android
 
 An unofficial Android (ARM64) port of **Fight Night Champion** (Xbox 360,
 2011), based on [FNC Reborn by Whompay](https://github.com/whompay/FNCReborn).
@@ -49,8 +59,8 @@ Tested on a Retroid Pocket 6. Gameplay runs fine.
 - Your own Fight Night Champion (Xbox 360) disc, dumped to an `.iso` file, and
   its files extracted to a folder (the one with `default.xex` and `databigs`).
   `tools/xiso_extract` can extract them.
-- A 64-bit Linux PC with clang, CMake, Ninja, Git, a JDK (17 or newer), curl
-  and unzip. About 20 GB of free disk space.
+- A 64-bit Linux PC with clang 19 or newer, CMake, Ninja, Git, rsync, a JDK (17 or
+  newer), curl, unzip and the X11 and Wayland headers (see `scripts/build.sh`). About 20 GB of free disk space.
 - An ARM64 Android 13 (or newer) device with Vulkan. An Adreno GPU with a
   Mesa Turnip driver is what the port is tested with.
 - A GPU from roughly the last few years: **Adreno 6xx or newer, or Mali-G610
@@ -86,11 +96,22 @@ trimmed XISO of the same disc give different hashes). If yours differs, check
 
 ## Installing
 
-Download `FNCReborn-android.apk` from the
-[latest release](https://github.com/zorcerer/fncreborn-android/releases/latest)
-and install it, or build it yourself (below). Then follow [Playing](#playing).
+Build the APK yourself (below), copy it to the device and install it. Then follow
+[Playing](#playing). Do not share the APK: it contains recompiled code of your game.
 
 ## Building
+
+On Ubuntu 24.04, or Windows 11 with WSL:
+
+```sh
+bash scripts/build.sh "/mnt/c/Games/Fight Night Champion.iso"   # first time (a few hours)
+git pull && bash scripts/build.sh                               # every update
+bash scripts/use_version.sh 3 && bash scripts/build.sh          # go back to build 3
+```
+
+It installs the build tools (it asks for your password), makes the APK and, on
+Windows, copies `Fisticuffs.apk` to your Downloads folder. If it fails, it leaves
+`fisticuffs-build-log.txt` there. These are the steps it runs, for any Linux:
 
 ```sh
 scripts/setup-linux.sh /path/to/game-folder   # SDK, patches, recompiled game
@@ -103,8 +124,8 @@ scripts/build-android.sh                      # the APK
 your behalf; read them first. Everything is downloaded into `build`. Finished
 steps are skipped when you run a script again.
 
-The APK ends up in `dist/FNCReborn-android-debug.apk`. Install it with
-`adb install dist/FNCReborn-android-debug.apk`.
+The APK ends up in `dist/Fisticuffs-android-debug.apk`. Install it with
+`adb install dist/Fisticuffs-android-debug.apk`.
 
 ### Release builds
 
@@ -123,11 +144,11 @@ keyPassword=...
 FNC_SIGNING_PROPERTIES=~/keys/fncreborn.properties scripts/build-android.sh release
 ```
 
-Without it the APK is left unsigned (`dist/FNCReborn-android-release.apk`).
+Without it the APK is left unsigned (`dist/Fisticuffs-android-release.apk`).
 
 ## Playing
 
-1. Open FNC Reborn and tap **Allow file access**.
+1. Open Fisticuffs and tap **Allow file access**.
 2. Tap **Select disc image (.iso)** and pick the `.iso` of your own disc. The
    app copies the game files (about 5.5 GB) into its private storage, which
    Android reads faster than shared storage. Only the disc version this port
@@ -141,17 +162,17 @@ movement stick and the punch stick appear where your thumbs land in the lower
 left and lower right. Lean / Body, Push, Power and Block sit along the top edge
 for your index fingers. **Hide** at the top hides them.
 
-Saves, settings and the log (`FNCReborn.log`) are in the `FNCReborn` folder.
+Saves, settings and the log (`FNCReborn.log`) are in the `Fisticuffs` folder.
 
 Uninstalling the app removes the game files with it; select your disc image
 again after reinstalling. Versions up to 0.1.1 put the game files in
-`FNCReborn/game`. After updating, select your disc image once more, then delete
+`Fisticuffs/game`. After updating, select your disc image once more, then delete
 that folder to free the space.
 
 ### Settings
 
 The launcher sets the most useful ones. All of them are also in
-`FNCReborn/FNCReborn.toml`.
+`Fisticuffs/FNCReborn.toml`.
 
 | Launcher button | Effect |
 |---|---|
@@ -179,7 +200,7 @@ hard drive (for example with a USB drive or a tool such as Velocity). FNC
 Reborn doesn't include or download DLC.
 
 Use **Install DLC package** in the launcher. The package is copied into the
-`FNCReborn/dlc` folder and installed when the game next starts; you can also
+`Fisticuffs/dlc` folder and installed when the game next starts; you can also
 put packages in that folder yourself. The log says what happened to each
 package (`[FNC-DLC]` lines), and packages that could not be installed stay in
 the folder with `.not-installed` added to their name.
@@ -215,7 +236,7 @@ The Windows files from FNC Reborn (`installer`, `setup.bat`,
 ## Contributing
 
 Bug reports and fixes are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
-Include your device, GPU and driver, and attach `FNCReborn/FNCReborn.log`.
+Include your device, GPU and driver, and attach `Fisticuffs/FNCReborn.log`.
 
 ## Legal
 

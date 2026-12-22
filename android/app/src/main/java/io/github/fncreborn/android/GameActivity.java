@@ -1,3 +1,4 @@
+// Modified for Fisticuffs (see NOTICE).
 package io.github.fncreborn.android;
 
 import android.content.Context;
@@ -127,7 +128,7 @@ public class GameActivity extends SDLActivity {
                 Os.unsetenv("LSFG_DLL_PATH_UNIX");
             }
             // Written as the first [FNC-APP] line of FNCReborn.log.
-            Os.setenv("FNC_APP_INFO", appInfo(), true);
+            Os.setenv("FNC_APP_INFO", appInfo(this), true);
             // A custom Vulkan driver installed from the launcher: the runtime
             // hands these to libadrenotools when it opens Vulkan.
             File driver = GpuDriver.library(this);
@@ -160,6 +161,8 @@ public class GameActivity extends SDLActivity {
         } catch (ErrnoException e) {
             Log.e("FNCReborn", "Could not pass settings to the game", e);
         }
+        // Before the game opens its log.
+        RunArchive.startRun(this, appInfo(this));
         super.onCreate(savedInstanceState);
         requestFrameGenerationRefreshRate();
         framePerformance = FramePerformance.create(this,
@@ -295,21 +298,21 @@ public class GameActivity extends SDLActivity {
     }
 
     /** App version, device, chip, Android version, GPU and GPU driver, for the log. */
-    private String appInfo() {
+    static String appInfo(Context context) {
         String version;
         try {
             android.content.pm.PackageInfo info =
-                    getPackageManager().getPackageInfo(getPackageName(), 0);
-            version = info.versionName + " (" + info.getLongVersionCode() + ")";
+                    context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+            version = info.versionName;
         } catch (android.content.pm.PackageManager.NameNotFoundException e) {
             version = "?";
         }
-        String driver = GpuDriver.displayName(this);
-        return "FNC Reborn Android " + version
+        String driver = GpuDriver.displayName(context);
+        return "Fisticuffs " + version
                 + " | " + Build.MANUFACTURER + " " + Build.MODEL
                 + " | " + Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL
                 + " | Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
-                + " | GPU " + GpuInfo.name(this)
+                + " | GPU " + GpuInfo.name(context)
                 + " | driver " + (driver != null ? driver : "system");
     }
 

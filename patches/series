@@ -1,0 +1,31 @@
+# SDK patches in the order they are applied, by scripts/stage-sdk.sh, to a clean
+# copy of the ReXGlue SDK on every build. Every .patch file under patches/ must be
+# listed here (or on an "unused" line); the build stops if one is missing.
+
+# --- Upstream (FNC Reborn and FNC Reborn Android). Do not edit these files:
+# --- put changes of ours in patches/fisticuffs/ so upstream releases still merge.
+rexglue-sdk.patch
+rexglue-sdk-posix-vulkan.patch
+rexglue-sdk-vulkan-smart-readback.patch
+rexglue-sdk-fsr1.patch
+rexglue-sdk-vulkan-render-passes.patch
+rexglue-sdk-utility-drives.patch
+rexglue-sdk-android.patch
+rexglue-sdk-audio-pacing.patch
+rexglue-sdk-touch-pad.patch
+rexglue-sdk-optional-vertex-stores.patch
+rexglue-sdk-frame-generation.patch
+rexglue-sdk-android-idle-waits.patch
+rexglue-sdk-early-submission.patch
+rexglue-sdk-vulkan-message-limit.patch
+# Upstream's build-android.sh had transfer-area after bounded-transfers, which
+# needs it. On a clean SDK bounded-transfers and bound-draw-area then failed, and
+# were silently left out until the build was run a second time.
+rexglue-sdk-vulkan-transfer-area.patch
+rexglue-sdk-vulkan-bounded-transfers.patch
+rexglue-sdk-vulkan-bound-draw-area.patch
+rexglue-sdk-android-perf-defaults.patch
+rexglue-sdk-dlc-license.patch
+rexglue-sdk-live-profile.patch
+
+# --- Fisticuffs (ours), as fisticuffs/<name>.patch

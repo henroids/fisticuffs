@@ -1,3 +1,4 @@
+// Modified for Fisticuffs (see NOTICE).
 package io.github.fncreborn.android;
 
 import android.app.Activity;
@@ -32,6 +33,7 @@ public class LauncherActivity extends Activity {
     private static final int REQUEST_PICK_DRIVER = 2;
     private static final int REQUEST_PICK_LOSSLESS = 3;
     private static final int REQUEST_PICK_DLC = 4;
+    private static final int REQUEST_SAVE_LOGS = 5;
     // The values the game accepts (see FNCReborn.toml).
     private static final int[] FRAME_RATES = {30, 40, 50, 60, 120};
     private static final int[] SCALES = {1, 2};
@@ -84,6 +86,8 @@ public class LauncherActivity extends Activity {
     private TextView dlcStatus;
     private Button dlcRemoveButton;
     private boolean dlcCopying;
+    private Button exportButton;
+    private boolean exporting;
     private Ui.Row frameRateButton;
     private Ui.Row resolutionButton;
     private Ui.Row msaaButton;
@@ -116,7 +120,8 @@ public class LauncherActivity extends Activity {
 
         Ui.Page page = Ui.pageWithScroll(this);
         LinearLayout column = page.column;
-        Ui.header(this, column, "FNC Reborn", "Fight Night Champion for Android");
+        Ui.header(this, column, "Fisticuffs", "Fight Night Champion for Android, build "
+                + versionName() + "\nBased on FNC Reborn by Whompay and FNC Reborn Android by zorcerer");
 
         // Kept above the tabs so install progress and driver messages stay
         // visible on every tab.
@@ -161,6 +166,9 @@ public class LauncherActivity extends Activity {
             message = "";
             refresh();
         });
+
+        Ui.section(this, play, "Logs");
+        exportButton = Ui.button(this, play, "Export logs", false, v -> exportLogs());
 
         // Settings are rows that step through their values, so a controller
         // can change them with A alone.
@@ -289,6 +297,64 @@ public class LauncherActivity extends Activity {
         });
     }
 
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "?";
+        }
+    }
+
+    /** One tap with file access: a zip in Download. Without it Android asks where to save. */
+    private void exportLogs() {
+        if (!Storage.hasAllFilesAccess()) {
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/zip");
+            intent.putExtra(Intent.EXTRA_TITLE, LogExporter.fileName());
+            startActivityForResult(intent, REQUEST_SAVE_LOGS);
+            return;
+        }
+        File downloads = android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_DOWNLOADS);
+        downloads.mkdirs();
+        File zip = new File(downloads, LogExporter.fileName());
+        writeLogs(() -> new java.io.FileOutputStream(zip), "Logs saved: Download/" + zip.getName(),
+                // So that a PC connected by USB sees the new file at once.
+                () -> android.media.MediaScannerConnection.scanFile(getApplicationContext(),
+                        new String[] {zip.getPath()}, null, null),
+                zip::delete);
+    }
+
+    private interface Destination {
+        java.io.OutputStream open() throws IOException;
+    }
+
+    private void writeLogs(Destination destination, String success, Runnable afterSuccess,
+            Runnable afterFailure) {
+        exporting = true;
+        message = "Exporting the logs...";
+        refresh();
+        String appInfo = GameActivity.appInfo(this);
+        new Thread(() -> {
+            String result = success;
+            try {
+                LogExporter.export(this, appInfo, destination.open());
+                afterSuccess.run();
+            } catch (IOException | RuntimeException e) {
+                afterFailure.run();
+                result = "Exporting the logs failed: "
+                        + (e.getMessage() != null ? e.getMessage() : e.toString());
+            }
+            final String done = result;
+            handler.post(() -> {
+                exporting = false;
+                message = done;
+                refresh();
+            });
+        }, "LogExport").start();
+    }
+
     private void toggleFlag(String key) {
         try {
             GameSettings.setFlag(this, key, !GameSettings.getFlag(this, key, false));
@@ -382,6 +448,7 @@ public class LauncherActivity extends Activity {
         cancelButton.setVisibility(installing ? View.VISIBLE : View.GONE);
         progress.setVisibility(installing ? View.VISIBLE : View.GONE);
         startButton.setEnabled(installed && !installing);
+        exportButton.setEnabled(!exporting);
         int frameRate = GameSettings.get(this, GameSettings.FRAME_RATE, 30);
         frameRateButton.set(frameRate + " fps", frameRate == 30
                 ? "The original, recommended"
@@ -434,7 +501,7 @@ public class LauncherActivity extends Activity {
         turnipButton.set(TURNIP_MODES[turnipMode()][1], "Only for a Mesa Turnip driver");
         int dump = GameSettings.get(this, GameSettings.AUDIO_DUMP_SECONDS, 0);
         audioDumpButton.set(dump > 0 ? "First " + dump + " s" : "Off",
-                dump > 0 ? "Saved as audio_dump.wav in the FNCReborn folder" : null);
+                dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
         profileButton.set(GameSettings.getFlag(this, GameSettings.PROFILE, false) ? "On" : "Off",
                 "Writes timings to FNCReborn.log");
         for (View row : new View[] {frameRateButton, resolutionButton, msaaButton,
@@ -529,6 +596,17 @@ public class LauncherActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        if (requestCode == REQUEST_SAVE_LOGS) {
+            final Uri zip = data.getData();
+            writeLogs(() -> {
+                java.io.OutputStream out = getContentResolver().openOutputStream(zip, "w");
+                if (out == null) {
+                    throw new IOException("Could not open the destination file.");
+                }
+                return out;
+            }, "Logs saved.", () -> {}, () -> {});
             return;
         }
         if (requestCode == REQUEST_PICK_DLC) {

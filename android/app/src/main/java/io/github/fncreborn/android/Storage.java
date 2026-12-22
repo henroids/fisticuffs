@@ -1,3 +1,4 @@
+// Modified for Fisticuffs (see NOTICE).
 package io.github.fncreborn.android;
 
 import android.content.Context;
@@ -14,8 +15,8 @@ import java.nio.charset.StandardCharsets;
  * Where the game files, saves, settings and log live on the device. The game
  * files go to the app's private storage: shared storage is read through
  * Android's FUSE layer, which made streamed sound and cutscenes run dry. Saves,
- * settings and the log stay in the FNCReborn folder, where the user can reach
- * them.
+ * settings and the log stay in the Fisticuffs folder, where the user can reach
+ * them. (Upstream's FNC Reborn Android uses FNCReborn; the two don't share.)
  */
 final class Storage {
     private Storage() {}
@@ -26,12 +27,12 @@ final class Storage {
     }
 
     /**
-     * The FNCReborn folder: /sdcard/FNCReborn once "all files access" is
+     * The Fisticuffs folder: /sdcard/Fisticuffs once "all files access" is
      * granted, otherwise the app's own external folder (reachable over USB).
      */
     static File home(Context context) {
         if (hasAllFilesAccess()) {
-            return new File(Environment.getExternalStorageDirectory(), "FNCReborn");
+            return new File(Environment.getExternalStorageDirectory(), "Fisticuffs");
         }
         File own = context.getExternalFilesDir(null);
         return own != null ? own : context.getFilesDir();

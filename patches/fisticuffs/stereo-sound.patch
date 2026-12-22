@@ -3,8 +3,8 @@
 # mixed in (it was left out) and the echo channels are turned down to a quarter, which the
 # owner chose for Black Mesa Tennis (its F13). "audio stats" says how loud the sound was.
 # Switches: audio_low_latency, audio_device_sample_frames, audio_clear_hits.
-# fnc_sound_test (temporary, launcher: "Punch sound test") compares mixes: the owner hears
-# that punches do not sound like the original.
+# fnc_punch_sound (launcher: "Punch sound"): original, less boom or fleshier. Works on sudden
+# jumps in loudness; on made-up hits "fleshier" gave 6 dB more slap and left the crowd alone.
 --- a/src/audio/sdl/sdl_audio_driver.cpp
 +++ b/src/audio/sdl/sdl_audio_driver.cpp
 @@ -12,6 +12,7 @@
@@ -36,7 +36,7 @@
  #else
  constexpr bool kDefaultAudioStats = false;
  constexpr int32_t kDefaultAudioChannels = 0;
-@@ -95,6 +94,17 @@
+@@ -95,6 +94,16 @@
                      "Let the game render audio frames at their real-time rate (one per 5.33 ms) "
                      "instead of in bursts the size of the device buffer");
  
@@ -45,16 +45,15 @@
 +                    "which stereo mixes leave out, as loud as the centre, and the rear channels "
 +                    "(echo) at a quarter. Off: the usual mix.");
 +
-+// The console tells the game which speakers are connected, and the game mixes for them.
-+REXCVAR_DEFINE_INT32(fnc_sound_test, 0, "Audio",
-+                     "Temporary, to compare punches: 0 = as set, 1 = the usual stereo mix of the "
-+                     "game's surround sound, 2 = the game is told it has stereo speakers")
++REXCVAR_DEFINE_INT32(fnc_punch_sound, 0, "Audio",
++                     "Punches: 0 = as the game mixes them, 1 = less boom, 2 = fleshier (less boom "
++                     "and more slap)")
 +    .range(0, 2);
 +
  namespace rex::audio::sdl {
  
  namespace {
-@@ -106,11 +116,35 @@
+@@ -106,11 +115,87 @@
    uint32_t callbacks = 0;
    uint32_t frames = 0;
    uint32_t silence = 0;
@@ -87,36 +86,89 @@
 +  }
 +}
 +
++// Makes punches less of a boom and more of a slap. The game hands over one finished mix, so
++// this goes by what sets a hit apart: sound that suddenly gets much louder. For the moment
++// of the hit the low end is turned down and the part where skin on skin is heard is turned
++// up; between hits the sound stays as it is. Only touched from SDL's audio thread.
++class PunchShaper {
++ public:
++  // `strength` 1: only less boom. 2: more slap as well. Interleaved stereo.
++  void Process(float* data, uint32_t frames, int strength) {
++    for (uint32_t i = 0; i < frames; ++i) {
++      float* sample = data + 2 * i;
++      const float level = std::max(std::fabs(sample[0]), std::fabs(sample[1]));
++      fast_ += (level - fast_) * (level > fast_ ? kFastAttack : kFastRelease);
++      slow_ += (level - slow_) * kSlow;
++      // 0 while the loudness is steady, 1 when it is over three times what it was.
++      const float jump = std::clamp((fast_ - 1.5f * slow_ - 0.01f) / (1.5f * slow_ + 0.01f), 0.0f, 1.0f);
++      hit_ += (jump - hit_) * (jump > hit_ ? kHitAttack : kHitRelease);
++      for (int side = 0; side < 2; ++side) {
++        Bands& bands = bands_[side];
++        const float in = sample[side];
++        // Two gentle filters in a row for the boom (under 170 Hz) ...
++        bands.low1 += (in - bands.low1) * kLow;
++        bands.low2 += (bands.low1 - bands.low2) * kLow;
++        // ... and what lies between 900 Hz and 4 kHz for the slap.
++        bands.under_slap += (in - bands.under_slap) * kSlapFrom;
++        bands.slap += (in - bands.under_slap - bands.slap) * kSlapTo;
++        float out = in - 0.75f * hit_ * bands.low2;
++        if (strength > 1) {
++          out += 1.6f * hit_ * bands.slap;
++        }
++        sample[side] = std::clamp(out, -1.0f, 1.0f);
++      }
++    }
++  }
++
++ private:
++  struct Bands {
++    float low1 = 0, low2 = 0, under_slap = 0, slap = 0;
++  };
++  // Shares of the way to the new value covered per sample, at 48 kHz.
++  static constexpr float kFastAttack = 0.02f;     // 1 ms
++  static constexpr float kFastRelease = 0.0005f;  // 40 ms
++  static constexpr float kSlow = 0.0001f;         // 200 ms
++  static constexpr float kHitAttack = 0.02f;
++  static constexpr float kHitRelease = 0.0004f;   // 50 ms
++  static constexpr float kLow = 0.022f;
++  static constexpr float kSlapFrom = 0.111f;
++  static constexpr float kSlapTo = 0.41f;
++  float fast_ = 0, slow_ = 0, hit_ = 0;
++  Bands bands_[2];
++};
++PunchShaper g_punch_shaper;
++
  // For audio_dump_seconds. Only touched from SDL's audio thread.
  struct AudioDump {
    std::FILE* file = nullptr;
-@@ -396,7 +430,14 @@
+@@ -396,7 +481,12 @@
      return;
    }
    // Snapshot once. A change mid-callback would split the frame across two mixes.
 -  const StereoFold fold = GetStereoFold();
 +  StereoFold fold = GetStereoFold();
-+  if (REXCVAR_GET(fnc_sound_test) == 2) {
-+    // Two channels in, two out: no room needed for the others.
-+    fold.scale = 0.8f;
-+  } else if (REXCVAR_GET(fnc_sound_test) == 0 && REXCVAR_GET(audio_clear_hits)) {
-+    fold.lfe = fold.center;
++  const int32_t punch_sound = REXCVAR_GET(fnc_punch_sound);
++  if (REXCVAR_GET(audio_clear_hits)) {
++    fold.lfe = punch_sound ? 0.0f : fold.center;
 +    fold.surround = 0.25f;
 +  }
    const SurroundMix mix = GetSurroundMix();
    const float gain = GetOutputGain();
    const bool stats_enabled = REXCVAR_GET(audio_stats);
-@@ -450,6 +491,9 @@
+@@ -450,6 +540,12 @@
              break;
          }
        }
++      if (punch_sound && driver->sdl_device_channels_ == 2) {
++        g_punch_shaper.Process(data, channel_samples_, punch_sound);
++      }
 +      if (stats_enabled) {
 +        MeasureFrame(data, sample_count, buffer, channel_samples_);
 +      }
        DumpFrame(data, sample_count, driver->sdl_device_channels_, frame_frequency_);
        if (!SDL_PutAudioStreamData(stream, data, len)) {
          REXAPU_ERROR("SDL_PutAudioStreamData() failed: {}", SDL_GetError());
-@@ -475,13 +519,18 @@
+@@ -475,13 +571,18 @@
      const uint64_t window_ns = now_ns - g_stats.window_start_ns;
      if (window_ns >= 5000000000ull) {
        const double seconds = double(window_ns) / 1e9;
@@ -137,50 +189,3 @@
        g_stats = AudioStats{};
        g_stats.window_start_ns = now_ns;
        g_stats.last_callback_ns = now_ns;
---- a/src/kernel/xboxkrnl/xboxkrnl_audio.cpp
-+++ b/src/kernel/xboxkrnl/xboxkrnl_audio.cpp
-@@ -12,6 +12,7 @@
- // Disable warnings about unused parameters for kernel functions
- #pragma GCC diagnostic ignored "-Wunused-parameter"
- 
-+#include <rex/cvar.h>
- #include <rex/audio/audio_system.h>
- #include <rex/kernel/xboxkrnl/private.h>
- #include <rex/logging.h>
-@@ -21,11 +22,14 @@
- #include <rex/system/kernel_state.h>
- #include <rex/system/xtypes.h>
- 
-+REXCVAR_DECLARE(int32_t, fnc_sound_test);  // sdl_audio_driver.cpp
-+
- namespace rex::kernel::xboxkrnl {
- using namespace rex::system;
- 
- u32 XAudioGetSpeakerConfig_entry(mapped_u32 config_ptr) {
--  *config_ptr = 0x00010001;
-+  // Digital surround and analog stereo, or (test) only the latter, as on most televisions.
-+  *config_ptr = REXCVAR_GET(fnc_sound_test) == 2 ? 0x00000001 : 0x00010001;
-   return X_ERROR_SUCCESS;
- }
- 
---- a/src/kernel/xboxkrnl/xboxkrnl_xconfig.cpp
-+++ b/src/kernel/xboxkrnl/xboxkrnl_xconfig.cpp
-@@ -22,6 +22,8 @@
- #include <rex/system/user_module.h>
- #include <rex/system/xtypes.h>
- 
-+REXCVAR_DECLARE(int32_t, fnc_sound_test);  // sdl_audio_driver.cpp
-+
- namespace rex::kernel::xboxkrnl {
- 
- X_STATUS xeExGetXConfigSetting(uint16_t category, uint16_t setting, void* buffer,
-@@ -69,7 +71,8 @@
-           break;
-         case 0x000B:  // XCONFIG_USER_AUDIO_FLAGS
-           setting_size = 4;
--          memory::store_and_swap<uint32_t>(value, 0x00010001);
-+          memory::store_and_swap<uint32_t>(
-+              value, REXCVAR_GET(fnc_sound_test) == 2 ? 0x00000001 : 0x00010001);
-           break;
-         case 0x000C:  // XCONFIG_USER_RETAIL_FLAGS
-           setting_size = 4;

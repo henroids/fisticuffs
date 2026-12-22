@@ -10,8 +10,10 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * CPU and GPU load and temperatures for the frame rate counter, from what the
@@ -53,35 +55,21 @@ final class DeviceStats {
         }
     }
 
-    /** One or two lines of stats, or an empty string when nothing is readable. */
-    String text() {
-        List<String> load = new ArrayList<>();
-        Integer cpu = cpuPercent();
-        if (cpu != null) {
-            load.add("CPU " + cpu + "%");
+    /** The numbers by their label, in the order to show them. */
+    Map<String, String> values() {
+        Map<String, String> values = new LinkedHashMap<>();
+        add(values, "CPU", cpuPercent(), "%");
+        add(values, "GPU", gpuPercent(), "%");
+        add(values, "CPU heat", hottest(cpuZones), "°");
+        add(values, "GPU heat", hottest(gpuZones), "°");
+        add(values, "Battery", batteryTemperature(), "°");
+        return values;
+    }
+
+    private static void add(Map<String, String> values, String label, Number value, String unit) {
+        if (value != null) {
+            values.put(label, Math.round(value.floatValue()) + unit);
         }
-        Integer gpu = gpuPercent();
-        if (gpu != null) {
-            load.add("GPU " + gpu + "%");
-        }
-        List<String> temps = new ArrayList<>();
-        Float cpuTemp = hottest(cpuZones);
-        if (cpuTemp != null) {
-            temps.add(String.format(Locale.US, "CPU %.0f°C", cpuTemp));
-        }
-        Float gpuTemp = hottest(gpuZones);
-        if (gpuTemp != null) {
-            temps.add(String.format(Locale.US, "GPU %.0f°C", gpuTemp));
-        }
-        Float battery = batteryTemperature();
-        if (battery != null) {
-            temps.add(String.format(Locale.US, "Bat %.0f°C", battery));
-        }
-        StringBuilder text = new StringBuilder(String.join(" · ", load));
-        if (!temps.isEmpty()) {
-            text.append(text.length() > 0 ? "\n" : "").append(String.join(" · ", temps));
-        }
-        return text.toString();
     }
 
     /** This app's CPU time since the last call, as a share of all cores. */

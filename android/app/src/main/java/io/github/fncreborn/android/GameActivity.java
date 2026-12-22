@@ -4,7 +4,6 @@ package io.github.fncreborn.android;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -24,7 +23,6 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import org.libsdl.app.SDLActivity;
 
@@ -56,7 +54,7 @@ public class GameActivity extends SDLActivity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private FramePerformance framePerformance;
-    private TextView fpsView;
+    private Ui.Stats fpsView;
     private DeviceStats deviceStats;
     private long fpsLastCount = -1;
     private long fpsLastTime;
@@ -337,16 +335,12 @@ public class GameActivity extends SDLActivity {
     // A view of the app's window above the game's surface: the system puts it
     // on screen, the game's renderer never sees it.
     private void addFpsView() {
-        fpsView = new TextView(this);
-        fpsView.setTextColor(Color.WHITE);
-        fpsView.setShadowLayer(4, 1, 1, Color.BLACK);
-        // Smaller with the extra lines of stats.
-        fpsView.setTextSize(deviceStats != null ? 14 : 18);
-        int pad = (int) (8 * getResources().getDisplayMetrics().density);
-        fpsView.setPadding(pad, pad / 2, pad, pad / 2);
-        addContentView(fpsView, new FrameLayout.LayoutParams(
+        fpsView = new Ui.Stats(this);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.START));
+                Gravity.TOP | Gravity.START);
+        params.leftMargin = params.topMargin = Ui.dp(this, 6);
+        addContentView(fpsView, params);
         handler.postDelayed(this::updateFps, FPS_INTERVAL_MS);
     }
 
@@ -363,10 +357,11 @@ public class GameActivity extends SDLActivity {
         }
         long now = SystemClock.elapsedRealtime();
         if (count >= 0 && fpsLastCount >= 0 && now > fpsLastTime) {
-            String fps = String.valueOf(Math.round((count - fpsLastCount) * 1000.0
-                    / (now - fpsLastTime)));
-            String stats = deviceStats != null ? deviceStats.text() : "";
-            fpsView.setText(stats.isEmpty() ? fps : fps + " fps\n" + stats);
+            fpsView.set("FPS", String.valueOf(Math.round((count - fpsLastCount) * 1000.0
+                    / (now - fpsLastTime))));
+            if (deviceStats != null) {
+                deviceStats.values().forEach(fpsView::set);
+            }
         }
         fpsLastCount = count;
         fpsLastTime = now;

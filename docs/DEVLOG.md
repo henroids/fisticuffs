@@ -26,6 +26,16 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 25
+
+- **Punch sound** (Settings): Original, Less boom or Fleshy. The owner compared with the original
+  game and found the sound close to it, but would like punches to sound like a hand on a face
+  instead of a boom. The two new ones act on sudden jumps in loudness: the low end goes down for a
+  moment and, for Fleshy, 1 to 4 kHz comes up. On made-up hits: 6 dB more slap, 2 dB less boom, the
+  crowd unchanged. The game's bass channel, added in build 17, is left out with both.
+- The sound test of build 24 is gone: nothing was wrong with the mix.
+- **The numbers over the game** (frame rate, load, temperatures) look like the launcher's scoreboard.
+
 ## Build 24
 
 - **The referee setting works** (owner, builds 21 and 23): only he is gone; the cornermen and the

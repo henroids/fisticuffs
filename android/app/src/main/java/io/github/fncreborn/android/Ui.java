@@ -21,7 +21,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The look shared by the launcher's screens, a scoreboard: square panels on a
@@ -387,6 +389,41 @@ final class Ui {
         params.bottomMargin = dp(context, 12);
         parent.addView(line, params);
         return line;
+    }
+
+    /** The numbers over the game: a small scoreboard that lets some of the picture through. */
+    static final class Stats extends LinearLayout {
+        private final Map<String, TextView> values = new HashMap<>();
+
+        Stats(Context context) {
+            super(context);
+            loadFonts(context);
+        }
+
+        void set(String label, String text) {
+            values.computeIfAbsent(label, this::add).setText(text);
+        }
+
+        private TextView add(String label) {
+            Context context = getContext();
+            LinearLayout cell = new LinearLayout(context);
+            cell.setOrientation(VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cell.setBackground(shape(context, PANEL & 0xFFFFFF | 0xD0000000, LINE, 1));
+            cell.setPadding(dp(context, 7), dp(context, 3), dp(context, 7), dp(context, 1));
+            // Wide enough that the row does not jump when a number gets longer.
+            cell.setMinimumWidth(dp(context, 46));
+            cell.addView(pixel(context, label, 7, MUTED));
+            TextView value = text(context, "", 22, getChildCount() % 2 == 0 ? MINT : LAVENDER);
+            value.setTypeface(ledFont);
+            value.setIncludeFontPadding(false);
+            cell.addView(value);
+            LayoutParams params = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.leftMargin = getChildCount() > 0 ? dp(context, 3) : 0;
+            addView(cell, params);
+            return value;
+        }
     }
 
     /** One number of the scoreboard: a small label above, the value in lights below. */

@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 24):** steps 1 and 2 are done for the Thor: a steady 30 FPS in the ring, GPU
+**Status (build 25):** steps 1 and 2 are done for the Thor: a steady 30 FPS in the ring, GPU
 ~75% busy at ~625 MHz, CPU ~2.8 cores; without the limit about 42 FPS with the GPU full.
 Step 4 (F15, build 15) took passes from 143 to 91 a frame, but not the GPU's work: tile
 loads and stores are not the bottleneck here. Test A (no unchanged check) changed nothing either,
@@ -26,8 +26,8 @@ background (`pause-in-background.patch`), untested. Owner's request, open: unloc
 the game's checks are
 `IsCharacterLocked` 82DEBCA8, `IsCostumeLocked` 82DEBD10, `IsVenueLocked` 82DEBD90; build 24 logs what they
 answer (`unlock-trace.patch`, `[FNC-LOCK]`; remove it when used). Also open: a freeze in `rwfilesys` when
-skipping the break between rounds (read `[FNC-FAULT]`), and punches that don't sound like the original
-("Punch sound test", A and B). Only what is earned by playing: content that was sold comes from
+skipping the break between rounds (read `[FNC-FAULT]`). Build 25 has "Punch sound: Fleshy", waiting
+for the owner's ears. Only what is earned by playing: content that was sold comes from
 his own DLC packages. Every round
 is in `docs/DEVLOG.md`; keep it, the tables in
 `README.md` and this file current with every build. `tools/log_summary.py` makes the numbers.

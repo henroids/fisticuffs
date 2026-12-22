@@ -40,12 +40,11 @@ public class LauncherActivity extends Activity {
     private static final int HOME = 0, SETTINGS = 1, ADVANCED = 2, DLC = 3;
     // The values the game accepts (see FNCReborn.toml).
     private static final int[] FRAME_RATES = {30, 40, 50, 60, 120};
-    // Of the patch stereo-sound; goes with the build that reports the result.
-    private static final int[] SOUND_TESTS = {0, 1, 2};
-    private static final String[][] SOUND_TEST_LABELS = {
-        {"Off", "The normal sound"},
-        {"A", "The usual stereo mix: more echo, no bass"},
-        {"B", "The game makes its own stereo mix, as on a TV"},
+    private static final int[] PUNCH_SOUNDS = {0, 1, 2};
+    private static final String[][] PUNCH_SOUND_LABELS = {
+        {"Original", "As the game mixes it"},
+        {"Less boom", "A lighter thump"},
+        {"Fleshy", "A lighter thump and more slap"},
     };
     // Frames generated between two game frames: off, 2x, 3x.
     private static final int[] FRAME_GENERATION_MODES = {0, 1, 2};
@@ -110,7 +109,7 @@ public class LauncherActivity extends Activity {
     private boolean exporting;
     private Ui.Row frameRateButton;
     private Ui.Row refereeButton;
-    private Ui.Row soundTestButton;
+    private Ui.Row punchSoundButton;
     private Ui.Row msaaButton;
     private Ui.Row occlusionButton;
     private Ui.Row shaderStorageButton;
@@ -258,8 +257,8 @@ public class LauncherActivity extends Activity {
         });
         audioBufferButton = Ui.row(this, settings, "Audio buffer",
                 v -> cycle(GameSettings.AUDIO_BUFFER, AUDIO_BUFFERS));
-        soundTestButton = Ui.row(this, settings, "Punch sound test",
-                v -> cycle(GameSettings.SOUND_TEST, SOUND_TESTS));
+        punchSoundButton = Ui.row(this, settings, "Punch sound",
+                v -> cycle(GameSettings.PUNCH_SOUND, PUNCH_SOUNDS));
 
         Ui.section(this, settings, "Controls");
         touchButton = Ui.row(this, settings, "Touch controls", v -> {
@@ -805,9 +804,9 @@ public class LauncherActivity extends Activity {
         upscalerButton.set(UPSCALERS[upscaler()][1],
                 "From the game's own 1280 x 720 to your screen");
         boolean hideReferee = GameSettings.getFlag(this, GameSettings.HIDE_REFEREE, false);
-        String[] soundTest = SOUND_TEST_LABELS[Math.max(0, Math.min(2,
-                GameSettings.get(this, GameSettings.SOUND_TEST, 0)))];
-        soundTestButton.set(soundTest[0], soundTest[1]);
+        String[] punchSound = PUNCH_SOUND_LABELS[Math.max(0, Math.min(2,
+                GameSettings.get(this, GameSettings.PUNCH_SOUND, 0)))];
+        punchSoundButton.set(punchSound[0], punchSound[1]);
         refereeCell.set(hideReferee ? "Hidden" : "Shown");
         refereeButton.set(hideReferee ? "Hidden" : "Shown", hideReferee
                 ? "He still counts and stops fights; you just don't see him" : null);
@@ -860,7 +859,7 @@ public class LauncherActivity extends Activity {
                 dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
         profileButton.set(GameSettings.getFlag(this, GameSettings.PROFILE, false) ? "On" : "Off",
                 "Writes timings to FNCReborn.log");
-        for (View row : new View[] {updateRow, packRow, frameRateCell, upscalerCell, frameRateButton, refereeButton, refereeCell, soundTestButton,
+        for (View row : new View[] {updateRow, packRow, frameRateCell, upscalerCell, frameRateButton, refereeButton, refereeCell, punchSoundButton,
                 msaaButton,
                 occlusionButton, shaderStorageButton, boundAreaButton, upscalerButton,
                 queuedFramesButton, submissionButton, readbackButton, fpsButton, hintsButton,

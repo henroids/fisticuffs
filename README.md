@@ -72,7 +72,8 @@ In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs
 | 20, 21 | Launcher: Referee in the top row, DLC and credits in Settings | |
 | 22 | The game pauses while another app covers it | Waiting for a test. Before, Android closed the game after about 2.5 minutes |
 | 23 | A search for how the game locks its story fighters | Found the checks it uses. One freeze when skipping the break between rounds |
-| 24 | A report instead of a freeze; watches the lock checks; punch sounds to compare | Waiting for a test |
+| 24 | A report instead of a freeze; watches the lock checks; punch sounds to compare | Waiting for a log |
+| 25 | **Punch sound**: original, less boom or fleshy. Scoreboard look for the numbers over the game | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -169,6 +170,7 @@ the folder with `.not-installed` added to their name.
 | **Referee** | Shown · hidden | Hidden: he is not drawn, so he can't block the view. He still counts and stops fights. Applies from the next start of the game |
 | **Upscaling** | FSR 1 · CAS · bilinear | How the game's own 1280 x 720 picture is enlarged to your screen |
 | **Frames queued for the GPU** | 2 · 1 · 3 | Fewer: less input lag. More: steadier |
+| **Punch sound** | Original · less boom · fleshy | Fleshy: a lighter thump and more slap when a hit lands |
 | **Audio buffer** | 21 · 43 · 85 ms | Larger tolerates more hiccups and adds delay. Try 43 if the sound crackles |
 | **Texture readback** (Advanced) | Careful · fast · full · off | Leave on careful. Fast makes fighters and ropes vanish for a moment, off breaks clothing and skin |
 | **Performance hints** (Advanced) | On · off | Asks Android for higher clocks when frames run late |

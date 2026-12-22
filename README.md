@@ -122,7 +122,8 @@ on the copies, also to make weaker handhelds such as the Retroid Pocket Duo poss
 | 30 | The profiler measures the graphics chip per effect, to get ready for weaker devices | About 40% of its time goes to imitating the console's video memory, not to drawing |
 | 31 | **Title update 2** and **unlocked story fighters** (new game pack) | Works: 16 story fighters unlocked, 13 minutes at 30 FPS |
 | 32 | Credits in the app: bjarnimaron, for title update 2 | |
-| 33 | **Direct picture copies**: finished pictures go straight to where they are shown, for less work for the graphics chip | Waiting for a test |
+| 33 | **Direct picture copies**: finished pictures go straight to where they are shown, for less work for the graphics chip | Retroid Pocket Duo: 16 → **19 FPS** in the ring. But one fighter's face turned orange from a distance |
+| 34 | A fix for the orange face: textures the game builds while loading are always copied back | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

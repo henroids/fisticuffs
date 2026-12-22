@@ -26,6 +26,22 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 34
+
+- **Results of build 33** (Retroid Pocket Duo, Turnip Duo v5.1): 16.2 to 19.2 FPS in the ring, no crash.
+  Copies take 17 ms of graphics time per picture instead of 26, a picture 48 ms instead of 59. About 2
+  of 18 pictures went directly, the rest only without the copy back.
+- **An orange face** (owner, with screenshots): the opponent's, all of it from a distance, only at the
+  edges from close by. That is how damaged small versions (mips) of a texture look. The game builds
+  those while loading, through scratch memory that it reads itself. The likely cause: that memory had
+  been written the same way every frame before, so its copy back was left out, and the game read old
+  bytes once. A theory until this build is tried.
+- **Fix:** what a destination gets has to stay the same, in number and in kind, from frame to frame.
+  Any change starts the watching over, with copies back. In return, 120 frames without a read are
+  enough instead of 300.
+- The log no longer fills up with one picture that changes its way twice a frame, and says what stands
+  in the way of the others.
+
 ## Build 33
 
 - **Less work for the graphics chip: direct picture copies** (`direct-copies.patch`). In a fight the

@@ -88,8 +88,8 @@ In `patches/rexglue-sdk.patch`, `src/codegen/builders/vector.cpp`:
 - **Direct copies** (Fisticuffs). Some of those buffers are read by the CPU after
   all, so skipping by count alone made fighters and ropes vanish for a moment. A
   destination written every frame now has its guest pages closed; a read opens
-  them again and marks it as read by the CPU. What stays unread for 300 frames is
-  not copied back, and if the pixels need no conversion, one image copy goes from
+  them again and marks it as read by the CPU. What stays unread for 120 frames,
+  with the same copies in each of them, is not copied back, and if the pixels need no conversion, one image copy goes from
   the render target into the texture (`vulkan_direct_copies`, `copy_tracker.h`).
 
 ## Input

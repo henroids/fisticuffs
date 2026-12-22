@@ -54,6 +54,105 @@
    std::unique_ptr<VulkanPipelineCache> pipeline_cache_;
  
    std::unique_ptr<VulkanTextureCache> texture_cache_;
+--- /dev/null
++++ b/include/rex/graphics/vulkan/copy_tracker.h
+@@ -0,0 +1,96 @@
++// Fisticuffs: which of the pictures the game copies out of its render targets
++// (resolves) does the CPU read?
++//
++// Copying them all back to guest memory costs a phone's GPU a lot; not copying
++// one the game's own code reads breaks clothing, skin or ropes. So it is
++// measured: a destination written every frame gets its guest pages closed to
++// the game (no access). If the game reads one, the fault handler opens the
++// pages again and the destination counts as read by the CPU from then on.
++// If nothing has read it for a few seconds, only the GPU uses it, and its copy
++// back can be left out. The pages stay closed, so a later read is still noticed,
++// but that one read sees an old picture. The game also builds textures once,
++// while loading, through memory that it uses for something else every frame
++// before; so any change in how often or with what a destination is written
++// starts everything over.
++#pragma once
++
++#include <cstdint>
++#include <string>
++#include <unordered_map>
++#include <vector>
++
++#include <rex/exception_handler.h>
++#include <rex/system/xmemory.h>
++
++namespace rex::graphics::vulkan {
++
++class CopyTracker {
++ public:
++  explicit CopyTracker(memory::Memory& memory);
++  ~CopyTracker();
++
++  // At every copy, before it is made. `kind` stands for everything the copy is
++  // made of. Returns whether only the GPU uses the destination.
++  bool Begin(uint32_t start, uint32_t length, uint64_t kind, uint64_t frame);
++  // What the last Begin returned.
++  bool gpu_only() const { return gpu_only_; }
++  // After the destination was written in the usual way, through guest memory
++  // that is watched for writes. Closes its pages when it is time to.
++  void Written(uint32_t start, uint32_t length, uint64_t frame);
++  // After the destination's texture was filled without guest memory.
++  void WrittenDirectly() { ++direct_; }
++
++  // For the log: what a destination is and which way it takes, once for each
++  // way; `way` must be a string literal.
++  void Describe(uint32_t start, uint32_t length, const char* way, const std::string& picture);
++  // Once per frame: logs the counts every 10 seconds or so.
++  void EndFrame();
++
++ private:
++  static constexpr uint32_t kMaxPerFrame = 8;
++
++  struct Destination {
++    uint32_t start = 0;
++    uint32_t length = 0;
++    uint64_t last_frame = 0;
++    uint64_t steady_since = 0;
++    uint64_t closed_since = 0;  // 0: pages open
++    uint64_t closed_last = 0;
++    bool cpu_reads = false;
++    bool cpu_read_logged = false;
++    // The copies into it in this frame and in the last one that had any.
++    uint32_t count = 0;
++    uint32_t count_before = 0;
++    uint64_t kinds[kMaxPerFrame] = {};
++    uint64_t kinds_before[kMaxPerFrame] = {};
++    const char* ways_logged[4] = {};
++  };
++
++  static uint64_t Key(uint32_t start, uint32_t length) { return uint64_t(start) << 32 | length; }
++  void StartOver(Destination& destination, uint64_t frame);
++  // The physical address as the game sees it in one of its three views; 0 if
++  // it is not in it.
++  uint32_t GuestAddress(uint32_t view, uint32_t physical) const;
++  // Both under the global critical region. Close is false if the pages are not
++  // plain read-write memory to the game.
++  bool Close(const Destination& destination);
++  void Open(uint32_t start, uint32_t length);
++  static bool FaultHandler(arch::Exception* exception, void* self);
++  bool HandleRead(void* host_address);
++
++  memory::Memory& memory_;
++  // Changed on the GPU thread only, under the global critical region, because
++  // the fault handler reads it on the game's threads.
++  std::unordered_map<uint64_t, Destination> destinations_;
++  // Physical 4 KB pages closed at any time, to tell our faults from the game's.
++  std::vector<bool> was_closed_;
++  uint32_t lines_logged_ = 0;
++  uint32_t frames_ = 0;
++  uint32_t usual_ = 0;
++  uint32_t direct_ = 0;
++  uint32_t not_copied_back_ = 0;
++  uint32_t started_over_ = 0;
++  bool gpu_only_ = false;
++};
++
++}  // namespace rex::graphics::vulkan
 --- a/include/rex/graphics/vulkan/deferred_command_buffer.h
 +++ b/include/rex/graphics/vulkan/deferred_command_buffer.h
 @@ -214,6 +214,18 @@
@@ -266,13 +365,290 @@
 -    if (smart_delayed && REXCVAR_GET(readback_resolve_smart_skip_steady)) {
 +    bool gpu_only = false;
 +    if (copy_tracker_ && !is_scaled) {
++      gpu_only = copy_tracker_->gpu_only();
 +      copy_tracker_->Written(written_address, written_length, frame_current_);
-+      gpu_only = copy_tracker_->GpuOnly(written_address, written_length, frame_current_);
 +    }
 +    if (gpu_only || (smart_delayed && REXCVAR_GET(readback_resolve_smart_skip_steady))) {
        fncperf::Count(fncperf::kReadbackSkipped);
        return true;
      }
+--- /dev/null
++++ b/src/graphics/vulkan/copy_tracker.cpp
+@@ -0,0 +1,274 @@
++// Fisticuffs: see copy_tracker.h.
++
++#include <rex/graphics/vulkan/copy_tracker.h>
++
++#include <algorithm>
++#include <iterator>
++
++#include <rex/logging.h>
++#include <rex/memory/utils.h>
++#include <rex/thread/mutex.h>
++
++namespace rex::graphics::vulkan {
++
++namespace {
++// Frames in a row before a destination counts as written every frame.
++constexpr uint64_t kSteadyFrames = 30;
++// Frames without a read before it counts as the GPU's own.
++constexpr uint64_t kProofFrames = 120;
++// Its pages are closed again this often: a write by the game opens them.
++constexpr uint64_t kCloseAgainFrames = 64;
++// Missing this many frames starts everything over.
++constexpr uint64_t kGapFrames = 3;
++constexpr uint32_t kLogFrames = 300;
++constexpr uint32_t kMaxLines = 300;
++
++constexpr uint32_t kViews[] = {0xA0000000, 0xC0000000, 0xE0000000};
++}  // namespace
++
++CopyTracker::CopyTracker(memory::Memory& memory)
++    : memory_(memory), was_closed_(0x20000000 >> 12) {
++  arch::ExceptionHandler::Install(FaultHandler, this);
++}
++
++CopyTracker::~CopyTracker() {
++  {
++    auto lock = rex::thread::global_critical_region::AcquireDirect();
++    for (const auto& [key, destination] : destinations_) {
++      if (destination.closed_since) {
++        Open(destination.start, destination.length);
++      }
++    }
++    destinations_.clear();
++  }
++  arch::ExceptionHandler::Uninstall(FaultHandler, this);
++}
++
++void CopyTracker::StartOver(Destination& destination, uint64_t frame) {
++  if (destination.closed_since) {
++    Open(destination.start, destination.length);
++    ++started_over_;
++  }
++  destination.steady_since = frame;
++  destination.closed_since = 0;
++  destination.closed_last = 0;
++}
++
++bool CopyTracker::Begin(uint32_t start, uint32_t length, uint64_t kind, uint64_t frame) {
++  gpu_only_ = false;
++  if (!length) {
++    return false;
++  }
++  auto lock = rex::thread::global_critical_region::AcquireDirect();
++  Destination& destination = destinations_[Key(start, length)];
++  if (!destination.length || frame > destination.last_frame + kGapFrames) {
++    StartOver(destination, frame);
++    destination.start = start;
++    destination.length = length;
++    destination.cpu_reads = false;
++    destination.cpu_read_logged = false;
++    destination.count = 0;
++    destination.count_before = 0;
++  } else if (frame != destination.last_frame) {
++    if (destination.count != destination.count_before) {
++      StartOver(destination, frame);
++    }
++    destination.count_before = destination.count;
++    std::copy(std::begin(destination.kinds), std::end(destination.kinds),
++              std::begin(destination.kinds_before));
++    destination.count = 0;
++  }
++  destination.last_frame = frame;
++  const uint32_t index = destination.count++;
++  if (index >= kMaxPerFrame || index >= destination.count_before ||
++      destination.kinds_before[index] != kind) {
++    StartOver(destination, frame);
++  }
++  if (index < kMaxPerFrame) {
++    destination.kinds[index] = kind;
++  }
++  gpu_only_ = !destination.cpu_reads && destination.closed_since &&
++              frame >= destination.closed_since + kProofFrames;
++  return gpu_only_;
++}
++
++void CopyTracker::Written(uint32_t start, uint32_t length, uint64_t frame) {
++  ++usual_;
++  not_copied_back_ += gpu_only_;
++  if (!length) {
++    return;
++  }
++  bool log_read = false;
++  {
++    auto lock = rex::thread::global_critical_region::AcquireDirect();
++    auto it = destinations_.find(Key(start, length));
++    if (it == destinations_.end()) {
++      return;
++    }
++    Destination& destination = it->second;
++    if (destination.cpu_reads) {
++      log_read = !destination.cpu_read_logged;
++      destination.cpu_read_logged = true;
++    } else if (frame >= destination.steady_since + kSteadyFrames &&
++               (!destination.closed_since ||
++                frame >= destination.closed_last + kCloseAgainFrames)) {
++      if (!Close(destination)) {
++        // Cannot be watched, so nothing can be proven.
++        destination.cpu_reads = true;
++      } else if (!destination.closed_since) {
++        destination.closed_since = frame;
++      }
++      destination.closed_last = frame;
++    }
++  }
++  if (log_read) {
++    REXGPU_INFO("[FNC-COPY] {:08X}+{:X} is read by the game's own code: always copied back", start,
++                length);
++  }
++}
++
++uint32_t CopyTracker::GuestAddress(uint32_t view, uint32_t physical) const {
++  // The 0xE0000000 view starts one 4 KB page into physical memory.
++  const uint32_t offset = view == 0xE0000000 ? 0x1000 : 0;
++  return physical < offset ? 0 : view + (physical - offset);
++}
++
++bool CopyTracker::Close(const Destination& destination) {
++  const uintptr_t page_mask = uintptr_t(rex::memory::page_size()) - 1;
++  uintptr_t first[3] = {};
++  uintptr_t end[3] = {};
++  bool any = false;
++  for (uint32_t i = 0; i < 3; ++i) {
++    const uint32_t guest_first = GuestAddress(kViews[i], destination.start);
++    const uint32_t guest_last =
++        GuestAddress(kViews[i], destination.start + destination.length - 1);
++    memory::BaseHeap* heap = memory_.LookupHeap(guest_first);
++    if (!guest_first || !heap || heap != memory_.LookupHeap(guest_last)) {
++      continue;
++    }
++    switch (heap->QueryRangeAccess(guest_first, guest_last)) {
++      case rex::memory::PageAccess::kReadWrite:
++        break;
++      case rex::memory::PageAccess::kNoAccess:
++        continue;  // not a view the game has this memory in
++      default:
++        return false;
++    }
++    first[i] = uintptr_t(memory_.TranslateVirtual(guest_first)) & ~page_mask;
++    end[i] = (uintptr_t(memory_.TranslateVirtual(guest_last)) + 1 + page_mask) & ~page_mask;
++    any = true;
++  }
++  if (!any) {
++    return false;
++  }
++  for (uint32_t page = destination.start >> 12;
++       page <= (destination.start + destination.length - 1) >> 12; ++page) {
++    was_closed_[page] = true;
++  }
++  for (uint32_t i = 0; i < 3; ++i) {
++    if (first[i] && !rex::memory::Protect(reinterpret_cast<void*>(first[i]), end[i] - first[i],
++                                          rex::memory::PageAccess::kNoAccess)) {
++      Open(destination.start, destination.length);
++      return false;
++    }
++  }
++  return true;
++}
++
++void CopyTracker::Open(uint32_t start, uint32_t length) {
++  const uint32_t page_size = uint32_t(rex::memory::page_size());
++  const uintptr_t page_mask = uintptr_t(page_size) - 1;
++  for (uint32_t view : kViews) {
++    for (uint64_t physical = start & ~(page_size - 1); physical < uint64_t(start) + length;
++         physical += page_size) {
++      const uint32_t guest = GuestAddress(view, uint32_t(physical));
++      memory::BaseHeap* heap = guest ? memory_.LookupHeap(guest) : nullptr;
++      if (heap &&
++          heap->QueryRangeAccess(guest, guest) != rex::memory::PageAccess::kNoAccess) {
++        // For reading only: whether the game may write, and what has to happen
++        // when it does, is up to the memory system's write watches.
++        rex::memory::Protect(
++            reinterpret_cast<void*>(uintptr_t(memory_.TranslateVirtual(guest)) & ~page_mask),
++            page_size, rex::memory::PageAccess::kReadOnly);
++      }
++    }
++  }
++}
++
++bool CopyTracker::FaultHandler(arch::Exception* exception, void* self) {
++  if (exception->code() != arch::Exception::Code::kAccessViolation ||
++      exception->access_violation_operation() ==
++          arch::Exception::AccessViolationOperation::kWrite) {
++    return false;
++  }
++  return static_cast<CopyTracker*>(self)->HandleRead(
++      reinterpret_cast<void*>(exception->fault_address()));
++}
++
++bool CopyTracker::HandleRead(void* host_address) {
++  const uintptr_t membase = uintptr_t(memory_.virtual_membase());
++  if (uintptr_t(host_address) < membase + kViews[0] ||
++      uintptr_t(host_address) >= membase + (uint64_t(1) << 32) + 0x1000) {
++    return false;
++  }
++  const uint32_t physical = memory_.GetPhysicalAddress(memory_.HostToGuestVirtual(host_address));
++  if (physical == UINT32_MAX) {
++    return false;
++  }
++  const uint32_t page_size = uint32_t(rex::memory::page_size());
++  const uint32_t page = physical & ~(page_size - 1);
++  auto lock = rex::thread::global_critical_region::AcquireDirect();
++  if (!was_closed_[page >> 12]) {
++    return false;
++  }
++  memory::BaseHeap* heap = memory_.LookupHeap(memory_.HostToGuestVirtual(host_address));
++  const uint32_t guest = memory_.HostToGuestVirtual(host_address);
++  if (!heap || heap->QueryRangeAccess(guest, guest) == rex::memory::PageAccess::kNoAccess) {
++    return false;  // the game's own mistake
++  }
++  Open(page, page_size);
++  for (auto& [key, destination] : destinations_) {
++    if (destination.closed_since && page < destination.start + destination.length &&
++        page + page_size > destination.start) {
++      destination.cpu_reads = true;
++      destination.closed_since = 0;
++      Open(destination.start, destination.length);
++    }
++  }
++  return true;
++}
++
++void CopyTracker::Describe(uint32_t start, uint32_t length, const char* way,
++                           const std::string& picture) {
++  auto it = destinations_.find(Key(start, length));
++  if (it == destinations_.end() || lines_logged_ >= kMaxLines) {
++    return;
++  }
++  for (const char*& logged : it->second.ways_logged) {
++    if (logged == way) {
++      return;
++    }
++    if (!logged) {
++      logged = way;
++      ++lines_logged_;
++      REXGPU_INFO("[FNC-COPY] {:08X}+{:X} {}: {}", start, length, picture, way);
++      return;
++    }
++  }
++}
++
++void CopyTracker::EndFrame() {
++  if (++frames_ < kLogFrames) {
++    return;
++  }
++  if (usual_ || direct_) {
++    REXGPU_INFO(
++        "[FNC-COPY] per frame: {:.1f} pictures through memory ({:.1f} of them not copied back), "
++        "{:.1f} copied directly; {} started over",
++        float(usual_) / float(frames_), float(not_copied_back_) / float(frames_),
++        float(direct_) / float(frames_), started_over_);
++  }
++  frames_ = usual_ = direct_ = not_copied_back_ = started_over_ = 0;
++}
++
++}  // namespace rex::graphics::vulkan
 --- a/src/graphics/vulkan/deferred_command_buffer.cpp
 +++ b/src/graphics/vulkan/deferred_command_buffer.cpp
 @@ -187,6 +187,20 @@
@@ -335,7 +711,7 @@
    image_create_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
    image_create_info.queueFamilyIndexCount = 0;
    image_create_info.pQueueFamilyIndices = nullptr;
-@@ -6047,6 +6054,112 @@
+@@ -6047,6 +6054,130 @@
    return pipeline;
  }
  
@@ -345,8 +721,19 @@
 +  const uint32_t start = resolve_info.copy_dest_extent_start;
 +  const uint32_t length = resolve_info.copy_dest_extent_length;
 +  const uint64_t frame = command_processor_.GetCurrentFrame();
-+  if (!tracker || !tracker->GpuOnly(start, length, frame) || IsDrawResolutionScaled() ||
-+      GetPath() != Path::kHostRenderTargets) {
++  if (!tracker || IsDrawResolutionScaled() || GetPath() != Path::kHostRenderTargets) {
++    return false;
++  }
++  uint64_t kind = resolve_info.height_div_8;
++  for (uint32_t part :
++       {resolve_info.copy_dest_base, resolve_info.copy_dest_info.value,
++        resolve_info.copy_dest_coordinate_info.packed, resolve_info.coordinate_info.packed,
++        resolve_info.color_edram_info.packed, resolve_info.depth_edram_info.packed,
++        resolve_info.rb_copy_control.value}) {
++    kind = (kind ^ part) * UINT64_C(0x9E3779B97F4A7C15);
++    kind ^= kind >> 32;
++  }
++  if (!tracker->Begin(start, length, kind, frame)) {
 +    return false;
 +  }
 +  const bool is_depth = resolve_info.IsCopyingDepth();
@@ -359,10 +746,11 @@
 +  const uint32_t width = uint32_t(coordinates.width_div_8) * 8;
 +  const uint32_t height = resolve_info.height_div_8 * 8;
 +
++  char source_text[96] = "";
 +  auto usual_way = [&](const char* why) {
-+    char picture[160];
++    char picture[256];
 +    std::snprintf(
-+        picture, sizeof(picture), "%ux%u at %u,%u %s %s to %s%s, samples %u of %u, bias %d", width,
++        picture, sizeof(picture), "%ux%u at %u,%u %s %s to %s%s, samples %u of %u, bias %d%s", width,
 +        height, uint32_t(coordinates.edram_offset_x_div_8) * 8,
 +        uint32_t(coordinates.edram_offset_y_div_8) * 8, is_depth ? "depth" : "colour",
 +        is_depth
@@ -370,7 +758,7 @@
 +            : xenos::GetColorRenderTargetFormatName(xenos::ColorRenderTargetFormat(edram.format)),
 +        FormatInfo::Get(uint32_t(dest.copy_dest_format))->name, dest.copy_dest_swap ? " swapped" : "",
 +        uint32_t(dest_coordinates.copy_sample_select), 1u << uint32_t(edram.msaa_samples),
-+        int32_t(dest.copy_dest_exp_bias));
++        int32_t(dest.copy_dest_exp_bias), source_text);
 +    tracker->Describe(start, length, why, picture);
 +    return false;
 +  };
@@ -413,6 +801,12 @@
 +      source_key.resource_format != uint32_t(color_format) || source_key.base_tiles != dump_base ||
 +      (source_key.pitch_tiles_at_32bpp << uint32_t(edram.format_is_64bpp)) != dump_pitch ||
 +      width > dump_pitch * pixels_per_tile) {
++    std::snprintf(source_text, sizeof(source_text),
++                  ", at tile %u pitch %u from a target of format %u depth %u samples %u at tile %u "
++                  "pitch %u",
++                  dump_base, dump_pitch, uint32_t(source_key.resource_format),
++                  uint32_t(source_key.is_depth), 1u << uint32_t(source_key.msaa_samples),
++                  uint32_t(source_key.base_tiles), uint32_t(source_key.pitch_tiles_at_32bpp));
 +    return usual_way("through memory, the render target is of another kind");
 +  }
 +
@@ -440,7 +834,7 @@
 +                  VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
 +  command_processor_.SubmitBarriers(true);
 +  command_processor_.CopyImage(source.image(), texture_image, extent, average);
-+  tracker->WrittenDirectly(start, length, frame);
++  tracker->WrittenDirectly();
 +  usual_way("copied directly");
 +  return true;
 +}
@@ -574,334 +968,3 @@
    view_key.host_swizzle = host_swizzle;
  
    view_key.is_array = uint32_t(is_array);
---- /dev/null
-+++ b/include/rex/graphics/vulkan/copy_tracker.h
-@@ -0,0 +1,80 @@
-+// Fisticuffs: which of the pictures the game copies out of its render targets
-+// (resolves) does the CPU read?
-+//
-+// Copying them all back to guest memory costs a phone's GPU a lot; not copying
-+// one the game's own code reads breaks clothing, skin or ropes. So it is
-+// measured: a destination written every frame gets its guest pages closed to
-+// the game (no access). If the game reads one, the fault handler opens the
-+// pages again and the destination counts as read by the CPU from then on.
-+// If nothing has read it for a few hundred frames, only the GPU uses it, and
-+// its copy back can be left out. The pages stay closed, so a later read is
-+// still noticed (that one read sees an old picture; the next copy is complete).
-+#pragma once
-+
-+#include <cstdint>
-+#include <string>
-+#include <unordered_map>
-+#include <vector>
-+
-+#include <rex/exception_handler.h>
-+#include <rex/system/xmemory.h>
-+
-+namespace rex::graphics::vulkan {
-+
-+class CopyTracker {
-+ public:
-+  explicit CopyTracker(memory::Memory& memory);
-+  ~CopyTracker();
-+
-+  // Whether only the GPU uses this destination, as far as has been seen.
-+  bool GpuOnly(uint32_t start, uint32_t length, uint64_t frame) const;
-+  // After the destination was written in the usual way, through guest memory
-+  // that is watched for writes. Closes its pages when it is time to.
-+  void Written(uint32_t start, uint32_t length, uint64_t frame);
-+  // After the destination's texture was filled without guest memory.
-+  void WrittenDirectly(uint32_t start, uint32_t length, uint64_t frame);
-+
-+  // For the log: what a destination is and which way it takes. Logged when
-+  // the way changes; `way` must be a string literal.
-+  void Describe(uint32_t start, uint32_t length, const char* way, const std::string& picture);
-+  // Once per frame: logs the counts every 10 seconds or so.
-+  void EndFrame();
-+
-+ private:
-+  struct Destination {
-+    uint32_t start = 0;
-+    uint32_t length = 0;
-+    uint64_t last_frame = 0;
-+    uint64_t steady_since = 0;
-+    uint64_t closed_since = 0;  // 0: pages open
-+    uint64_t closed_last = 0;
-+    bool cpu_reads = false;
-+    bool cpu_read_logged = false;
-+    const char* way = nullptr;
-+  };
-+
-+  static uint64_t Key(uint32_t start, uint32_t length) { return uint64_t(start) << 32 | length; }
-+  Destination& Seen(uint32_t start, uint32_t length, uint64_t frame);
-+  // The physical address as the game sees it in one of its three views; 0 if
-+  // it is not in it.
-+  uint32_t GuestAddress(uint32_t view, uint32_t physical) const;
-+  // Both under the global critical region. Close is false if the pages are not
-+  // plain read-write memory to the game.
-+  bool Close(const Destination& destination);
-+  void Open(uint32_t start, uint32_t length);
-+  static bool FaultHandler(arch::Exception* exception, void* self);
-+  bool HandleRead(void* host_address);
-+
-+  memory::Memory& memory_;
-+  // Changed on the GPU thread only, under the global critical region, because
-+  // the fault handler reads it on the game's threads.
-+  std::unordered_map<uint64_t, Destination> destinations_;
-+  // Physical 4 KB pages closed at any time, to tell our faults from the game's.
-+  std::vector<bool> was_closed_;
-+  uint32_t lines_logged_ = 0;
-+  uint32_t frames_ = 0;
-+  uint32_t usual_ = 0;
-+  uint32_t direct_ = 0;
-+};
-+
-+}  // namespace rex::graphics::vulkan
---- /dev/null
-+++ b/src/graphics/vulkan/copy_tracker.cpp
-@@ -0,0 +1,245 @@
-+// Fisticuffs: see copy_tracker.h.
-+
-+#include <rex/graphics/vulkan/copy_tracker.h>
-+
-+#include <rex/logging.h>
-+#include <rex/memory/utils.h>
-+#include <rex/thread/mutex.h>
-+
-+namespace rex::graphics::vulkan {
-+
-+namespace {
-+// Frames in a row before a destination counts as written every frame.
-+constexpr uint64_t kSteadyFrames = 30;
-+// Frames without a read before it counts as the GPU's own.
-+constexpr uint64_t kProofFrames = 300;
-+// Its pages are closed again this often: a write by the game opens them.
-+constexpr uint64_t kCloseAgainFrames = 64;
-+// Missing this many frames starts everything over.
-+constexpr uint64_t kGapFrames = 3;
-+constexpr uint32_t kLogFrames = 300;
-+constexpr uint32_t kMaxLines = 300;
-+
-+constexpr uint32_t kViews[] = {0xA0000000, 0xC0000000, 0xE0000000};
-+}  // namespace
-+
-+CopyTracker::CopyTracker(memory::Memory& memory)
-+    : memory_(memory), was_closed_(0x20000000 >> 12) {
-+  arch::ExceptionHandler::Install(FaultHandler, this);
-+}
-+
-+CopyTracker::~CopyTracker() {
-+  {
-+    auto lock = rex::thread::global_critical_region::AcquireDirect();
-+    for (const auto& [key, destination] : destinations_) {
-+      if (destination.closed_since) {
-+        Open(destination.start, destination.length);
-+      }
-+    }
-+    destinations_.clear();
-+  }
-+  arch::ExceptionHandler::Uninstall(FaultHandler, this);
-+}
-+
-+bool CopyTracker::GpuOnly(uint32_t start, uint32_t length, uint64_t frame) const {
-+  auto lock = rex::thread::global_critical_region::AcquireDirect();
-+  auto it = destinations_.find(Key(start, length));
-+  if (it == destinations_.end()) {
-+    return false;
-+  }
-+  const Destination& destination = it->second;
-+  return !destination.cpu_reads && destination.closed_since &&
-+         frame <= destination.last_frame + kGapFrames &&
-+         frame >= destination.closed_since + kProofFrames;
-+}
-+
-+CopyTracker::Destination& CopyTracker::Seen(uint32_t start, uint32_t length, uint64_t frame) {
-+  Destination& destination = destinations_[Key(start, length)];
-+  if (!destination.length || frame > destination.last_frame + kGapFrames) {
-+    if (destination.closed_since) {
-+      Open(destination.start, destination.length);
-+    }
-+    const char* way = destination.way;
-+    destination = {};
-+    destination.start = start;
-+    destination.length = length;
-+    destination.steady_since = frame;
-+    destination.way = way;
-+  }
-+  destination.last_frame = frame;
-+  return destination;
-+}
-+
-+void CopyTracker::Written(uint32_t start, uint32_t length, uint64_t frame) {
-+  ++usual_;
-+  if (!length) {
-+    return;
-+  }
-+  bool log_read = false;
-+  {
-+    auto lock = rex::thread::global_critical_region::AcquireDirect();
-+    Destination& destination = Seen(start, length, frame);
-+    if (destination.cpu_reads) {
-+      log_read = !destination.cpu_read_logged;
-+      destination.cpu_read_logged = true;
-+    } else if (frame >= destination.steady_since + kSteadyFrames &&
-+               (!destination.closed_since ||
-+                frame >= destination.closed_last + kCloseAgainFrames)) {
-+      if (!Close(destination)) {
-+        // Cannot be watched, so nothing can be proven.
-+        destination.cpu_reads = true;
-+      } else if (!destination.closed_since) {
-+        destination.closed_since = frame;
-+      }
-+      destination.closed_last = frame;
-+    }
-+  }
-+  if (log_read && lines_logged_ < kMaxLines) {
-+    ++lines_logged_;
-+    REXGPU_INFO("[FNC-COPY] {:08X}+{:X} is read by the game's own code: always copied back", start,
-+                length);
-+  }
-+}
-+
-+void CopyTracker::WrittenDirectly(uint32_t start, uint32_t length, uint64_t frame) {
-+  ++direct_;
-+  auto lock = rex::thread::global_critical_region::AcquireDirect();
-+  Seen(start, length, frame);
-+}
-+
-+uint32_t CopyTracker::GuestAddress(uint32_t view, uint32_t physical) const {
-+  // The 0xE0000000 view starts one 4 KB page into physical memory.
-+  const uint32_t offset = view == 0xE0000000 ? 0x1000 : 0;
-+  return physical < offset ? 0 : view + (physical - offset);
-+}
-+
-+bool CopyTracker::Close(const Destination& destination) {
-+  const uintptr_t page_mask = uintptr_t(rex::memory::page_size()) - 1;
-+  uintptr_t first[3] = {};
-+  uintptr_t end[3] = {};
-+  bool any = false;
-+  for (uint32_t i = 0; i < 3; ++i) {
-+    const uint32_t guest_first = GuestAddress(kViews[i], destination.start);
-+    const uint32_t guest_last =
-+        GuestAddress(kViews[i], destination.start + destination.length - 1);
-+    memory::BaseHeap* heap = memory_.LookupHeap(guest_first);
-+    if (!guest_first || !heap || heap != memory_.LookupHeap(guest_last)) {
-+      continue;
-+    }
-+    switch (heap->QueryRangeAccess(guest_first, guest_last)) {
-+      case rex::memory::PageAccess::kReadWrite:
-+        break;
-+      case rex::memory::PageAccess::kNoAccess:
-+        continue;  // not a view the game has this memory in
-+      default:
-+        return false;
-+    }
-+    first[i] = uintptr_t(memory_.TranslateVirtual(guest_first)) & ~page_mask;
-+    end[i] = (uintptr_t(memory_.TranslateVirtual(guest_last)) + 1 + page_mask) & ~page_mask;
-+    any = true;
-+  }
-+  if (!any) {
-+    return false;
-+  }
-+  for (uint32_t page = destination.start >> 12;
-+       page <= (destination.start + destination.length - 1) >> 12; ++page) {
-+    was_closed_[page] = true;
-+  }
-+  for (uint32_t i = 0; i < 3; ++i) {
-+    if (first[i] && !rex::memory::Protect(reinterpret_cast<void*>(first[i]), end[i] - first[i],
-+                                          rex::memory::PageAccess::kNoAccess)) {
-+      Open(destination.start, destination.length);
-+      return false;
-+    }
-+  }
-+  return true;
-+}
-+
-+void CopyTracker::Open(uint32_t start, uint32_t length) {
-+  const uint32_t page_size = uint32_t(rex::memory::page_size());
-+  const uintptr_t page_mask = uintptr_t(page_size) - 1;
-+  for (uint32_t view : kViews) {
-+    for (uint64_t physical = start & ~(page_size - 1); physical < uint64_t(start) + length;
-+         physical += page_size) {
-+      const uint32_t guest = GuestAddress(view, uint32_t(physical));
-+      memory::BaseHeap* heap = guest ? memory_.LookupHeap(guest) : nullptr;
-+      if (heap &&
-+          heap->QueryRangeAccess(guest, guest) != rex::memory::PageAccess::kNoAccess) {
-+        // For reading only: whether the game may write, and what has to happen
-+        // when it does, is up to the memory system's write watches.
-+        rex::memory::Protect(
-+            reinterpret_cast<void*>(uintptr_t(memory_.TranslateVirtual(guest)) & ~page_mask),
-+            page_size, rex::memory::PageAccess::kReadOnly);
-+      }
-+    }
-+  }
-+}
-+
-+bool CopyTracker::FaultHandler(arch::Exception* exception, void* self) {
-+  if (exception->code() != arch::Exception::Code::kAccessViolation ||
-+      exception->access_violation_operation() ==
-+          arch::Exception::AccessViolationOperation::kWrite) {
-+    return false;
-+  }
-+  return static_cast<CopyTracker*>(self)->HandleRead(
-+      reinterpret_cast<void*>(exception->fault_address()));
-+}
-+
-+bool CopyTracker::HandleRead(void* host_address) {
-+  const uintptr_t membase = uintptr_t(memory_.virtual_membase());
-+  if (uintptr_t(host_address) < membase + kViews[0] ||
-+      uintptr_t(host_address) >= membase + (uint64_t(1) << 32) + 0x1000) {
-+    return false;
-+  }
-+  const uint32_t physical = memory_.GetPhysicalAddress(memory_.HostToGuestVirtual(host_address));
-+  if (physical == UINT32_MAX) {
-+    return false;
-+  }
-+  const uint32_t page_size = uint32_t(rex::memory::page_size());
-+  const uint32_t page = physical & ~(page_size - 1);
-+  auto lock = rex::thread::global_critical_region::AcquireDirect();
-+  if (!was_closed_[page >> 12]) {
-+    return false;
-+  }
-+  memory::BaseHeap* heap = memory_.LookupHeap(memory_.HostToGuestVirtual(host_address));
-+  const uint32_t guest = memory_.HostToGuestVirtual(host_address);
-+  if (!heap || heap->QueryRangeAccess(guest, guest) == rex::memory::PageAccess::kNoAccess) {
-+    return false;  // the game's own mistake
-+  }
-+  Open(page, page_size);
-+  for (auto& [key, destination] : destinations_) {
-+    if (destination.closed_since && page < destination.start + destination.length &&
-+        page + page_size > destination.start) {
-+      destination.cpu_reads = true;
-+      destination.closed_since = 0;
-+      Open(destination.start, destination.length);
-+    }
-+  }
-+  return true;
-+}
-+
-+void CopyTracker::Describe(uint32_t start, uint32_t length, const char* way,
-+                           const std::string& picture) {
-+  auto it = destinations_.find(Key(start, length));
-+  if (it == destinations_.end() || it->second.way == way) {
-+    return;
-+  }
-+  it->second.way = way;
-+  if (lines_logged_ < kMaxLines) {
-+    ++lines_logged_;
-+    REXGPU_INFO("[FNC-COPY] {:08X}+{:X} {}: {}", start, length, picture, way);
-+  }
-+}
-+
-+void CopyTracker::EndFrame() {
-+  if (++frames_ < kLogFrames) {
-+    return;
-+  }
-+  if (usual_ || direct_) {
-+    REXGPU_INFO("[FNC-COPY] per frame: {:.1f} pictures through memory, {:.1f} copied directly",
-+                float(usual_) / float(frames_), float(direct_) / float(frames_));
-+  }
-+  frames_ = usual_ = direct_ = 0;
-+}
-+
-+}  // namespace rex::graphics::vulkan

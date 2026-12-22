@@ -26,6 +26,27 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 36
+
+- **Results of build 35.** 14 of the 18 pictures of a frame go directly now. Graphics time per picture:
+
+  | | Build 32 | Build 34 | Build 35 |
+  |---|---|---|---|
+  | Retroid Pocket Duo, in the ring | 59 ms, 16 FPS | 48 ms, 19.5 FPS | **38 ms, 24 FPS** |
+  | of it copies | 26 ms | 17.6 ms | 7.5 ms |
+  | AYN Thor (30 FPS limit) | 25 ms, 73% busy | | 21 ms, 69% busy |
+  | of it copies | 5.2 ms | | 2.1 ms |
+
+- The four that remain are two pictures of 512x512 for each fighter that share their memory: a draw
+  reads the one while the other is newer. The log now says what kind of texture reads it.
+- **Moves before a clear.** The next biggest cost are the moves between picture buffers, about 11 ms on
+  the Duo. About half goes into buffers with four samples per pixel, where the game clears a picture
+  the fast way of the console. What the clearing replaces is now left out of the move
+  (`skip-overwritten-moves.patch`). Only if the draw surely replaces it: a rectangle, no test, no
+  blending. `[FNC-MOVE]` lists what was left out, and for the rest why not.
+- The run of Dec 23 that ended without a closing line (build 32) was closed from outside the app,
+  according to Android.
+
 ## Build 35
 
 - **Results of build 34** (Retroid Pocket Duo): the owner: "the face is fixed", so the theory below was

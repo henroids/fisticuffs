@@ -1,4 +1,4 @@
-# Less delay and clearer hits. Android's low-latency mode with 21 ms callbacks, instead of
+# Less delay and clearer hits. Android's low-latency mode with 11 ms callbacks, instead of
 # its music path with 43 ms ones that came in pairs every 80 ms. The game's bass channel is
 # mixed in (it was left out) and the echo channels are turned down to a quarter, which the
 # owner chose for Black Mesa Tennis (its F13). "audio stats" says how loud the sound was.
@@ -15,7 +15,7 @@
  #include <cstdio>
  #include <cstdlib>
  #include <cstring>
-@@ -38,14 +39,12 @@
+@@ -38,14 +39,13 @@
  #if REX_PLATFORM_ANDROID
  constexpr bool kDefaultAudioStats = true;
  constexpr int32_t kDefaultAudioChannels = 2;
@@ -29,14 +29,15 @@
 -constexpr bool kDefaultAudioLowLatency = false;
 +// Low-latency mode, as Black Mesa Tennis uses on the same devices. In the normal
 +// mode Android sends the sound through its music path, which takes 80 ms at a
-+// time and adds that much delay more than once; punches were heard late. A
-+// callback of 1024 frames (21 ms) leaves another 21 ms for one that comes late.
-+constexpr int32_t kDefaultAudioSampleFrames = 1024;
++// time and adds that much delay more than once; punches were heard late. The
++// buffer counts more than once too: here, in SDL (two) and in what is kept queued
++// for it. 1024 frames were still heard late in build 27.
++constexpr int32_t kDefaultAudioSampleFrames = 512;
 +constexpr bool kDefaultAudioLowLatency = true;
  #else
  constexpr bool kDefaultAudioStats = false;
  constexpr int32_t kDefaultAudioChannels = 0;
-@@ -95,6 +94,16 @@
+@@ -95,6 +95,16 @@
                      "Let the game render audio frames at their real-time rate (one per 5.33 ms) "
                      "instead of in bursts the size of the device buffer");
  
@@ -53,7 +54,7 @@
  namespace rex::audio::sdl {
  
  namespace {
-@@ -106,11 +115,87 @@
+@@ -106,11 +116,87 @@
    uint32_t callbacks = 0;
    uint32_t frames = 0;
    uint32_t silence = 0;
@@ -141,7 +142,7 @@
  // For audio_dump_seconds. Only touched from SDL's audio thread.
  struct AudioDump {
    std::FILE* file = nullptr;
-@@ -396,7 +481,12 @@
+@@ -396,7 +482,12 @@
      return;
    }
    // Snapshot once. A change mid-callback would split the frame across two mixes.
@@ -155,7 +156,7 @@
    const SurroundMix mix = GetSurroundMix();
    const float gain = GetOutputGain();
    const bool stats_enabled = REXCVAR_GET(audio_stats);
-@@ -450,6 +540,12 @@
+@@ -450,6 +541,12 @@
              break;
          }
        }
@@ -168,7 +169,7 @@
        DumpFrame(data, sample_count, driver->sdl_device_channels_, frame_frequency_);
        if (!SDL_PutAudioStreamData(stream, data, len)) {
          REXAPU_ERROR("SDL_PutAudioStreamData() failed: {}", SDL_GetError());
-@@ -475,13 +571,18 @@
+@@ -475,13 +572,18 @@
      const uint64_t window_ns = now_ns - g_stats.window_start_ns;
      if (window_ns >= 5000000000ull) {
        const double seconds = double(window_ns) / 1e9;

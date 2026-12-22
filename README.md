@@ -109,7 +109,8 @@ next thing to improve.
 | 24 | A report instead of a freeze; watches the lock checks | Never released (a server was down). It is in 25 |
 | 25 | **Punch sound**: original, less boom or fleshy. Scoreboard look for the numbers over the game | Waiting for a test |
 | 26 | Frame rate, CPU, GPU, temperature, fan and RAM over the game | Works, the fan too. The texts were off-centre |
-| 27 | Those texts centred; a search for the table of unlocked fighters | Waiting for a log |
+| 27 | Those texts centred; a search for the table of unlocked fighters | Black screen when coming back from another app. Two of three tables found |
+| 28 | The picture comes back after another app was in front; about 40 ms less sound delay | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -231,7 +232,7 @@ The top row of the first page has the ones used most: **Frame rate**, **Upscalin
 | **Upscaling** | FSR 1 · CAS · bilinear | How the game's 1280 x 720 picture is enlarged to your screen. FSR has the cleanest edges, CAS sharpens, bilinear is soft and the least work |
 | **Frames queued for the GPU** | 2 · 1 · 3 | Fewer: less input lag. More: steadier |
 | **Audio output** | AAudio · OpenSL ES | Android's two sound systems. Try the other one if there is no sound |
-| **Audio buffer** | 21 · 43 · 85 ms | Larger tolerates more hiccups and adds delay. Try 43 if the sound crackles |
+| **Audio buffer** | 11 · 21 · 43 · 85 ms | Larger tolerates more hiccups and adds delay. Try 21 if the sound crackles |
 | **Punch sound** | Original · less boom · fleshy | Fleshy: a lighter thump and more slap when a hit lands |
 | **Touch controls** | Auto · on · off | Auto shows them until a controller is used |
 | **DLC** | | Installs your own DLC packages, see [DLC](#dlc) |

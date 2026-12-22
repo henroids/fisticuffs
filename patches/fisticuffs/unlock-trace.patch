@@ -1,6 +1,6 @@
-# Temporary: looks for the game's tables of unlocked fighters ("unlockables",
-# "boxer_unlockable"): their columns, the functions that use them, and where they are in
-# memory ([FNC-LOCK] in the log). Changes nothing. Goes with the build that uses the answer.
+# Temporary: logs the description and the rows of the game's tables of unlocked fighters
+# ("unlockables", "boxer_unlockable") from its memory ([FNC-LOCK]). Changes nothing. Goes
+# with the build that uses the answer.
 --- a/src/system/CMakeLists.txt
 +++ b/src/system/CMakeLists.txt
 @@ -3,6 +3,7 @@
@@ -32,12 +32,13 @@
    // We start suspended so the caller can inspect/attach before resume.
 --- /dev/null
 +++ b/src/system/fnc_unlock_trace.cpp
-@@ -0,0 +1,194 @@
-+// Fisticuffs, temporary: where does the game keep which fighters are unlocked? Build 25
-+// found the names of its tables ("unlockables", "boxer_unlockable") in the program. This
-+// lists their columns and the functions that use them, and looks for the tables themselves
-+// in the game's memory. Changes nothing. Goes with the build that uses the answer.
+@@ -0,0 +1,201 @@
++// Fisticuffs, temporary: where does the game keep which fighters are unlocked? Its tables
++// have a description (XML, with a short name of 4 letters for each table and column) and
++// their rows in databases ("DB", as in EA's other sports games). This logs both for the
++// tables of unlocked things. Changes nothing. Goes with the build that uses the answer.
 +
++#include <sys/mman.h>
 +#include <sys/uio.h>
 +#include <unistd.h>
 +
@@ -46,7 +47,6 @@
 +#include <chrono>
 +#include <cstdint>
 +#include <cstring>
-+#include <iterator>
 +#include <map>
 +#include <set>
 +#include <string>
@@ -62,158 +62,165 @@
 +namespace rex::system {
 +namespace {
 +
-+constexpr uint32_t kImageStart = 0x82000000, kImageEnd = 0x830C0000;
-+constexpr uint32_t kCodeStart = 0x82290000, kCodeEnd = 0x82EDE210;
++using namespace std::string_view_literals;
++
++constexpr std::string_view kTables[] = {"unlockables"sv, "boxer_unlockable"sv,
++                                        "dlc_license_map"sv};
++constexpr size_t kPage = 0x1000, kChunk = 1 << 20;
 +
 +const uint8_t* g_base = nullptr;
++std::set<std::string> g_logged;                   // so that nothing is logged twice
++std::map<std::string, std::string> g_short_names;  // short name -> table
 +
-+uint32_t Word(uint32_t address) {
-+  return rex::byte_swap(*reinterpret_cast<const uint32_t*>(g_base + address));
-+}
-+
-+bool IsData(uint32_t address) {
-+  return address >= kImageStart && address < kImageEnd &&
-+         (address < kCodeStart || address >= kCodeEnd);
-+}
-+
-+std::string TextAt(uint32_t address) {
-+  std::string text;
-+  while (IsData(address) && text.size() < 200 && std::isprint(g_base[address])) {
-+    text += char(g_base[address++]);
++void Log(const std::string& line) {
++  if (g_logged.size() < 1500 && g_logged.insert(line).second) {
++    REXSYS_INFO("[FNC-LOCK] {}", line);
 +  }
-+  return text;
 +}
 +
-+// The names of tables and columns are reached through variables that point to them.
-+void ListColumns(uint32_t start, uint32_t end, std::map<uint32_t, std::string>& variables) {
-+  for (uint32_t address = start; address < end; address += 4) {
-+    const std::string text = TextAt(Word(address));
-+    if (text.size() < 2) {
++// Copies memory through the kernel, which says no instead of crashing when the game has
++// just given it back. Only pages in use: reading the others would make Android fill them.
++size_t Read(uint32_t address, uint8_t* data, size_t size) {
++  std::memset(data, 0, size);
++  size_t copied = 0;
++  for (size_t at = 0; at < size;) {
++    const uint32_t from_address = address + uint32_t(at);
++    const size_t part = std::min(size - at, kPage - from_address % kPage);
++    unsigned char in_use = 0;
++    void* page = const_cast<uint8_t*>(g_base) + (from_address & ~uint32_t(kPage - 1));
++    if (!mincore(page, kPage, &in_use) && (in_use & 1)) {
++      iovec to = {data + at, part};
++      iovec from = {const_cast<uint8_t*>(g_base) + from_address, part};
++      const ssize_t done = process_vm_readv(getpid(), &to, 1, &from, 1, 0);
++      copied += done > 0 ? size_t(done) : 0;
++    }
++    at += part;
++  }
++  return copied;
++}
++
++uint32_t Word(const uint8_t* data) {
++  return uint32_t(data[0]) << 24 | uint32_t(data[1]) << 16 | uint32_t(data[2]) << 8 | data[3];
++}
++
++std::string Attribute(std::string_view element, std::string_view name) {
++  const std::string key = " " + std::string(name) + "=\"";
++  const size_t at = element.find(key);
++  if (at == element.npos) {
++    return {};
++  }
++  const size_t start = at + key.size();
++  return std::string(element.substr(start, element.find('"', start) - start));
++}
++
++// `address` is where a table's name was found. In a description it follows <table name=".
++void LogDescription(uint32_t address, std::string_view table) {
++  std::vector<uint8_t> data(6000);
++  Read(address - 13, data.data(), data.size());
++  std::string_view text(reinterpret_cast<char*>(data.data()), data.size());
++  if (!text.starts_with("<table name=\"")) {
++    Log(fmt::format("name {:08X} {}", address, table));
++    return;
++  }
++  text = text.substr(0, text.find("</table>"));
++  const std::string short_name = Attribute(text.substr(0, text.find('>')), "shortname");
++  if (short_name.size() == 4) {
++    g_short_names[short_name] = table;
++  }
++  size_t line = 0;
++  while (line < text.size()) {
++    const size_t end = std::min(text.find('\n', line), text.size());
++    std::string shown;
++    for (char c : text.substr(line, end - line)) {
++      if (std::isprint(static_cast<unsigned char>(c)) && !(c == ' ' && shown.empty())) {
++        shown += c;
++      }
++    }
++    if (!shown.empty()) {
++      Log(fmt::format("{}: {}", table, shown.substr(0, 400)));
++    }
++    line = end + 1;
++  }
++}
++
++// "DB", version, byte order, size, 0, number of tables, checksum; then the short name and
++// the place of each table, counted from the end of that list.
++void LogDatabase(uint32_t address, bool rows) {
++  uint8_t header[24];
++  Read(address, header, sizeof(header));
++  const uint32_t size = Word(header + 8), tables = Word(header + 16);
++  if (size < 64 || size > (64u << 20) || !tables || tables > 1000 || tables * 8 > size) {
++    return;
++  }
++  std::vector<uint8_t> list(tables * 8);
++  Read(address + sizeof(header), list.data(), list.size());
++  std::string names;
++  for (uint32_t i = 0; i < tables; ++i) {
++    std::string name(reinterpret_cast<char*>(&list[i * 8]), 4);
++    if (!std::all_of(name.begin(), name.end(), [](unsigned char c) { return std::isalnum(c); })) {
++      return;
++    }
++    names += " " + name;
++    const auto known = g_short_names.find(name);
++    if (!rows || known == g_short_names.end()) {
 +      continue;
 +    }
-+    REXSYS_INFO("[FNC-LOCK] column {:08X} {}", address, text);
-+    std::string lower = text;
-+    std::transform(lower.begin(), lower.end(), lower.begin(),
-+                   [](unsigned char c) { return char(std::tolower(c)); });
-+    if (lower.find("lock") != std::string::npos || lower == "isdlc") {
-+      variables[address] = text;
-+    }
-+  }
-+}
-+
-+void ListUses(const std::map<uint32_t, std::string>& variables) {
-+  std::map<uint32_t, std::set<uint32_t>> uses;
-+  uint32_t known[32] = {};
-+  uint32_t function = 0;
-+  for (uint32_t pc = kCodeStart; pc + 4 <= kCodeEnd; pc += 4) {
-+    const uint32_t code = Word(pc);
-+    const uint32_t opcode = code >> 26, d = (code >> 21) & 31, a = (code >> 16) & 31;
-+    const uint32_t offset = uint32_t(int32_t(int16_t(code)));
-+    if (code == 0x7D8802A6) {  // mflr r12, how nearly every function begins
-+      function = pc;
-+      std::fill(std::begin(known), std::end(known), 0);
-+    } else if (opcode == 15 && a == 0) {  // lis
-+      known[d] = code << 16;
-+    } else if (opcode == 14 && a && known[a]) {  // addi
-+      known[d] = known[a] + offset;
-+      if (variables.contains(known[d])) {
-+        uses[known[d]].insert(function);
++    const uint32_t start = address + uint32_t(sizeof(header) + list.size()) + Word(&list[i * 8 + 4]);
++    const uint32_t next = i + 1 < tables ? Word(&list[i * 8 + 12]) : size;
++    const uint32_t length = std::min<uint32_t>(next - Word(&list[i * 8 + 4]), 6400);
++    std::vector<uint8_t> data(length);
++    Read(start, data.data(), length);
++    for (uint32_t at = 0; at < length; at += 128) {
++      std::string hex;
++      for (uint32_t j = at; j < std::min(at + 128, length); ++j) {
++        hex += fmt::format("{:02X}", data[j]);
 +      }
-+    } else if (opcode == 32 && a && known[a]) {  // lwz
-+      if (variables.contains(known[a] + offset)) {
-+        uses[known[a] + offset].insert(function);
-+      }
-+      known[d] = 0;
++      Log(fmt::format("rows of {} {:08X}+{:04X} {}", known->second, start, at, hex));
 +    }
 +  }
-+  for (const auto& [address, functions] : uses) {
-+    std::string line;
-+    for (uint32_t user : functions) {
-+      line += fmt::format(" {:08X}", user);
-+    }
-+    REXSYS_INFO("[FNC-LOCK] used {:08X} {} by{}", address, variables.at(address), line);
++  if (!rows) {
++    Log(fmt::format("database {:08X} version {} size {} tables {}:{}", address, header[3], size,
++                    tables, names.substr(0, 1500)));
 +  }
 +}
 +
-+void ListQueries() {
-+  int count = 0;
-+  for (uint32_t address = kImageStart; address < kImageEnd && count < 120; ++address) {
-+    if (address == kCodeStart) {
-+      address = kCodeEnd;
-+    }
-+    const char first = char(g_base[address]);
-+    if (first != 'S' && first != 's' && first != 'U' && first != 'I') {
-+      continue;
-+    }
-+    const std::string text = TextAt(address);
-+    if (text.starts_with("SELECT ") || text.starts_with("UPDATE ") || text.starts_with("INSERT ") ||
-+        text.starts_with("sqlite") || text.starts_with("SQLite")) {
-+      REXSYS_INFO("[FNC-LOCK] query {:08X} {}", address, text.substr(0, 160));
-+      address += uint32_t(text.size());
-+      ++count;
-+    }
-+  }
-+}
-+
-+std::string Hex(const uint8_t* data, size_t size) {
-+  std::string text;
-+  for (size_t i = 0; i < size; ++i) {
-+    text += fmt::format("{:02X}", data[i]);
-+  }
-+  return text;
-+}
-+
-+// Copies the memory through the kernel, which says no instead of crashing when the game
-+// has just given a part of it back.
 +void SearchMemory() {
-+  using namespace std::string_view_literals;
-+  static constexpr std::string_view kPatterns[] = {
-+      "SQLite format 3"sv, "DB\0\x08"sv,          "boxer_unlockable"sv,
-+      "unlockables"sv,     "UNLOCKED_DEFAULT"sv, "dlc_license_map"sv,
-+  };
-+  constexpr size_t kChunk = 1 << 20, kOverlap = 64;
++  constexpr size_t kOverlap = 64;
 +  std::vector<uint8_t> buffer(kChunk + kOverlap);
-+  size_t found[std::size(kPatterns)] = {};
-+  size_t megabytes = 0;
-+  for (const auto& [start, end] : {std::pair<uint32_t, uint32_t>(0x40000000, 0x7F000000),
-+                                   std::pair<uint32_t, uint32_t>(0xA0000000, 0xBFF00000)}) {
++  std::vector<uint32_t> databases;
++  size_t bytes = 0;
++  // The program itself (from 82000000) is left out: it names every table.
++  for (const auto& [start, end] : {std::pair<uint32_t, uint32_t>(0x00100000, 0x7F000000),
++                                   std::pair<uint32_t, uint32_t>(0x83100000, 0xBFF00000)}) {
 +    for (uint32_t address = start; address < end; address += kChunk) {
-+      // By pages: a chunk can be there in part.
-+      size_t usable = 0;
-+      std::memset(buffer.data(), 0, buffer.size());
-+      for (size_t part = 0; part < kChunk; part += 0x10000) {
-+        iovec to = {buffer.data() + part, part + 0x10000 == kChunk ? 0x10000 + kOverlap : 0x10000};
-+        iovec from = {const_cast<uint8_t*>(g_base) + address + part, to.iov_len};
-+        const ssize_t size = process_vm_readv(getpid(), &to, 1, &from, 1, 0);
-+        usable += size > 0 ? size_t(size) : 0;
-+      }
-+      if (!usable) {
++      const size_t used = Read(address, buffer.data(), buffer.size());
++      if (!used) {
 +        continue;
 +      }
-+      ++megabytes;
++      bytes += used;
 +      const std::string_view chunk(reinterpret_cast<char*>(buffer.data()), buffer.size());
-+      for (size_t i = 0; i < std::size(kPatterns); ++i) {
-+        for (size_t at = chunk.find(kPatterns[i]); at < kChunk && found[i] < 12;
-+             at = chunk.find(kPatterns[i], at + 1)) {
-+          ++found[i];
-+          const size_t from = at >= 32 ? at - 32 : 0;
-+          const size_t size = std::min<size_t>(96, chunk.size() - from);
-+          REXSYS_INFO("[FNC-LOCK] memory {:08X} {} | {:08X}: {}", address + at,
-+                      i == 1 ? "DB" : kPatterns[i], address + from, Hex(buffer.data() + from, size));
++      for (std::string_view table : kTables) {
++        for (size_t at = chunk.find(table); at < kChunk; at = chunk.find(table, at + 1)) {
++          LogDescription(address + uint32_t(at), table);
++        }
++      }
++      for (size_t at = chunk.find("DB\0"sv); at < kChunk; at = chunk.find("DB\0"sv, at + 1)) {
++        if (buffer[at + 3] && buffer[at + 3] < 16 && databases.size() < 400) {
++          databases.push_back(address + uint32_t(at));
 +        }
 +      }
 +    }
 +  }
-+  REXSYS_INFO("[FNC-LOCK] searched {} MB", megabytes);
++  for (bool rows : {false, true}) {
++    for (uint32_t address : databases) {
++      LogDatabase(address, rows);
++    }
++  }
++  REXSYS_INFO("[FNC-LOCK] searched {} MB", bytes >> 20);
 +}
 +
 +void Search() {
-+  std::map<uint32_t, std::string> variables;
-+  ListColumns(0x82F8E940, 0x82F8ECF0, variables);
-+  ListColumns(0x82F8F190, 0x82F8F230, variables);
-+  ListUses(variables);
-+  ListQueries();
-+  for (int seconds : {60, 60, 60}) {
++  for (int seconds : {45, 45, 60, 90}) {
 +    std::this_thread::sleep_for(std::chrono::seconds(seconds));
 +    SearchMemory();
 +  }

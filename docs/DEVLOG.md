@@ -26,6 +26,25 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 28
+
+- **Black screen after the Bluetooth menu** (build 27). The pause itself worked: game and sound
+  stopped, and went on 6 seconds later at 30 FPS. But Android throws the window's surface away when
+  another app covers it, and the game went on drawing to the old one ("BufferQueue has been
+  abandoned"). It now moves to the new surface.
+- **Less sound delay.** The owner still hears it late. Android's low-latency mode is asked for but
+  refused on the Thor ("perfMode changed from 12 to 10"), so the buffers have to be smaller instead:
+  callbacks of 512 samples (11 ms, was 21) and 8 frames queued (43 ms, was 12 and 64 ms). By the sizes
+  of the buffers that is 43 ms less; the total is not measured. Settings > Audio buffer > 21 ms is
+  what it was. When he came back from that menu the sound went to another device, probably Bluetooth
+  headphones, which add a delay of their own that no app can take away.
+- **Fighters:** the columns of the tables and the functions that use them are in the log of build 27.
+  The tables have a description in XML, with short names, and their rows are in databases that start
+  with "DB". `boxer_unlockable` and `dlc_license_map` were found; `unlockables` was not, in the
+  memory that was searched. This build searches all of it, and logs the description and the rows.
+- The search of build 27 took 1.4 GB of memory, because looking at unused memory makes Android fill
+  it. The new one only looks at pages in use.
+
 ## Build 27
 
 - **The numbers over the game are centred** in their boxes. Android had made the texts as wide as the

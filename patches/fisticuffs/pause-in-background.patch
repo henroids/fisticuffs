@@ -1,6 +1,7 @@
 # The game stands still while another app covers it: its clock stops, its threads stay in
 # their next wait, and the GPU thread stays at the end of its frame. It used to go on at 10
 # FPS without sound until Android stopped it for its CPU use (build 19, 2.5 minutes).
+# Back in front, the picture goes to the window's new surface; it was black (build 27).
 --- a/src/core/clock.cpp
 +++ b/src/core/clock.cpp
 @@ -10,12 +10,20 @@
@@ -158,3 +159,18 @@
  }
  
  bool VulkanCommandProcessor::PushBufferMemoryBarrier(
+--- a/src/ui/window_sdl.cpp
++++ b/src/ui/window_sdl.cpp
+@@ -507,6 +507,12 @@
+       OnMinimized(destruction_receiver);
+       break;
+     case SDL_EVENT_WINDOW_RESTORED:
++#if REX_PLATFORM_ANDROID
++      // Android threw the surface away when another app covered this one, and has made
++      // a new one. Drawing to the old one left the screen black.
++      OnSurfaceChanged(true);
++      REXLOG_INFO("[FNC-PAUSE] drawing to the new surface");
++#endif
+       OnRestored(destruction_receiver);
+       break;
+     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:

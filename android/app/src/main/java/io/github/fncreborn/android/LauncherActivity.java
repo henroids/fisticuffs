@@ -58,7 +58,7 @@ public class LauncherActivity extends Activity {
     // Seconds of game audio to save as audio_dump.wav, for reports of bad sound.
     private static final int[] AUDIO_DUMP_SECONDS = {0, 30};
     // Audio device buffer in sample frames at 48 kHz; the first is the default.
-    private static final int[] AUDIO_BUFFERS = {1024, 2048, 4096};
+    private static final int[] AUDIO_BUFFERS = {512, 1024, 2048, 4096};
     // How the picture is scaled to the screen: present_effect and its label.
     private static final String[][] UPSCALERS = {
         {"fsr", "FSR 1 (sharp)"}, {"cas", "CAS (sharpening)"}, {"bilinear", "bilinear (soft)"},

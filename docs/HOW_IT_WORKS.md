@@ -157,7 +157,7 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Fault report** (`fault-report.patch`). A bad memory access ends the app and logs the game
   functions it happened in, instead of being tried again forever.
 - **Pause in the background** (`pause-in-background.patch`). While another app covers the game, its
-  clock stops and its threads wait.
+  clock stops and its threads wait. Afterwards the picture goes to the window's new surface.
 - **Hidden referee** (`hide-referee.patch`). Leaves out the draws of his vertex shaders, and those of
   his shadows, which use the same vertices. The game still runs him.
 - **Uploads before the pass** (`uploads-before-pass.patch`). Memory a draw needs is copied in front

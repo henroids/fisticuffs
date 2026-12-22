@@ -107,6 +107,33 @@ In `patches/rexglue-sdk.patch`, `src/codegen/builders/vector.cpp`:
 - **Profiler** (`fnc_profiler_posix.cpp`, launcher: Profiler). Logs where each game thread
   spends its time.
 
+## The app and the game pack
+
+The app holds everything that is not the game: the launcher, the SDK's runtime
+(`librexruntime.so`) and its GPU part (`librexgpu-xenos.so`). The game's recompiled code and
+`project/src` are in `libmain.so`, which only exists in the pack made on your PC. Both have to be
+made against the same SDK headers, so the pack carries an id of them (`scripts/pack-ids.sh`).
+Most changes are in the app, and reach a device as an update; a change to the recompiler, to
+`project/` or to those headers needs a new pack.
+
+The game runs in a process of its own (`:game`), because it ends its process when it quits.
+
+## What the log says
+
+`Fisticuffs/FNCReborn.log`, and one folder per run in `runs/`. `tools/log_summary.py <zip>` makes a
+table of it.
+
+| Tag | What it is |
+|---|---|
+| `[FNC-APP]` | App version, device, driver and game pack |
+| `[FNC-PERF]` | Every 10 seconds: frame rate, passes and draws per frame, busiest threads, load, clocks, temperatures |
+| `audio stats` | Every 5 seconds: silence inserted, sound queued, and how loud each channel was |
+| `[FNC-FAULT]` | The game functions a crash happened in |
+| `[FNC-PAUSE]` | The game was paused because another app covered it |
+| `[FNC-REF]` | The referee is being hidden |
+| `[FNC-LOCK]` | What the game answers when it checks for locked fighters and venues (temporary) |
+| `[FNC-DLC]` | What happened to each DLC package |
+
 ## This fork's SDK patches
 
 In `patches/fisticuffs/`, each with its reason and measurement at the top:
@@ -120,8 +147,13 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Sound decoder** (`sound-decoder-race.patch`). A thread that waited for another to decode a sound
   checks again whether there is anything left to do, instead of overwriting the game's changes.
 - **Stereo sound** (`stereo-sound.patch`). Android's low-latency mode and smaller buffers, the game's
-  bass channel mixed in, and less of its echo channels.
+  bass channel mixed in, and less of its echo channels. "Punch sound" acts on sudden jumps in
+  loudness: for a moment the low end goes down and 1 to 4 kHz comes up.
 - **Select button** (`back-button-count.patch`). The camera switch works on Android.
+- **Quitting** (`quit-finished-threads.patch`). Threads that have already ended are no longer asked to,
+  which made Android abort the app.
+- **Lock checks** (`unlock-trace.patch`, temporary). Logs what the game's own checks for locked
+  fighters, venues and costumes are asked and answer.
 - **Fault report** (`fault-report.patch`). A bad memory access ends the app and logs the game
   functions it happened in, instead of being tried again forever.
 - **Pause in the background** (`pause-in-background.patch`). While another app covers the game, its

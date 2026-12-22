@@ -22,6 +22,7 @@
 > [How this was made](#how-this-was-made).
 
 ## Contents
+- [What it adds](#what-it-adds)
 - [Status](#status)
 - [What you need](#what-you-need)
 - [Installing](#installing)
@@ -32,6 +33,23 @@
 - [How this was made](#how-this-was-made)
 - [Repository layout](#repository-layout)
 - [Credits and license](#credits-and-license)
+
+## What it adds
+
+On top of the port it is based on:
+
+| | |
+|---|---|
+| **Sound** | No gaps on the Thor (28% of it was missing), much less delay, and punches that can sound fleshier |
+| **Referee** | Can be hidden, so he never stands in front of the fight |
+| **Stability** | A probable fix for a crash after a few minutes and for lost sound (not seen again so far), and a fix for a crash when quitting |
+| **Pause** | The game stands still while another app covers it |
+| **Quit** | Select + Start leads back to the menu |
+| **Camera** | The camera behind your boxer (Select) works on Android |
+| **Launcher** | A scoreboard you can work with a controller, with the numbers over the game in the same style |
+| **Updates** | The app updates itself from this repository. The game's code stays in a pack of its own that only you have |
+| **Building** | One command makes the game pack. Any patch that doesn't apply stops the build |
+| **Logs** | Every run is kept with its settings, frame rate, load, temperatures and sound levels |
 
 ## Status
 
@@ -58,6 +76,22 @@ In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs
 | 120 FPS limit, 720p | about 42 | 99% | What the chip can do today; 60 needs over 40% more |
 | 30 FPS limit, 1440p | about 16 | 99% | Too slow, so the option is gone. The game's own resolution is 720p |
 
+### Before and after
+
+The same scene (a fight in the ring, 30 FPS limit, 720p) on the Thor, averages from the logs:
+
+| | Build 13 (first run) | Build 18 with the newest game pack |
+|---|---|---|
+| Frame rate | 29.9 | 29.9 |
+| Sound missing | 28% | **0%** |
+| Sound queued before it plays | 43 ms, and running dry | up to 64 ms, never empty |
+| Render passes a frame | 143 | **91** |
+| Graphics chip | 75% busy at 634 MHz | 75% busy at 623 MHz |
+| CPU | 258% of a core | 262% of a core, with all of the sound being made |
+
+So far the gains are in sound and stability. The graphics chip works as hard as it did: that is the
+next thing to improve.
+
 ### What each build changed
 
 | Build | Change | Result on the Thor |
@@ -72,7 +106,7 @@ In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs
 | 20, 21 | Launcher: Referee in the top row, DLC and credits in Settings | |
 | 22 | The game pauses while another app covers it | Waiting for a test. Before, Android closed the game after about 2.5 minutes |
 | 23 | A search for how the game locks its story fighters | Found the checks it uses. One freeze when skipping the break between rounds |
-| 24 | A report instead of a freeze; watches the lock checks; punch sounds to compare | Waiting for a log |
+| 24 | A report instead of a freeze; watches the lock checks | Never released (a server was down). It is in 25 |
 | 25 | **Punch sound**: original, less boom or fleshy. Scoreboard look for the numbers over the game | Waiting for a test |
 | 26 | Frame rate, CPU, GPU, temperature, fan and RAM over the game | Waiting for a test |
 
@@ -141,12 +175,31 @@ The app says so before an update that needs a new game pack: run
 
 ## Playing
 
+### Buttons
+
 | Buttons | Action |
 |---|---|
 | **Select + Start**, or **Back** | Quit to the menu (asks first) |
 | **Select** | Switches between the TV camera and a camera behind your boxer |
 
-Without a controller, on-screen controls appear: the movement and punch sticks where your thumbs
+### The numbers over the game
+
+**Show FPS** in the top row has three positions: *Off*, *On* (only the frame rate) and *Stats*:
+
+| Box | Meaning |
+|---|---|
+| **FPS** | Frames the game finished in a second. 30 is full speed |
+| **CPU** | This app's share of all processor cores together |
+| **GPU** | How busy the graphics chip is |
+| **Temp** | The hottest spot in the chip, in °C |
+| **Fan** | How hard the fan runs. Only on devices that let apps read it |
+| **RAM** | Memory in use on the whole device |
+
+A number that a device doesn't give to apps is left out.
+
+### Without a controller
+
+On-screen controls appear: the movement and punch sticks where your thumbs
 land, the other buttons along the top edge. Saves, settings and logs are in the `Fisticuffs`
 folder. Uninstalling removes the game files; saves stay.
 
@@ -165,23 +218,45 @@ the folder with `.not-installed` added to their name.
 
 ## Settings guide
 
-| Setting | Options | What it does |
+The top row of the first page has the ones used most: **Frame rate**, **Upscaling**, **Driver**,
+**Show FPS** and **Referee**. A change counts from the next start of the game.
+
+### Settings
+
+| Setting | Options (default first) | What it does |
 |---|---|---|
-| **Frame rate limit** | 30 (recommended) · 40 · 50 · 60 · 120 | The game was made for 30: its fight logic runs once per frame. Above 30, knockouts happen noticeably more often |
-| **Referee** | Shown · hidden | Hidden: he is not drawn, so he can't block the view. He still counts and stops fights. Applies from the next start of the game |
-| **Upscaling** | FSR 1 · CAS · bilinear | How the game's own 1280 x 720 picture is enlarged to your screen |
+| **Frame rate limit** | 30 · 40 · 50 · 60 · 120 | The game was made for 30: its fight logic runs once per frame. Above 30, knockouts happen noticeably more often |
+| **Referee** | Shown · hidden | Hidden: he is not drawn, so he can't block the view. He still counts and stops fights |
+| **Upscaling** | FSR 1 · CAS · bilinear | How the game's 1280 x 720 picture is enlarged to your screen. FSR has the cleanest edges, CAS sharpens, bilinear is soft and the least work |
 | **Frames queued for the GPU** | 2 · 1 · 3 | Fewer: less input lag. More: steadier |
-| **Punch sound** | Original · less boom · fleshy | Fleshy: a lighter thump and more slap when a hit lands |
+| **Audio output** | AAudio · OpenSL ES | Android's two sound systems. Try the other one if there is no sound |
 | **Audio buffer** | 21 · 43 · 85 ms | Larger tolerates more hiccups and adds delay. Try 43 if the sound crackles |
-| **Texture readback** (Advanced) | Careful · fast · full · off | Leave on careful. Fast makes fighters and ropes vanish for a moment, off breaks clothing and skin |
-| **Performance hints** (Advanced) | On · off | Asks Android for higher clocks when frames run late |
+| **Punch sound** | Original · less boom · fleshy | Fleshy: a lighter thump and more slap when a hit lands |
+| **Touch controls** | Auto · on · off | Auto shows them until a controller is used |
+| **DLC** | | Installs your own DLC packages, see [DLC](#dlc) |
 | **Send logs to GitHub** | Off · on | For the developer: each game's logs go to a private repository, with a key of its own |
+
+### Advanced
+
+| Setting | Options (default first) | What it does |
+|---|---|---|
+| **GPU driver** | System, or a package you install | Turnip is recommended on Snapdragon |
+| **Turnip rendering** | Automatic · GMEM · sysmem | How Turnip draws. Leave on automatic |
+| **MSAA** | Off · on | The game's own edge smoothing. Costs graphics power |
+| **Texture readback** | Careful · fast · full · off | Leave on careful. Fast makes fighters and ropes vanish for a moment, off breaks clothing and skin |
+| **Performance hints** | On · off | Asks Android for higher clocks when frames run late |
+| **Frame generation** | Off · 2x · 3x | Frames made up between the real ones, with your own copy of Lossless Scaling's `Lossless.dll`. Adds input lag |
+| **Occlusion queries**, **shader storage**, **bound render areas**, **GPU submission** | | For testing. Leave them as they are |
+| **Profiler**, **record game audio** | Off · on | For finding problems. Costs some speed or space |
 
 All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 ## Known issues
 
-- The game can freeze when the break between rounds is skipped (seen once, being looked into).
+- Story fighters are locked until Champion Mode unlocks them. A setting for that is being looked into;
+  fighters that were sold need your own DLC packages.
+- The game can stop when the break between rounds is skipped. Seen once, as a freeze; since build 25 the
+  app closes instead and writes down where it happened.
 - Above 30 FPS, knockouts happen more often than they should.
 - Switching to another app pauses the game, but Android can still close it when it needs the memory.
 - Android can show "isn't responding" while the game plays on. Tap **Wait**.

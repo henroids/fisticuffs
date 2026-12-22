@@ -189,6 +189,11 @@ scripts/build-android.sh app                     # app without the game → dist
     in the SDK's `include/` changes the `abi` id (`scripts/pack-ids.sh`) and he must run
     `build.sh` again: batch those and tell him. Changes in `project/` only make the pack
     "older"; it keeps working.
+- **Audio gaps on the Thor (build 14):** `[apu] audio stats` showed 134 of 187.5 frames/s
+  played and ~266 silent frames per 5 s in every run, menus included, at a steady 30 fps.
+  Cause: Android takes two device buffers (16 frames) almost at once, the queue held 8.
+  `fisticuffs/audio-queue.patch` sizes it from the buffer (24 by default, ~85 ms more
+  delay). Healthy: ~187 frames/s, 0 silent. Worth reporting upstream.
 - **Leaving the game (build 13):** Back or Select + Start opens "Quit to the menu?"
   (`GameActivity.askToQuit`), as in Black Mesa Tennis. The SDK ends the process on quit, so
   `GameActivity` runs in its own process, `:game`: static fields are not shared with the

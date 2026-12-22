@@ -253,7 +253,8 @@ public class LauncherActivity extends Activity {
                     GameActivity.audioDriver(this).isEmpty() ? "openslES" : "");
             refresh();
         });
-        audioBufferButton = Ui.row(this, settings, "Audio buffer", v -> cycleAudioBuffer());
+        audioBufferButton = Ui.row(this, settings, "Audio buffer",
+                v -> cycle(GameSettings.AUDIO_BUFFER, AUDIO_BUFFERS));
 
         Ui.section(this, settings, "Controls");
         touchButton = Ui.row(this, settings, "Touch controls", v -> {
@@ -1050,23 +1051,6 @@ public class LauncherActivity extends Activity {
             }
         }
         return UPSCALERS.length - 1;
-    }
-
-    /**
-     * Next audio buffer size. The game only queues audio_maxqframes frames of
-     * 256 samples; a device buffer larger than that queue is half silence and
-     * slows the sound, and with it the cutscenes, which follow the sound. So
-     * the queue is set to twice the buffer.
-     */
-    private void cycleAudioBuffer() {
-        cycle(GameSettings.AUDIO_BUFFER, AUDIO_BUFFERS);
-        int buffer = GameSettings.get(this, GameSettings.AUDIO_BUFFER, AUDIO_BUFFERS[0]);
-        try {
-            GameSettings.set(this, GameSettings.AUDIO_QUEUE, Math.min(64, Math.max(8, buffer / 128)));
-        } catch (IOException e) {
-            message = e.getMessage() != null ? e.getMessage() : e.toString();
-            refresh();
-        }
     }
 
     private void cycleUpscaler() {

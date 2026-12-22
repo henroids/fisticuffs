@@ -29,3 +29,4 @@ rexglue-sdk-dlc-license.patch
 rexglue-sdk-live-profile.patch
 
 # --- Fisticuffs (ours), as fisticuffs/<name>.patch
+fisticuffs/audio-queue.patch

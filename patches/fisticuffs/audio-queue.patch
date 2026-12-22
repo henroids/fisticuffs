@@ -1,0 +1,52 @@
+# Keeps enough game audio queued for what Android takes in one go.
+# The queue held 8 frames (audio_maxqframes), one device buffer. On the AYN Thor,
+# Android empties two buffers (16 frames) in quick succession every 80 ms: 28% of
+# the sound was silence (134 of 187.5 frames/s, at a steady 30 fps). See HANDOFF.md.
+--- a/src/audio/audio_system.cpp
++++ b/src/audio/audio_system.cpp
+@@ -18,6 +18,7 @@
+ #include <rex/logging.h>
+ #include <rex/math.h>
+ #include <rex/memory/ring_buffer.h>
++#include <rex/platform.h>
+ #include <rex/stream.h>
+ #include <rex/string/buffer.h>
+ #include <rex/system/thread_state.h>
+@@ -40,10 +41,27 @@
+ // and let the normal AudioSystem handling take it, to prevent duplicate
+ // implementations. They can be found in xboxkrnl_audio_xma.cc
+ 
++REXCVAR_DECLARE(int32_t, audio_device_sample_frames);
++
+ namespace rex::audio {
+ 
+ namespace {
+ constexpr std::chrono::milliseconds kWorkerShutdownTimeout{500};
++
++// Android opens the device with two buffers and may take both at once, however
++// evenly it plays them (AYN Thor: pairs, 80 ms apart). Played frames come back one
++// per 5.33 ms, so all that a pair takes has to be queued already, or its end is
++// silence. The 8 frames on top cover late wakeups.
++uint32_t MinimumQueuedFrames() {
++#if REX_PLATFORM_ANDROID
++  constexpr uint32_t kFrameSamples = 256;
++  const int32_t buffer = REXCVAR_GET(audio_device_sample_frames);
++  // 0 is SDL's default of 20 ms.
++  return 2 * uint32_t(buffer > 0 ? buffer : 960) / kFrameSamples + 8;
++#else
++  return 4;
++#endif
++}
+ }  // namespace
+ 
+ AudioSystem::AudioSystem(runtime::FunctionDispatcher* function_dispatcher)
+@@ -54,7 +72,8 @@
+ 
+   queued_frames_ = std::min(
+       static_cast<uint32_t>(kMaximumQueuedFrames),
+-      std::max(static_cast<uint32_t>(REXCVAR_GET(audio_maxqframes)), static_cast<uint32_t>(4)));
++      std::max(static_cast<uint32_t>(REXCVAR_GET(audio_maxqframes)), MinimumQueuedFrames()));
++  REXAPU_INFO("audio queue: {} frames", queued_frames_);
+ 
+   for (size_t i = 0; i < kMaximumClientCount; ++i) {
+     client_semaphores_[i] = rex::thread::Semaphore::Create(0, queued_frames_);

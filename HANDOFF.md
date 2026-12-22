@@ -474,6 +474,10 @@ logs. Report FPS and load per variant with device/driver/settings.
 11. **Optional, big:** the 30 FPS decoupling research (section 1) or an own renderer (5.4),
     both only with the owner's go-ahead.
 
+**Next (from [docs/RESEARCH.md](docs/RESEARCH.md), December 23):** first the logs of build 37. Then one per build: the pass fix of
+SDK `902c0a4` with a count of draws per strip; the SDK's 0.12 to 0.15 speed changes; one strip instead
+of three; sleeping in `sub_827C94B0` with the next game pack.
+
 ## 7. References
 
 | What | Link | Licence / use |
@@ -491,4 +495,5 @@ logs. Report FPS and load per variant with device/driver/settings.
 | NFS Most Wanted (Switch/Android) | https://github.com/codepdbh/nfsmw-android | GPL-3.0 |
 | Turnip drivers | https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases | — |
 | Xenia Canary game patches (FPS unlock by illusion) | https://github.com/xenia-canary/game-patches | — |
-| Other FNC efforts (not reviewed in depth) | github.com/zonehammer/fightnight-recomp, github.com/Syenar/fight-night-champion-venom | — |
+| Other FNC port, reviewed in docs/RESEARCH.md | https://github.com/zonehammer/fightnight-recomp | MIT |
+| Other FNC effort (not reviewed) | github.com/Syenar/fight-night-champion-venom | — |

@@ -105,6 +105,8 @@ More of that, from the Table Tennis port with the same engine, is in [HANDOFF.md
 - The moves that are not about clears.
 - The processor: about 3 of 8 cores, partly spent waiting in loops.
 
+The next steps, with what other ports of Xbox 360 games do, are in [RESEARCH.md](RESEARCH.md).
+
 ## Look for yourself
 
 Settings > Advanced > **Profiler**, play a round, and look into `FNCReborn.log`:

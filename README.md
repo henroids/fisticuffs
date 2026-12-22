@@ -325,7 +325,7 @@ The code wasn't reviewed by an experienced developer; read it with that in mind.
 | `patches/` | Changes to the SDK: upstream's, and this fork's in `patches/fisticuffs/`; `patches/series` is the order |
 | `scripts/` | `build.sh` makes the game pack; `build-android.sh` is shared with the app's build on GitHub |
 | `tools/` | Disc extractor, title update reader, logo sizes, and `check_repo.py`, which keeps the repository clean |
-| `docs/` | [Building](docs/BUILDING.md), [how the port works](docs/HOW_IT_WORKS.md), [performance](docs/PERFORMANCE.md), [development log](docs/DEVLOG.md) |
+| `docs/` | [Building](docs/BUILDING.md), [how the port works](docs/HOW_IT_WORKS.md), [performance](docs/PERFORMANCE.md), [what other ports do](docs/RESEARCH.md), [development log](docs/DEVLOG.md) |
 | `HANDOFF.md` | Developer notes: rules, findings, plan |
 
 ## Credits and license

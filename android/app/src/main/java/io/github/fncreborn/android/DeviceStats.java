@@ -1,10 +1,9 @@
 package io.github.fncreborn.android;
 
+import android.app.ActivityManager;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
-import android.os.BatteryManager;
 import android.os.SystemClock;
+import android.util.Log;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * CPU and GPU load and temperatures for the frame rate counter, from what the
+ * CPU and GPU load, the hottest temperature in the chip, fan and memory for the frame rate counter, from what the
  * system lets an app read. Anything unreadable on a device (many sysfs files
  * are blocked for apps) is left out rather than shown as zero.
  */
@@ -29,28 +28,25 @@ final class DeviceStats {
 
     private final Context context;
     private final int cores = Runtime.getRuntime().availableProcessors();
-    private final List<File> cpuZones = new ArrayList<>();
-    private final List<File> gpuZones = new ArrayList<>();
+    private final List<File> chipZones = new ArrayList<>();
+    private File fan;
+    private float fanMost;
     private long lastCpuTicks = -1;
     private long lastCpuTime;
 
     DeviceStats(Context context) {
         this.context = context.getApplicationContext();
-        File[] zones = new File("/sys/class/thermal").listFiles();
-        if (zones == null) {
-            return;
-        }
-        for (File zone : zones) {
+        findFan();
+        for (File zone : list("/sys/class/thermal")) {
             String type = read(new File(zone, "type"));
             File temp = new File(zone, "temp");
             if (type == null || readTemperature(temp) == null) {
                 continue;
             }
             type = type.toLowerCase(Locale.US);
-            if (type.startsWith("cpu") || type.contains("cpuss")) {
-                cpuZones.add(temp);
-            } else if (type.startsWith("gpu") || type.contains("gpuss")) {
-                gpuZones.add(temp);
+            if (type.startsWith("cpu") || type.contains("cpuss") || type.startsWith("gpu")
+                    || type.contains("gpuss")) {
+                chipZones.add(temp);
             }
         }
     }
@@ -60,9 +56,9 @@ final class DeviceStats {
         Map<String, String> values = new LinkedHashMap<>();
         add(values, "CPU", cpuPercent(), "%");
         add(values, "GPU", gpuPercent(), "%");
-        add(values, "CPU heat", hottest(cpuZones), "°");
-        add(values, "GPU heat", hottest(gpuZones), "°");
-        add(values, "Battery", batteryTemperature(), "°");
+        add(values, "Temp", hottest(chipZones), "°");
+        add(values, "Fan", fanPercent(), "%");
+        add(values, "RAM", ramPercent(), "%");
         return values;
     }
 
@@ -70,6 +66,66 @@ final class DeviceStats {
         if (value != null) {
             values.put(label, Math.round(value.floatValue()) + unit);
         }
+    }
+
+    /**
+     * Where devices with a fan tell how hard it runs: a file with the value and either a file
+     * with its highest value or that value itself. Which of them exist is written to the log.
+     */
+    private void findFan() {
+        List<File[]> found = new ArrayList<>();
+        for (File device : list("/sys/class/thermal")) {
+            String type = read(new File(device, "type"));
+            if (type != null && type.toLowerCase(Locale.US).contains("fan")) {
+                found.add(new File[] {new File(device, "cur_state"), new File(device, "max_state")});
+            }
+        }
+        for (File device : list("/sys/class/hwmon")) {
+            found.add(new File[] {new File(device, "pwm1"), null});
+        }
+        for (File device : list("/sys/class")) {
+            // AYN's handhelds.
+            if (device.getName().startsWith("gpio5_pwm")) {
+                found.add(new File[] {new File(device, "duty"), new File(device, "period")});
+            }
+        }
+        for (File[] files : found) {
+            String value = read(files[0]);
+            String most = files[1] != null ? read(files[1]) : "255";
+            if (files[0].exists()) {
+                Log.i("FNCReborn", "Fan: " + files[0] + " = " + value + " of " + most);
+            }
+            if (fan == null && number(value) != null && number(most) != null && number(most) > 0) {
+                fan = files[0];
+                fanMost = number(most);
+            }
+        }
+    }
+
+    private static File[] list(String folder) {
+        File[] files = new File(folder).listFiles();
+        return files != null ? files : new File[0];
+    }
+
+    private static Float number(String text) {
+        try {
+            return text != null ? Float.valueOf(text) : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private Float fanPercent() {
+        Float value = fan != null ? number(read(fan)) : null;
+        return value != null ? Math.min(100, value * 100 / fanMost) : null;
+    }
+
+    /** Memory in use on the whole device. */
+    private Float ramPercent() {
+        ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+        context.getSystemService(ActivityManager.class).getMemoryInfo(memory);
+        return memory.totalMem > 0
+                ? (memory.totalMem - memory.availMem) * 100f / memory.totalMem : null;
     }
 
     /** This app's CPU time since the last call, as a share of all cores. */
@@ -151,16 +207,6 @@ final class DeviceStats {
         } catch (NumberFormatException e) {
             return null;
         }
-    }
-
-    private Float batteryTemperature() {
-        Intent battery = context.registerReceiver(null,
-                new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        if (battery == null) {
-            return null;
-        }
-        int tenths = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
-        return tenths == Integer.MIN_VALUE ? null : tenths / 10f;
     }
 
     private static String read(File file) {

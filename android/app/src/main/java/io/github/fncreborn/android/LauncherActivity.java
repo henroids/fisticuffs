@@ -834,7 +834,7 @@ public class LauncherActivity extends Activity {
         int fpsCounter = GameActivity.fpsCounter(this);
         fpsCell.set(fpsCounter == GameActivity.FPS_STATS ? "Stats"
                 : fpsCounter == GameActivity.FPS_ONLY ? "On" : "Off");
-        fpsButton.set(fpsCounter == GameActivity.FPS_STATS ? "With CPU, GPU and temperatures"
+        fpsButton.set(fpsCounter == GameActivity.FPS_STATS ? "With CPU, GPU, temperature, fan and RAM"
                 : fpsCounter == GameActivity.FPS_ONLY ? "On" : "Off",
                 fpsCounter == GameActivity.FPS_STATS ? "What the phone lets the app read" : null);
         touchVibrationButton.set(GameActivity.touchVibration(this) ? "On" : "Off",

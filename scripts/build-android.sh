@@ -136,9 +136,16 @@ FNC_COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2> /dev/null || echo unknown
 export FNC_COMMIT
 task="assembleDebug"
 [ "$VARIANT" = release ] && task="assembleRelease"
-(cd "$ROOT/android" && "$ANDROID/gradle-$GRADLE_VERSION/bin/gradle" --no-daemon -q \
-    --project-cache-dir "$ANDROID/gradle-project-cache" "$task") > "$BUILD/gradle.log" 2>&1 ||
-    { tail -30 "$BUILD/gradle.log" >&2; exit 1; }
+# Again after a while: the servers with Gradle's libraries sometimes turn requests down.
+for wait in 60 180 0; do
+    (cd "$ROOT/android" && "$ANDROID/gradle-$GRADLE_VERSION/bin/gradle" --no-daemon -q \
+        --project-cache-dir "$ANDROID/gradle-project-cache" "$task") > "$BUILD/gradle.log" 2>&1 && break
+    if [ "$wait" = 0 ] || ! grep -q "Could not \(GET\|resolve\)" "$BUILD/gradle.log"; then
+        tail -30 "$BUILD/gradle.log" >&2
+        exit 1
+    fi
+    sleep "$wait"
+done
 mkdir -p "$ROOT/dist"
 cp "$(find "$ROOT/android/app/build/outputs/apk/$VARIANT" -name '*.apk' -print -quit)" \
     "$ROOT/dist/Fisticuffs-app.apk"

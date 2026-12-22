@@ -74,6 +74,7 @@ In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs
 | 23 | A search for how the game locks its story fighters | Found the checks it uses. One freeze when skipping the break between rounds |
 | 24 | A report instead of a freeze; watches the lock checks; punch sounds to compare | Waiting for a log |
 | 25 | **Punch sound**: original, less boom or fleshy. Scoreboard look for the numbers over the game | Waiting for a test |
+| 26 | Frame rate, CPU, GPU, temperature, fan and RAM over the game | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

@@ -26,6 +26,14 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 26
+
+- **The numbers over the game**, as the owner asked: frame rate, CPU, GPU, one temperature (the
+  hottest spot in the chip), fan and RAM. Where the Thor tells its fan speed is not known: the app
+  looks in the usual places, leaves the fan out if none can be read, and logs what it found.
+- Build 24 was never released: a server with Gradle's libraries turned GitHub's requests down. The
+  build script now tries again. Build 25 has all of it.
+
 ## Build 25
 
 - **Punch sound** (Settings): Original, Less boom or Fleshy. The owner compared with the original

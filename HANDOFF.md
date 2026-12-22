@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 25):** steps 1 and 2 are done for the Thor: a steady 30 FPS in the ring, GPU
+**Status (build 26):** steps 1 and 2 are done for the Thor: a steady 30 FPS in the ring, GPU
 ~75% busy at ~625 MHz, CPU ~2.8 cores; without the limit about 42 FPS with the GPU full.
 Step 4 (F15, build 15) took passes from 143 to 91 a frame, but not the GPU's work: tile
 loads and stores are not the bottleneck here. Test A (no unchanged check) changed nothing either,

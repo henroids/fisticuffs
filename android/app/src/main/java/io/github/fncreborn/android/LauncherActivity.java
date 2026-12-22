@@ -40,7 +40,7 @@ public class LauncherActivity extends Activity {
     private static final int HOME = 0, SETTINGS = 1, ADVANCED = 2, DLC = 3;
     // The values the game accepts (see FNCReborn.toml).
     private static final int[] FRAME_RATES = {30, 40, 50, 60, 120};
-    // What build 15 measures; goes with the build that reports the result.
+    // Of the patch uploads-before-pass; goes with the build that reports the result.
     private static final String[][] TESTS = {
         {"Off", "The normal settings"},
         {"A", "Uploads are copied without comparing them first"},
@@ -307,7 +307,7 @@ public class LauncherActivity extends Activity {
         });
 
         Ui.section(this, advanced, "Test");
-        testButton = Ui.row(this, advanced, "Build 15 test", v -> {
+        testButton = Ui.row(this, advanced, "Upload test", v -> {
             try {
                 int next = (test() + 1) % TESTS.length;
                 GameSettings.setFlag(this, GameSettings.SKIP_UNCHANGED_UPLOADS, next != 1);

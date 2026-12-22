@@ -32,3 +32,4 @@ rexglue-sdk-live-profile.patch
 fisticuffs/audio-queue.patch
 fisticuffs/presenter-format.patch
 fisticuffs/uploads-before-pass.patch
+fisticuffs/quit-finished-threads.patch

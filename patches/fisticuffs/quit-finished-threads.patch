@@ -1,0 +1,19 @@
+# Quitting could crash: the kernel asks every guest thread to end, also ones that have
+# already, and Android's pthread_gettid_np aborts for those ("invalid pthread_t", AYN
+# Thor, build 13).
+--- a/src/core/threading_posix.cpp
++++ b/src/core/threading_posix.cpp
+@@ -1007,6 +1007,13 @@
+     sigval value{};
+     value.sival_ptr = this;
+ #if REX_PLATFORM_ANDROID
++    {
++      // Android aborts the process for the ID of a thread that is gone.
++      std::unique_lock<std::mutex> lock(state_mutex_);
++      if (state_ == State::kFinished) {
++        return;
++      }
++    }
+     int result = sigqueue(pthread_gettid_np(thread_),
+                           GetSystemSignal(SignalType::kThreadUserCallback), value);
+ #else

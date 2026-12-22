@@ -14,11 +14,24 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 | Build | FPS | Passes / draws per frame | GPU | CPU | Sound |
 |---|---|---|---|---|---|
 | 13 (baseline) | 29.9 | 143 / 795 | ~75% busy, ~630 MHz | ~250% of a core, 82 to 93 °C | 28% silence |
+| 13, limit 120 | ~42 | 143 / 782 | 99%, 680 MHz | ~315%, 85 °C | 28% silence |
+| 13, 1440p | ~16 | 143 / 830 | 99%, 680 MHz | ~270%, 66 °C | 29% silence |
+
+The last two are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
+30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
+
+## Build 16
+
+- **Crash on quitting** (once in the owner's three quits on build 13): the kernel asks every guest
+  thread to end, and Android aborts when asked for the ID of one that already has.
+- One branch, `main`. Results in the README. `tools/log_summary.py`.
+- **From the second round of logs (build 13):** the first look without the 30 FPS limit: about 42
+  in the ring with the GPU full, so 60 needs over 40% more. 1440p runs at about 16.
 
 ## Build 15
 
 - **Uploads before the pass**, the fix that gave Black Mesa Tennis the most (256 to 68 passes a
-  frame). Here the baseline is 143 passes. To be measured, with the "Build 15 test" row: A leaves
+  frame). Here the baseline is 143 passes. To be measured, with the "Upload test" row: A leaves
   out the check whether memory really changed, which cost Table Tennis more than it saved; B is
   the old way, to compare if something looks wrong.
 - **Presenter format:** the last drawing step is no longer built again for every repaint.

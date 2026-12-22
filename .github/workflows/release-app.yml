@@ -8,7 +8,7 @@ name: Release app
 
 on:
   push:
-    branches: [main, step1-tooling]
+    branches: [main]
     paths: [FISTICUFFS_BUILD, .github/workflows/release-app.yml]
   workflow_dispatch:
 

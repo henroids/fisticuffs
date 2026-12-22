@@ -39,12 +39,33 @@
 time to ARM64 code with the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) and drawn with
 Vulkan. Numbers come from the app's own logs.
 
+### Tested devices
+
 | Device | Chip (GPU) | GPU driver | Settings | Result |
 |---|---|---|---|---|
-| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults, build 13 | **30 FPS** in the ring. Graphics chip ~75% busy at ~630 MHz, CPU ~2.5 cores |
+| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 13 | **30 FPS** in the ring. Graphics chip ~75% busy at ~630 MHz, CPU ~2.5 cores |
 
 Before this fork, zorcerer reported 30 FPS in the ring on the Retroid Pocket 6 (same chip) and
 15 to 20 FPS in fights on mid-range Adreno 7-series devices. Mali GPUs are much slower.
+
+### What the settings cost
+
+In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs):
+
+| Setting | Frame rate | Graphics chip | Conclusion |
+|---|---|---|---|
+| **30 FPS limit, 720p** (default) | **30** | ~75% busy | Steady, with room to get cooler |
+| 120 FPS limit, 720p | about 42 | 99% | What the chip can do today; 60 needs over 40% more |
+| 30 FPS limit, 1440p | about 16 | 99% | Too slow, so the option is gone. The game's own resolution is 720p |
+
+### What each build changed
+
+| Build | Change | Result on the Thor |
+|---|---|---|
+| 13 | First run on a device | 30 FPS, 143 passes and ~795 draws a frame; 28% of the sound was silence |
+| 14 | Enough sound kept ready for Android | Waiting for a test (a simulation shows no more gaps) |
+| 15 | Memory uploads no longer cut a pass in two | Waiting for a test. The same fix gave Black Mesa Tennis 46 → 52 FPS |
+| 16 | No crash when quitting | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

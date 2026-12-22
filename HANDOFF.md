@@ -13,10 +13,12 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 15):** steps 1 and 2 are done for the Thor: it runs at a steady 30 FPS in the
-ring, 143 passes a frame, GPU ~75% busy at ~630 MHz, CPU ~2.5 cores. Step 4 (F15) and F2 are
-in build 15, waiting for the owner's test (launcher: Advanced > "Build 15 test"). Every round
-is in `docs/DEVLOG.md`; keep it, and this file, current with every build.
+**Status (build 16):** steps 1 and 2 are done for the Thor: it runs at a steady 30 FPS in the
+ring, 143 passes a frame, GPU ~75% busy at ~630 MHz, CPU ~2.5 cores; without the limit about
+42 FPS with the GPU full. Step 4 (F15) and F2 are
+since build 15, waiting for the owner's test (launcher: Advanced > "Upload test"). Every round
+is in `docs/DEVLOG.md`; keep it, the tables in
+`README.md` and this file current with every build. `tools/log_summary.py` makes the numbers.
 
 Written 2026-12-22, from upstream `zorcerer/fncreborn-android` at `b85fed5` (v2.0.2,
 2026-12-14) and `henroids/black-mesa-tennis` at `a610103` (Table Tennis v108,
@@ -186,8 +188,8 @@ scripts/build-android.sh app                     # app without the game → dist
     sampled every second.
 - **App and game pack are separate (build 12):**
   - *App* = Java, `librexruntime.so`, `librexgpu-xenos.so`, driver hooks. Built by
-    `.github/workflows/release-app.yml` when `FISTICUFFS_BUILD` changes on `main` or
-    `step1-tooling`, published as release `f<N>`, offered by `Updater.java` at start.
+    `.github/workflows/release-app.yml` when `FISTICUFFS_BUILD` changes on `main`
+    (the only branch), published as release `f<N>`, offered by `Updater.java` at start.
     The commit's message is the "what's new" text. Signed with the secret
     `FISTICUFFS_KEYSTORE_B64` (`scripts/make-signing-key.sh`; the owner has the file).
   - *Game pack* = `libmain.so` (recompiled game + `project/src`). Only built on the

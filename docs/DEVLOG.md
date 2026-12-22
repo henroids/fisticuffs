@@ -26,6 +26,13 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 21
+
+- **Referee** is on Home's scoreboard, in the place of DLC, which moved to Settings.
+- **Found in the log of build 19:** the referee setting was still at Shown in that run, so whether
+  it works is still open. The game keeps running when another app is in front: at 10 FPS, until
+  Android stopped it for using too much CPU, and the fight was lost. It should pause instead.
+
 ## Build 20
 
 - The credits moved from Home to Settings > About, as the owner asked.

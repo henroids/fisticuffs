@@ -128,7 +128,8 @@ public class LauncherActivity extends Activity {
     private Ui.Cell upscalerCell;
     private Ui.Cell driverCell;
     private Ui.Cell fpsCell;
-    private Ui.Cell dlcCell;
+    private Ui.Cell refereeCell;
+    private Ui.Row dlcRow;
     private ProgressBar progress;
     private IsoInstaller installer;
     private String message = "";
@@ -166,7 +167,8 @@ public class LauncherActivity extends Activity {
         upscalerCell = new Ui.Cell(this, cells, "Upscaling", v -> cycleUpscaler());
         driverCell = new Ui.Cell(this, cells, "Driver", v -> show(ADVANCED));
         fpsCell = new Ui.Cell(this, cells, "Show FPS", v -> cycleFpsCounter());
-        dlcCell = new Ui.Cell(this, cells, "DLC", v -> show(DLC));
+        refereeCell = new Ui.Cell(this, cells, "Referee",
+                v -> toggleFlag(GameSettings.HIDE_REFEREE));
 
         LinearLayout card = Ui.panel(this, home);
         card.setOrientation(LinearLayout.HORIZONTAL);
@@ -267,6 +269,7 @@ public class LauncherActivity extends Activity {
         Ui.section(this, settings, "App");
         updateRow = Ui.row(this, settings, "Check for updates", v -> checkForUpdate(true));
         packRow = Ui.row(this, settings, "Game pack", v -> pickFile(REQUEST_PICK_PACK));
+        dlcRow = Ui.row(this, settings, "DLC", v -> show(DLC));
         logsRow = Ui.row(this, settings, "Send logs to GitHub", v -> askForLogKey());
         Ui.button(this, settings, "Export logs to a file", false, v -> exportLogs());
 
@@ -792,6 +795,7 @@ public class LauncherActivity extends Activity {
         upscalerButton.set(UPSCALERS[upscaler()][1],
                 "From the game's own 1280 x 720 to your screen");
         boolean hideReferee = GameSettings.getFlag(this, GameSettings.HIDE_REFEREE, false);
+        refereeCell.set(hideReferee ? "Hidden" : "Shown");
         refereeButton.set(hideReferee ? "Hidden" : "Shown", hideReferee
                 ? "He still counts and stops fights; you just don't see him" : null);
         msaaButton.set(GameSettings.getFlag(this, GameSettings.MSAA, false) ? "On" : "Off",
@@ -843,7 +847,8 @@ public class LauncherActivity extends Activity {
                 dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
         profileButton.set(GameSettings.getFlag(this, GameSettings.PROFILE, false) ? "On" : "Off",
                 "Writes timings to FNCReborn.log");
-        for (View row : new View[] {updateRow, packRow, frameRateCell, upscalerCell, frameRateButton, refereeButton, msaaButton,
+        for (View row : new View[] {updateRow, packRow, frameRateCell, upscalerCell, frameRateButton, refereeButton, refereeCell,
+                msaaButton,
                 occlusionButton, shaderStorageButton, boundAreaButton, upscalerButton,
                 queuedFramesButton, submissionButton, readbackButton, fpsButton, hintsButton,
                 touchButton, touchVibrationButton, audioDriverButton, frameGenerationButton,
@@ -902,7 +907,7 @@ public class LauncherActivity extends Activity {
                     .append(" could not be installed (see FNCReborn.log)");
         }
         dlcStatus.setText(dlcText);
-        dlcCell.set(dlc.isEmpty() ? "None" : String.valueOf(dlc.size()));
+        dlcRow.set(dlc.isEmpty() ? "None" : dlc.size() + " installed", "Your own Xbox 360 DLC packages");
         dlcRemoveButton.setVisibility(!dlc.isEmpty() || dlcQueue[0] > 0 || dlcQueue[1] > 0
                 ? View.VISIBLE : View.GONE);
         driverButton.setVisibility(!installing ? View.VISIBLE : View.GONE);

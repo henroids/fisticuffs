@@ -151,7 +151,7 @@ DLC fighters come from your own Xbox 360 content packages: the `LIVE` or
 hard drive (for example with a USB drive or a tool such as Velocity). The app
 doesn't include or download DLC.
 
-Use **Install DLC package** in the launcher. The package is copied into the
+Use **Settings › DLC › Install DLC package** in the launcher. The package is copied into the
 `Fisticuffs/dlc` folder and installed when the game next starts; you can also
 put packages in that folder yourself. The log says what happened to each
 package (`[FNC-DLC]` lines), and packages that could not be installed stay in
@@ -175,6 +175,7 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 ## Known issues
 
 - Above 30 FPS, knockouts happen more often than they should.
+- The game doesn't pause when you switch to another app, and Android may close it after a few minutes.
 - Android can show "isn't responding" while the game plays on. Tap **Wait**.
 - Fighters can vanish for a moment after skipping a scene in a fight, and some menu text flickers
   slightly.

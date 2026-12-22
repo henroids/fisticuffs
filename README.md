@@ -112,7 +112,7 @@ next thing to improve.
 | 27 | Those texts centred; a search for the table of unlocked fighters | Black screen when coming back from another app. Two of three tables found |
 | 28 | The picture comes back after another app was in front; about 40 ms less sound delay | Sound good in a fight. The picture after another app: waiting for a test |
 | 29 | **Fewer stutters**: effects are kept between games instead of made again in the middle of a round | Works: no new effects in the second game. "Fight was fine" |
-| 30 | The profiler measures the graphics chip per effect, to get ready for weaker devices | Waiting for a log |
+| 30 | The profiler measures the graphics chip per effect, to get ready for weaker devices | About 40% of its time goes to imitating the console's video memory, not to drawing |
 | 31 | **Title update 2** and **unlocked story fighters** (new game pack) | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.

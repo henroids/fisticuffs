@@ -26,7 +26,7 @@ cores; about 42 FPS without the limit. Steps 1, 2 and 4 of the plan are done.
 | Title update 2 (build 31) | Codegen from default.xex + default.xexp; manifest and hook addresses from [FNCReborn-TU2](https://github.com/bjarnimaron/FNCReborn-TU2), credited in NOTICE. **To do when its first log is in:** put the two addresses of `[FNC-MOVED]` into `fnc_hooks.cpp`, and remove `tools/find_moved.py` and its step in `build.sh` |
 | Story fighters unlocked (owner's request) | `fnc_unlock.cpp`: fighters in `boxer_unlockable`. Read `[FNC-UNLOCK]`. What was sold comes from his own packages; the Legends Pack also needs its commentary files unpacked (see that project's notes) |
 | Stutters (build 27) | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
-| Less load | F15 (build 15) cut passes from 143 to 91 without making the GPU's work less, and the unchanged check makes no difference. Next (owner: wants it on his Retroid Pocket Duo and weaker): read `[FNC-GPU]` (time per shader pair) and `[FNC-PROF]` from a fight with Advanced > Profiler on, build 30 |
+| Less load (owner: wants it on his Retroid Pocket Duo and weaker) | Measured in build 30, Thor, ring, 25 ms of GPU time per frame: **copies and resolves 5.2 ms** (57 stretches), **EDRAM transfers 4.6 ms** (52 passes), the rest spread over some 60 shaders with none above 1.4 ms. So start with F17/F18 (resolves as direct image copies, for targets the CPU never reads), then fewer transfers. CPU: the render thread spends 56% of its time in `NtYieldExecution`'s backoff (called from sub_82C64000, disc address), the job threads a quarter in futex calls |
 
 Every round
 is in `docs/DEVLOG.md`; keep it, the tables in

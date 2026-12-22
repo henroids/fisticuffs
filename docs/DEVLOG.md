@@ -57,6 +57,9 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
   the game's own functions use the tables, to let the game unlock its fighters itself.
 - **For weaker devices** (the owner's Retroid Pocket Duo): the profiler now also measures the graphics
   chip's time per effect, `[FNC-GPU]`. Advanced > Profiler, for one fight.
+- **What it showed** (Thor, one fight): 25 ms per picture, of which 5.2 ms are copies of finished
+  pictures and 4.6 ms moves between picture buffers. Both exist only because the console's video memory
+  is imitated. The drawing itself is spread over some 60 effects, none above 1.4 ms.
 
 ## Build 29
 

@@ -26,6 +26,18 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 39
+
+- **The owner, on build 37:** the sound is "kinda bad. might be crackly". The sound code had not changed since build 28, and the
+  counts in the log are no worse than before. But they show two things that crackle:
+  - **Cut off at full volume.** Up to 101 samples in 5 seconds on the Thor in this run, and over 1000 in whole runs of
+    builds 35 and 36. Before the punch sounds of build 25 there were none.
+  - **Late sound.** 4 gaps of 5 ms on the Thor and 12 on the Retroid Pocket Duo after the start, each a jump to silence and back.
+- **Now** the mix gets quieter for the moment of a peak, and a gap fades out and in within 2 ms. With made-up
+  hits: 3134 cut-off samples before, none now; sound below the limit stays exactly the same.
+- **New in "audio stats":** frames turned down, and callbacks so late that Android ran dry by itself, which was not visible.
+- **Retroid Pocket Duo, build 37:** about 25 FPS in the ring, the same as build 36.
+
 ## Build 38
 
 - **Results of build 37** (Thor, 30 FPS): 66% busy instead of 67%, 19 to 20 ms of graphics time per picture. In the menus the

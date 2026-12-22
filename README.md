@@ -134,6 +134,7 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 36 | Pictures that are about to be cleared are no longer moved first | Works, "i didn't notice anything off". Duo: 24.3 → **25.6 FPS** |
 | 37 | The game's clears are drawn the direct way, without moving pictures there and back; the speed-up code tidied and explained | Runs well, but hardly any gain on the Thor: one small draw switched it off during fights |
 | 38 | That fixed; a mistake in the engine fixed; **less work for the processor** while the game waits; counts whether the scene is drawn three times | Waiting for a test |
+| 39 | **Sound:** no more crackle on loud hits, and no click when sound comes late | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

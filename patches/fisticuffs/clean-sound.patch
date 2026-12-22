@@ -1,0 +1,208 @@
+# No crackle on loud hits and no clicks when sound is late.
+#
+# Mixed sound over full scale was cut off flat; with the fleshy punches that reached over 100
+# samples in 5 seconds. Now the mix gets quieter for such a moment (OutputGuard). And when
+# nothing is ready in time, the sound fades out and in within 2 ms instead of jumping.
+# "audio stats" in the log also counts frames turned down, and callbacks so late that
+# Android ran out of sound by itself.
+--- a/src/audio/sdl/sdl_audio_driver.cpp
++++ b/src/audio/sdl/sdl_audio_driver.cpp
+@@ -17,6 +17,7 @@
+ #include <cstdlib>
+ #include <cstring>
+ #include <string>
++#include <utility>
+ 
+ #include <rex/assert.h>
+ #include <rex/audio/conversion.h>
+@@ -116,9 +117,10 @@
+   uint32_t callbacks = 0;
+   uint32_t frames = 0;
+   uint32_t silence = 0;
+-  uint32_t quiet = 0;      // frames from the game that hold no sound
+-  uint32_t clipped = 0;    // samples at full scale
+-  float peak = 0.0f;       // of what goes to the device; 1 is full scale
++  uint32_t quiet = 0;          // frames from the game that hold no sound
++  uint32_t clipped = 0;        // samples at full scale
++  uint32_t late = 0;           // callbacks three buffers after the last one
++  float peak = 0.0f;           // of what goes to the device; 1 is full scale
+   float channel_peak[6] = {};  // of the game's channels
+   size_t queue_min = SIZE_MAX;
+   size_t queue_max = 0;
+@@ -159,7 +161,8 @@
+       fast_ += (level - fast_) * (level > fast_ ? kFastAttack : kFastRelease);
+       slow_ += (level - slow_) * kSlow;
+       // 0 while the loudness is steady, 1 when it is over three times what it was.
+-      const float jump = std::clamp((fast_ - 1.5f * slow_ - 0.01f) / (1.5f * slow_ + 0.01f), 0.0f, 1.0f);
++      const float jump =
++          std::clamp((fast_ - 1.5f * slow_ - 0.01f) / (1.5f * slow_ + 0.01f), 0.0f, 1.0f);
+       hit_ += (jump - hit_) * (jump > hit_ ? kHitAttack : kHitRelease);
+       for (int side = 0; side < 2; ++side) {
+         Bands& bands = bands_[side];
+@@ -174,7 +177,7 @@
+         if (strength > 1) {
+           out += 1.6f * hit_ * bands.slap;
+         }
+-        sample[side] = std::clamp(out, -1.0f, 1.0f);
++        sample[side] = out;  // OutputGuard keeps it in range.
+       }
+     }
+   }
+@@ -188,7 +191,7 @@
+   static constexpr float kFastRelease = 0.0005f;  // 40 ms
+   static constexpr float kSlow = 0.0001f;         // 200 ms
+   static constexpr float kHitAttack = 0.02f;
+-  static constexpr float kHitRelease = 0.0004f;   // 50 ms
++  static constexpr float kHitRelease = 0.0004f;  // 50 ms
+   static constexpr float kLow = 0.022f;
+   static constexpr float kSlapFrom = 0.111f;
+   static constexpr float kSlapTo = 0.41f;
+@@ -197,6 +200,82 @@
+ };
+ PunchShaper g_punch_shaper;
+ 
++// The last step before the device: no hard edges. Interleaved stereo, and only touched from
++// SDL's audio thread.
++class OutputGuard {
++ public:
++  // Sound over full scale used to be cut off flat, which crackles on loud hits. Now the whole
++  // mix gets quieter just before such a peak, and louder again over about 100 ms.
++  void Limit(float* data, uint32_t frames) {
++    float peak = 0.0f;
++    for (uint32_t i = 0; i < 2 * frames; ++i) {
++      peak = std::max(peak, std::fabs(data[i]));
++    }
++    const float needed = peak > kCeiling ? kCeiling / peak : 1.0f;
++    const float target = std::min(needed, gain_ + (1.0f - gain_) * kRelease);
++    limited_ += needed < 1.0f;
++    // Down within the first 0.7 ms, up over all of the frame.
++    const uint32_t ramp = std::min(target < gain_ ? 32u : frames, frames);
++    for (uint32_t i = 0; i < frames; ++i) {
++      const float gain =
++          i < ramp ? gain_ + (target - gain_) * (float(i + 1) / float(ramp)) : target;
++      for (uint32_t side = 0; side < 2; ++side) {
++        data[2 * i + side] = SoftClip(data[2 * i + side] * gain);
++      }
++    }
++    gain_ = target;
++  }
++
++  // After a gap the sound comes back within 2 ms instead of at once.
++  void Resume(float* data, uint32_t frames) {
++    if (gap_) {
++      const uint32_t ramp = std::min(kFade, frames);
++      for (uint32_t i = 0; i < ramp; ++i) {
++        const float share = float(i + 1) / float(ramp);
++        data[2 * i] *= share;
++        data[2 * i + 1] *= share;
++      }
++      gap_ = false;
++    }
++    last_[0] = data[2 * frames - 2];
++    last_[1] = data[2 * frames - 1];
++  }
++
++  // Nothing was ready in time: from where the sound was to silence within 2 ms.
++  void FillGap(float* data, uint32_t frames) {
++    for (uint32_t i = 0; i < frames; ++i) {
++      const float share = i < kFade ? 1.0f - float(i + 1) / float(kFade) : 0.0f;
++      data[2 * i] = last_[0] * share;
++      data[2 * i + 1] = last_[1] * share;
++    }
++    last_[0] = last_[1] = 0.0f;
++    gap_ = true;
++  }
++
++  uint32_t TakeLimited() { return std::exchange(limited_, 0); }
++
++ private:
++  // Straight up to the ceiling, then a bend that never reaches full scale. Only what comes
++  // before the gain is down gets there.
++  static float SoftClip(float value) {
++    const float level = std::fabs(value);
++    if (level <= kCeiling) {
++      return value;
++    }
++    const float over = (level - kCeiling) / (1.0f - kCeiling);
++    return std::copysign(kCeiling + (1.0f - kCeiling) * over / (1.0f + over), value);
++  }
++
++  static constexpr float kCeiling = 0.89f;  // -1 dB
++  static constexpr float kRelease = 0.05f;  // of the way back per frame of 5.3 ms
++  static constexpr uint32_t kFade = 96;
++  float gain_ = 1.0f;
++  float last_[2] = {};
++  bool gap_ = false;
++  uint32_t limited_ = 0;
++};
++OutputGuard g_output_guard;
++
+ // For audio_dump_seconds. Only touched from SDL's audio thread.
+ struct AudioDump {
+   std::FILE* file = nullptr;
+@@ -497,7 +576,11 @@
+       g_stats.window_start_ns = now_ns;
+     }
+     if (g_stats.last_callback_ns) {
+-      g_stats.max_gap_ns = std::max(g_stats.max_gap_ns, now_ns - g_stats.last_callback_ns);
++      const uint64_t gap_ns = now_ns - g_stats.last_callback_ns;
++      g_stats.max_gap_ns = std::max(g_stats.max_gap_ns, gap_ns);
++      // Two buffers wait in the device. When both are empty Android plays silence itself.
++      g_stats.late += gap_ns > uint64_t(additional_amount / int(sizeof(float) * 2)) * 3 *
++                                   1000000000ull / uint64_t(frame_frequency_);
+     }
+     g_stats.last_callback_ns = now_ns;
+     ++g_stats.callbacks;
+@@ -515,6 +598,9 @@
+         sdl_callback_count++;
+       }
+       std::memset(data, 0, len);
++      if (driver->sdl_device_channels_ == 2) {
++        g_output_guard.FillGap(data, channel_samples_);
++      }
+       ++g_stats.silence;
+       if (!SDL_PutAudioStreamData(stream, data, len)) {
+         REXAPU_ERROR("SDL_PutAudioStreamData() failed while filling silence: {}", SDL_GetError());
+@@ -529,8 +615,12 @@
+       } else {
+         switch (driver->sdl_device_channels_) {
+           case 2:
++            // The conversion cuts off at full scale, so at half the loudness, and back below.
+             conversion::sequential_6_BE_to_interleaved_2_LE(data, buffer, channel_samples_, fold,
+-                                                            gain);
++                                                            0.5f * gain);
++            for (int i = 0; i < sample_count; ++i) {
++              data[i] *= 2.0f;
++            }
+             break;
+           case 6:
+             conversion::sequential_6_BE_to_interleaved_6_LE(data, buffer, channel_samples_, mix,
+@@ -544,6 +634,10 @@
+       if (punch_sound && driver->sdl_device_channels_ == 2) {
+         g_punch_shaper.Process(data, channel_samples_, punch_sound);
+       }
++      if (driver->sdl_device_channels_ == 2) {
++        g_output_guard.Limit(data, channel_samples_);
++        g_output_guard.Resume(data, channel_samples_);
++      }
+       if (stats_enabled) {
+         MeasureFrame(data, sample_count, buffer, channel_samples_);
+       }
+@@ -578,12 +672,13 @@
+           "audio stats: {:.1f} s, {} callbacks (longest gap {} ms), {:.1f} frames/s played "
+           "(real time is {:.1f}), {} silent frames inserted, queue {}-{} frames, "
+           "peak {:.2f}, bass {:.2f}, {} samples clipped, {} frames without sound, "
+-          "front {:.2f} {:.2f}, centre {:.2f}, rear {:.2f} {:.2f}",
++          "{} frames turned down, {} late callbacks, front {:.2f} {:.2f}, centre {:.2f}, rear "
++          "{:.2f} {:.2f}",
+           seconds, g_stats.callbacks, g_stats.max_gap_ns / 1000000ull,
+           double(g_stats.frames) / seconds, double(frame_frequency_) / double(channel_samples_),
+-          g_stats.silence, g_stats.queue_min == SIZE_MAX ? 0 : g_stats.queue_min,
+-          g_stats.queue_max, g_stats.peak, channel[3], g_stats.clipped, g_stats.quiet, channel[0],
+-          channel[1], channel[2], channel[4], channel[5]);
++          g_stats.silence, g_stats.queue_min == SIZE_MAX ? 0 : g_stats.queue_min, g_stats.queue_max,
++          g_stats.peak, channel[3], g_stats.clipped, g_stats.quiet, g_output_guard.TakeLimited(),
++          g_stats.late, channel[0], channel[1], channel[2], channel[4], channel[5]);
+       g_stats = AudioStats{};
+       g_stats.window_start_ns = now_ns;
+       g_stats.last_callback_ns = now_ns;

@@ -173,6 +173,8 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Stereo sound** (`stereo-sound.patch`). Android's low-latency mode and smaller buffers, the game's
   bass channel mixed in, and less of its echo channels. "Punch sound" acts on sudden jumps in
   loudness: for a moment the low end goes down and 1 to 4 kHz comes up.
+- **Clean sound** (`clean-sound.patch`). Loud moments are turned down instead of cut off, and a gap fades out
+  and in instead of clicking.
 - **Select button** (`back-button-count.patch`). The camera switch works on Android.
 - **Quitting** (`quit-finished-threads.patch`). Threads that have already ended are no longer asked to,
   which made Android abort the app.

@@ -46,3 +46,4 @@ fisticuffs/fault-report.patch
 fisticuffs/pass-after-move.patch
 fisticuffs/less-processor-work.patch
 fisticuffs/strip-count.patch
+fisticuffs/clean-sound.patch

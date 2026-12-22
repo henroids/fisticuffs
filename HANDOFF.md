@@ -478,6 +478,8 @@ logs. Report FPS and load per variant with device/driver/settings.
 "came before in another strip", draw the scene once (Table Tennis went from 20 to 29 FPS that way: its `patch_game_msaa.py`
 sets the samples in the game's own strip setup). XenDroid Mali's `gpu_untile_predicated_tiling` (BSD) is the way in the engine; it broke
 other games, so check every strip's edge. Then more of the SDK's 0.12 to 0.15 changes (`510311a`, `b20cd66`, `1a8d419`).
+**Sound (build 39):** peaks limited and gaps faded (`clean-sound.patch`), after "might be crackly". Not tested. If it still crackles,
+compare "late callbacks" and "silent frames" in `audio stats`, then try a larger Audio buffer.
 **Pinned by the owner:** an own renderer (5.4), after the smaller fixes.
 
 ## 7. References

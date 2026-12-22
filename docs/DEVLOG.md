@@ -26,6 +26,22 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 30
+
+- **Effects are kept** (build 29, second game): "Created 161 graphics pipelines from Vulkan storage",
+  and no new effect in the whole game. The first game made more than 100 of them, and the longest wait
+  was 2.9 s, when the fight loaded. The owner: "Fight was fine."
+- **Sound** with the 11 ms buffer: no gaps in the fight of the second game; 150 missing pieces of 5 ms
+  in the 23 minutes of the first, most of them while loading or making effects.
+- Left over: one picture shown twice every 24 seconds. Probably the game's 30 a second against the
+  screen's rate. Small, and not looked into yet.
+- **One crash while closing** (`TerminateTitle`), probably on an event the game was still making. Guarded.
+- **Fighters:** `boxer_unlockable` holds BoxerID, FightIndex and Unlocked; `dlc_license_map` ties what
+  was sold to a license. Their rows are not in the one database found in memory. This build notes how
+  the game's own functions use the tables, to let the game unlock its fighters itself.
+- **For weaker devices** (the owner's Retroid Pocket Duo): the profiler now also measures the graphics
+  chip's time per effect, `[FNC-GPU]`. Advanced > Profiler, for one fight.
+
 ## Build 29
 
 - **Stutters** (owner, build 27, a 2-minute fight). The log has a few pictures lost in four moments:

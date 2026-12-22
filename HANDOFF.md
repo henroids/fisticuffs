@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 29), Thor:** a steady 30 FPS in the ring, GPU ~75% busy at ~625 MHz, CPU ~2.6
+**Status (build 30), Thor:** a steady 30 FPS in the ring, GPU ~75% busy at ~625 MHz, CPU ~2.6
 cores; about 42 FPS without the limit. Steps 1, 2 and 4 of the plan are done.
 
 | Topic | Where it stands |
@@ -24,8 +24,8 @@ cores; about 42 FPS without the limit. Steps 1, 2 and 4 of the plan are done.
 | Referee: Hidden | Works |
 | Pause in the background | Works; the screen stayed black afterwards (build 27), fixed in 28, not tested |
 | Story fighters unlocked (owner's request) | Tables `unlockables` (UNLOCKCONDITION_ID, IsDLC, UNLOCKED, UNLOCKED_DEFAULT) and `boxer_unlockable`, described in XML with 4-letter short names, rows in EA "DB" databases. `unlock-trace.patch` logs both (`[FNC-LOCK]`): remove it when used. Users of `unlockables`.UNLOCKED: 82D64B60 82D64C30 82D64E08 82D68420 82D68718 82D688C0 82D78A70 82D897D0 82D8B098 82D8C960. Only unlock rows that are not DLC, but story fighters were sold too, so check what IsDLC says for them; what was sold comes from his own packages |
-| Stutters (build 27) | Our own memory search, and effects made during play. Build 29 keeps effects between games (`keep-effects.patch`): check "graphics pipelines from Vulkan storage" and `[FNC-SLOW]` in the second game with it |
-| Less load | F15 (build 15) cut passes from 143 to 91 without making the GPU's work less, and the unchanged check makes no difference. Next: what the GPU does per pass (step 6) |
+| Stutters (build 27) | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
+| Less load | F15 (build 15) cut passes from 143 to 91 without making the GPU's work less, and the unchanged check makes no difference. Next (owner: wants it on his Retroid Pocket Duo and weaker): read `[FNC-GPU]` (time per shader pair) and `[FNC-PROF]` from a fight with Advanced > Profiler on, build 30 |
 
 Every round
 is in `docs/DEVLOG.md`; keep it, the tables in

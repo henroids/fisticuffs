@@ -1,6 +1,9 @@
 # Quitting could crash: the kernel asks every guest thread to end, also ones that have
 # already, and Android's pthread_gettid_np aborts for those ("invalid pthread_t", AYN
 # Thor, build 13).
+# Closing also sets every event the game has, and once crashed there, probably on one that
+# was still being made
+# (AYN Thor, build 29).
 --- a/src/core/threading_posix.cpp
 +++ b/src/core/threading_posix.cpp
 @@ -1007,6 +1007,13 @@
@@ -17,3 +20,39 @@
      int result = sigqueue(pthread_gettid_np(thread_),
                            GetSystemSignal(SignalType::kThreadUserCallback), value);
  #else
+--- a/src/system/xevent.cpp
++++ b/src/system/xevent.cpp
+@@ -74,7 +74,10 @@
+ }
+ 
+ int32_t XEvent::Set(uint32_t priority_increment, bool wait) {
+-  event_->Set();
++  // Closing the app sets every event, also one that is still being made.
++  if (event_) {
++    event_->Set();
++  }
+   return 1;
+ }
+ 
+--- a/src/system/xsemaphore.cpp
++++ b/src/system/xsemaphore.cpp
+@@ -40,7 +40,7 @@
+ 
+ bool XSemaphore::ReleaseSemaphore(int32_t release_count, int32_t* out_previous_count) {
+   int32_t previous_count = 0;
+-  bool success = semaphore_->Release(release_count, &previous_count);
++  bool success = semaphore_ && semaphore_->Release(release_count, &previous_count);
+   if (out_previous_count) {
+     *out_previous_count = previous_count;
+   }
+--- a/src/system/xtimer.cpp
++++ b/src/system/xtimer.cpp
+@@ -89,7 +89,7 @@
+ }
+ 
+ X_STATUS XTimer::Cancel() {
+-  return timer_->Cancel() ? X_STATUS_SUCCESS : X_STATUS_UNSUCCESSFUL;
++  return timer_ && timer_->Cancel() ? X_STATUS_SUCCESS : X_STATUS_UNSUCCESSFUL;
+ }
+ 
+ }  // namespace rex::system

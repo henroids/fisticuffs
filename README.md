@@ -110,8 +110,9 @@ next thing to improve.
 | 25 | **Punch sound**: original, less boom or fleshy. Scoreboard look for the numbers over the game | "I like the fleshy punches. Sounds better." |
 | 26 | Frame rate, CPU, GPU, temperature, fan and RAM over the game | Works, the fan too. The texts were off-centre |
 | 27 | Those texts centred; a search for the table of unlocked fighters | Black screen when coming back from another app. Two of three tables found |
-| 28 | The picture comes back after another app was in front; about 40 ms less sound delay | Waiting for a test |
-| 29 | **Fewer stutters**: effects are kept between games instead of made again in the middle of a round | Waiting for a test |
+| 28 | The picture comes back after another app was in front; about 40 ms less sound delay | Sound good in a fight. The picture after another app: waiting for a test |
+| 29 | **Fewer stutters**: effects are kept between games instead of made again in the middle of a round | Works: no new effects in the second game. "Fight was fine" |
+| 30 | The profiler measures the graphics chip per effect, to get ready for weaker devices; notes on how the game unlocks fighters | Waiting for a log |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

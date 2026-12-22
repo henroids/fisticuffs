@@ -131,6 +131,7 @@ table of it.
 | `[FNC-FAULT]` | The game functions a crash happened in |
 | `[FNC-PAUSE]` | The game was paused because another app covered it |
 | `[FNC-SLOW]` | A picture that took 50 ms or more, and how many effects were new in it |
+| `[FNC-GPU]` | Profiler: the graphics chip's time per frame, by effect (vertex and pixel shader) |
 | `[FNC-REF]` | The referee is being hidden |
 | `[FNC-LOCK]` | The game's tables of unlocked fighters (temporary) |
 | `[FNC-DLC]` | What happened to each DLC package |

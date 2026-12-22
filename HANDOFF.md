@@ -7,7 +7,8 @@ which of those lessons should carry over, and a test plan in priority order.
 
 **Fisticuffs** is this fork's name (a fork of `zorcerer/fncreborn-android`). Since build 1
 the app has its own name, application ID and storage folder, and since build 2 its own icon
-(boxing gloves in the style of the Black Mesa Tennis icon; `tools/logo/make_logo.py`).
+(a placeholder boxing glove since build 4: the owner is making the real logo. Replace
+`tools/logo/logo.png` with it and run `tools/logo/make_logo.py`).
 
 **Status:** plan step 1 (tooling) is written, as build 1. It has not been built or run on
 a device yet: that is the start of step 2. See section 6.

@@ -48,6 +48,10 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - **Results** (Thor, game pack of build 32): title update 2 loads ("0.0.0.3 to 0.0.2.3"), 16 story
   fighters are unlocked and none stays locked. 13 minutes at 30 FPS, GPU ~72% at ~617 MHz, 86 passes a
   frame, no gaps in the sound, closed normally. The picture comes back after 68 seconds in another app.
+- **First run on the Retroid Pocket Duo** (Turnip Gen8 V39, profiler on): about 15 FPS in the ring, no
+  crash, no gaps in the sound, 73 °C. A picture takes the graphics chip 62 ms: **27 ms copies** of
+  finished pictures (5 on the Thor), about 14 ms moves between picture buffers, the rest drawing. 30 FPS
+  needs 33 ms in all. A second game with the system driver ran 2.5 minutes, but its log is missing.
 - To watch: the hottest part of the processor was at 88 to 96 °C, more than the ~80 °C before. And one
   short run ended in the menus without a closing line or an error report; perhaps swiped away.
 

@@ -65,6 +65,7 @@ Vulkan. Numbers come from the app's own logs.
 | Device | Chip (GPU) | GPU driver | Settings | Result |
 |---|---|---|---|---|
 | **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 29 | **30 FPS** in the ring. Graphics chip ~73% busy at ~620 MHz, CPU ~2.8 cores |
+| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 32, profiler on | **About 15 FPS** in the ring. 62 ms of graphics work per picture, 27 of them copies; that is what build 33 goes after |
 
 Before this fork, zorcerer reported 30 FPS in the ring on the Retroid Pocket 6 (same chip) and
 15 to 20 FPS in fights on mid-range Adreno 7-series devices. Mali GPUs are much slower.

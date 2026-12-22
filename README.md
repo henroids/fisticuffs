@@ -71,6 +71,7 @@ In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs
 | 19 | **Referee: Shown / Hidden** | Waiting for a test |
 | 20, 21 | Launcher: Referee in the top row, DLC and credits in Settings | |
 | 22 | The game pauses while another app covers it | Waiting for a test. Before, Android closed the game after about 2.5 minutes |
+| 23 | A search for how the game locks its story fighters | Waiting for a log |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

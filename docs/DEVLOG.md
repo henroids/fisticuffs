@@ -26,6 +26,13 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 23
+
+- **Looking for how fighters are locked.** The owner has only the starting roster, so the aim is the
+  story characters that Champion Mode unlocks, and any locked venue. At its start the app lists the
+  names in the game's program that have to do with unlocking and which functions use them (names and
+  addresses, no game code). Temporary: `unlock-clues.patch`.
+
 ## Build 22
 
 - **The game pauses while another app covers it**: its clock, threads and graphics stop, and go on

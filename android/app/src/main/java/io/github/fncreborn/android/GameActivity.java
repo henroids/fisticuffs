@@ -38,6 +38,9 @@ public class GameActivity extends SDLActivity {
     /** Frames the game has presented so far, or -1 before its renderer is up (libmain.so). */
     private static native long nativeSwapCount();
 
+    /** Stops the game while it can't be seen (librexruntime.so, clock.cpp). */
+    private static native void nativeSetPaused(boolean paused);
+
     /** Writes the profile in recording builds (FNC_PGO=generate); a no-op otherwise. */
     private static native void nativeWriteProfile();
 
@@ -437,8 +440,31 @@ public class GameActivity extends SDLActivity {
         super.onPause();
     }
 
+    private static void setPaused(boolean paused) {
+        try {
+            nativeSetPaused(paused);
+        } catch (UnsatisfiedLinkError e) {
+            // The runtime is not loaded.
+        }
+    }
+
+    // Not in onPause: with two screens the game can be in view while another app has the focus.
+    @Override
+    protected void onStart() {
+        super.onStart();
+        setPaused(false);
+    }
+
+    @Override
+    protected void onStop() {
+        // Quitting needs the game's threads.
+        setPaused(!isFinishing());
+        super.onStop();
+    }
+
     @Override
     protected void onDestroy() {
+        setPaused(false);
         if (framePerformance != null) {
             framePerformance.stop();
             framePerformance = null;

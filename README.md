@@ -175,7 +175,7 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 ## Known issues
 
 - Above 30 FPS, knockouts happen more often than they should.
-- The game doesn't pause when you switch to another app, and Android may close it after a few minutes.
+- Switching to another app pauses the game, but Android can still close it when it needs the memory.
 - Android can show "isn't responding" while the game plays on. Tap **Wait**.
 - Fighters can vanish for a moment after skipping a scene in a fight, and some menu text flickers
   slightly.

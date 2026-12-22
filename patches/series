@@ -38,3 +38,4 @@ fisticuffs/sound-decoder-race.patch
 fisticuffs/stereo-sound.patch
 fisticuffs/back-button-count.patch
 fisticuffs/hide-referee.patch
+fisticuffs/pause-in-background.patch

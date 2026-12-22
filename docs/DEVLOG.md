@@ -26,6 +26,14 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 22
+
+- **The game pauses while another app covers it**: its clock, threads and graphics stop, and go on
+  where they were. On two screens it keeps running as long as it can be seen. Android can still
+  close it when it needs the memory (the game uses about 2 GB).
+- **Asked for: all fighters and venues unlocked.** Open. Which ones are locked, and by what, is not
+  known yet: story characters are earned in Champion Mode, others were sold or came with codes.
+
 ## Build 21
 
 - **Referee** is on Home's scoreboard, in the place of DLC, which moved to Settings.

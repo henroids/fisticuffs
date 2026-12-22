@@ -1,0 +1,430 @@
+# Hand-off: Fisticuffs, a Fight Night Champion Android fork (henroids/fisticuffs)
+
+A briefing for the assistant (or developer) starting the new project. It covers the
+goal, the owner's rules, what the upstream Android port already does, what the
+Table Tennis port (black-mesa-tennis) learned on the same SDK and the same devices,
+which of those lessons should carry over, and a test plan in priority order.
+
+**Fisticuffs** is this fork's repo name (a fork of `zorcerer/fncreborn-android`). The app
+itself still carries upstream's name, icon and application ID.
+
+Written 2026-12-22, from upstream `zorcerer/fncreborn-android` at `b85fed5` (v2.0.2,
+2026-12-14) and `henroids/black-mesa-tennis` at `a610103` (Table Tennis v108,
+renderer branch `1262a42`).
+
+---
+
+## 1. Goal and constraints
+
+- **Goal:** improve the existing Android port of *Fight Night Champion* (Xbox 360,
+  2011) as much as possible on the owner's devices: lower GPU and CPU load (cooler,
+  steadier frame rate), smoother play, and playable on more devices, without
+  trading away visuals.
+- **Where it starts (upstream's own numbers, not yet measured by us):**
+  - Snapdragon 8 Gen 2 class (Adreno 740, Mesa Turnip), default settings: **30 FPS in the ring**.
+  - Mid-range Adreno 7-series: **15-20 FPS in fights**. Upstream's own Retroid Pocket Duo
+    (Adreno 722, Turnip "automatic", 1280x720, PGO build) measured
+    **55 → 48 ms GPU time per ring frame, 16.6-17.6 → 18.0-19.2 FPS** with its last fix.
+  - Mali-G57 MC2 / G76 MC4: about 3 FPS (GPU emulation is the limit).
+- **The 30 FPS question (owner decision, open).** The game's frame timer *is* its
+  simulation step: `project/src/fnc_hooks.cpp` changes the 30 Hz frame timer
+  (`sub_822A9570`, constant at `0x82008430`) to `fnc_frame_rate`. Upstream reports that
+  above 30 the fight logic runs more often and **knockouts happen noticeably more
+  often**. So 60 FPS is not just a matter of GPU speed. Options: (a) keep 30 and make it
+  cheap and rock-steady (recommended first target); (b) research decoupling rendering
+  from the simulation step (game-specific, unknown size); (c) frame generation, which
+  upstream already ships (lsfg-vk, adds roughly 50-80 ms of input lag; the owner
+  previously judged it a poor fit for Table Tennis).
+
+## 2. Owner and working rules (carried over from the Table Tennis project)
+
+- **Owner:** Henry (GitHub `henroids`). Not a programmer. He builds in **Windows 11 →
+  WSL2 Ubuntu 24.04**, tests on his own devices, and sends back log zips and
+  screenshots. The assistant writes all code, commits and pushes; Henry only pulls,
+  builds, installs and tests.
+- **Legal rules (strict):**
+  - Never put game code or data in the repo: no ISO, XEX, `.big` files, generated
+    (recompiled) sources, `.so` files or APKs.
+  - The owner uses his own legally obtained disc. **Never share or ask him to upload a
+    built APK**: it contains recompiled game code. That includes the APKs on upstream's
+    Releases page; build from source instead. No links to game files.
+  - Don't reproduce commercial artwork (cover/box art) in the app or docs.
+- **Licence:** upstream is **Apache-2.0**, based on FNC Reborn by Whompay (Apache-2.0).
+  Keep `LICENSE` and `NOTICE`, credit **"FNC Reborn by Whompay"** and **"FNC Reborn
+  Android by zorcerer"**, and add a line to NOTICE for this fork's changes.
+  black-mesa-tennis is GPL-3.0, but its SDK fixes (`patch_sdk_vulkan_fixes.py`) were
+  written for the owner in that project, so they can be re-implemented here under
+  Apache-2.0. Don't copy anything that came from the MCLA Android port (GPL-3.0) or
+  from the NFS Carbon recomp (no licence: ideas only).
+- **How to report to the owner:**
+  - Plain language, short.
+  - Results tables that always state **device, GPU driver and settings** next to each
+    number.
+  - "What to run next" as numbered steps, with one build command.
+- **Don't ask permission between test rounds** ("just set up the next test"). Ask only
+  for real decisions (visual trade-offs, 30 vs 60, anything irreversible).
+- **Lower load counts even at the same FPS.** Track GPU busy % × clock, app CPU % and
+  temperatures in every test, not just FPS.
+- **No trading visuals for speed** unless the owner agrees after seeing screenshots.
+  Anything that skips or changes drawing stays switchable (Table Tennis used one
+  launcher switch, "Hidden passes: Skipped / Drawn") and is listed in a visual-risk
+  table in the docs.
+- **Clean up as you go.** Experiments run through **one temporary launcher "Test"
+  row**; the build that reports a result removes the experiment's code, switches,
+  counters and the row. Only fixes that measurably help, and diagnostics that are
+  actually read, stay.
+- **Logs with no comment from the owner mean "looked fine".** He says so if something
+  looked wrong.
+- **Keep upstream mergeable where practical.** Upstream is active (91 commits in two
+  weeks). Put our SDK changes in their own patch files, not edits to upstream's, so new
+  upstream releases can be merged. Changes that work could go back to zorcerer as pull
+  requests (owner's choice).
+
+## 3. Devices
+
+| Device | Chip / GPU | Driver used for Table Tennis | Notes |
+|---|---|---|---|
+| **AYN Thor** (main test device) | Snapdragon 8 Gen 2, Adreno 740 | Turnip Gen8 **V39** (V38 also good) | Android 13, KGSL. GPU busy % and clock are readable (`/sys/class/kgsl`). Same class as upstream's "30 FPS in the ring" device. Dual screen. |
+| **Retroid Pocket Duo** | Dragonwing Q-7790, Adreno 722 | **System (Qualcomm)** driver | Android 16. Same device upstream tunes on (with Turnip). For Table Tennis, Turnip builds (Turnip-Duo v5.1, Gen8 V38/V39, mrpurple T30) crashed with `VK_ERROR_DEVICE_LOST` at the first serve; the system driver worked. The direct-copy fixes (F17/F18) are suspected but were never isolated. GPU busy % not readable (SELinux). |
+| Sony Xperia 1 V | Snapdragon 8 Gen 2, Adreno 740 | Turnip V39 | Throttles hard (big cores 2.8 → 1.4 GHz in 8 minutes). GPU load not readable. |
+| Samsung Galaxy S22 Ultra (SM-S908U) | Snapdragon 8 Gen 1, Adreno 730 | — | Not used for testing yet. |
+| Xiaomi Mi Mix 3 | Snapdragon 845, Adreno 630 | — | Owner won't play on it. |
+
+Turnip builds the owner has: https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases
+(Gen8 V37/V38/V39), Turnip-Duo v5.1, mrpurple T30.
+
+## 4. Upstream: what the port is and does
+
+### 4.1 Lineage
+
+1. **FNC Reborn** (https://github.com/whompay/FNCReborn, Apache-2.0): native Windows
+   port on **ReXGlue SDK v0.10.0** (commit `c94f5ebdcb3c9d1a460ca48e04f9758448f8d518`,
+   the same SDK version as Table Tennis), Direct3D 12. It adds:
+   - **Recompiler config:** `config/fnc_manifest.toml` lists 715 functions static
+     analysis misses.
+   - **Recompiler fixes** (`patches/rexglue-sdk.patch`, `src/codegen/builders/vector.cpp`):
+     fused `vmaddfp`/`vnmsubfp` (separate multiply and add rounded twice, which produced
+     0/0 NaNs that made fighters vanish), `vexptefp` range, and in-place
+     `vpkuhus`/`vpkuwus` (green blocks in videos).
+   - **Kernel fixes:** 64-bit kernel arguments (saves weren't found), console signature
+     calls, sign-in notifications to all listeners, a system-heap page pool, wait loops
+     that back off to short sleeps, and the USB camera module.
+   - **GPU fixes:** nested command buffers, unknown packets skipped, GPU thread woken
+     when work arrives, EDRAM ranges clamped (black knockouts and replays,
+     `fnc_rt_no_edram_wrap`), **smart readback** (see 4.4).
+   - **Input fixes:** controller drop-outs hidden for up to 3 s.
+   - **Game hooks:** frame timer (`fnc_frame_rate`), camera behind your boxer, DISPLAY
+     settings tab (Windows only, patches `fe.big`), FPS overlay, crash reports and a
+     sampling profiler.
+2. **FNC Reborn Android** (https://github.com/zorcerer/fncreborn-android, Apache-2.0,
+   **this fork's parent**): ARM64 Android port with the Vulkan backend. Its Android
+   platform code comes from Buku313's BSD-licensed SDK fork
+   (https://github.com/Buku313/rexglue-skate3-android). Tested by its author on a
+   **Retroid Pocket 6** (8 Gen 2) and a **Retroid Pocket Duo**. Releases v0.1.1 → v2.0.2,
+   2026-12-06 → 12-14.
+
+### 4.2 Build (Linux / WSL)
+
+Upstream's README and `docs/BUILDING.md`; Windows files (`setup.bat`, `installer/`,
+`scripts/setup.ps1`) are kept from FNC Reborn and unused on Android.
+
+```sh
+scripts/setup-linux.sh /path/to/extracted-game   # SDK (patched, linux-amd64), codegen, Linux build
+scripts/install-android-sdk.sh                   # Android SDK + NDK r27c, once (accepts licences)
+scripts/build-android.sh                         # SDK for Android, libmain.so, APK
+# → dist/FNCReborn-android-debug.apk  (or "release"; signing via FNC_SIGNING_PROPERTIES)
+```
+
+- **Game files:** the folder with `default.xex` and `databigs`, extracted from the ISO
+  with `tools/xiso_extract` (C++, handles XISO and full XGD dumps). Only one disc
+  version works: **Fight Night Champion (USA, Europe), disc**. `default.xex` must have
+  SHA-1 `498796af783f0d598bbda166b6bc8d518edf8428` (16,887,808 bytes). The ISO's
+  SHA-256 depends on the dump method. **Check the owner's disc first.**
+- **Needs:** clang **19+** (the SDK uses `std::expected`; Ubuntu 24.04's default clang
+  is 18, so set `CC`/`CXX` to clang-19), CMake, Ninja, Git, JDK 17+, curl, unzip,
+  ~20 GB of disk space. Recompiling needs a lot of RAM (upstream says 16 GB is the
+  practical minimum for the Windows build); in WSL, check the memory limit in
+  `.wslconfig`.
+- **Pinned extras:**
+  - libadrenotools `8fae8ce` (custom driver loading).
+  - lsfg-vk-android `437208a` (v1.0.6-android, MIT; later lsfg-vk versions are not MIT,
+    don't move past 1.0.x).
+  - Gradle 8.9, `android-33` minimum.
+- **PGO:** `FNC_PGO=generate` records a profile; `FNC_PGO=use FNC_PGO_PROFILE=<.profdata>`
+  uses it. Upstream's release builds are PGO'd.
+- **App:** `io.github.fncreborn.android`, minSdk 33, targetSdk 34. It needs "All files
+  access" (`MANAGE_EXTERNAL_STORAGE`), installs about 5.5 GB of game files into private
+  storage, and keeps saves, settings and `FNCReborn.log` in a shared `FNCReborn` folder.
+- **Weak spots to fix early:**
+  1. **Patches are applied in place, and failures are silently skipped.** Each
+     `git apply --check … && git apply …` just moves on if a patch doesn't apply, and
+     everything patches one long-lived `build/rexglue-sdk` tree. A failed or removed
+     patch can go unnoticed or linger. Table Tennis fixed exactly this in v56: apply
+     every patch to a **fresh copy of the SDK sources every build**, fail loudly on any
+     patch error, and rsync only changed files into the build tree (so incremental
+     builds stay fast).
+  2. **Same application ID as upstream.** The fork's APK can't be installed next to (or
+     over) an upstream install. Decide whether to change `applicationId` (and the
+     `FNCReborn` storage folder) so both can coexist for A/B comparisons.
+  3. **No one-tap log export.** Upstream's log is `FNCReborn/FNCReborn.log` in shared
+     storage. Table Tennis's "Export logs" zip worked well with the owner (see 5.3).
+
+### 4.3 Upstream's SDK patch stack (order matters)
+
+Applied by `setup-linux.sh`: `rexglue-sdk.patch` (FNC Reborn's) → `posix-vulkan` →
+`vulkan-smart-readback` → `fsr1` → `vulkan-render-passes` → `utility-drives`.
+
+Then by `build-android.sh`: `android` → `audio-pacing` → `touch-pad` →
+`optional-vertex-stores` → `frame-generation` → `android-idle-waits` →
+`early-submission` → `vulkan-message-limit` → `vulkan-bounded-transfers` →
+`vulkan-transfer-area` → `vulkan-bound-draw-area` → `android-perf-defaults` →
+`dlc-license` → `live-profile`.
+
+| Patch | What it does (from its header/commits) |
+|---|---|
+| `posix-vulkan` | Texture exponent bias from fetch word 3 (= TT F1); write-watch faults and memory commits no longer parse `/proc/self/maps` (= TT F3); multi-object waits woken by signals (≈ TT F4); guest clock fix (time counted twice under load); Winsock ioctl codes |
+| `vulkan-smart-readback` | D3D12 "smart" readback ported to Vulkan: per (address, length) count of resolves per frame; steady ones read one frame late from their own buffer pair; others synchronously |
+| `vulkan-render-passes` | `vulkan_shared_memory_skip_unchanged` (default on): pages equal to their last upload aren't re-uploaded, so an empty upload no longer ends the pass (**~280 → ~135 passes per fight frame**); `vulkan_gpu_timing` (timestamps per pass kind, every 250 frames); `vulkan_frames_in_flight` (2 on Android); `vulkan_fence_poll` off on Android (each zero-timeout fence poll slept ~5 ms on Turnip/KGSL, "more than half of a 40 ms frame"; same finding as TT F5-F7); render-target creation log; `fnc_gpu_counters` |
+| `vulkan-bound-draw-area` | Draw passes bounded to the guest scissor (on by default on Android): Duo 55 → 48 ms/frame |
+| `vulkan-bounded-transfers`, `vulkan-transfer-area` | Optional bounding of transfer/clear passes; profiling of their areas |
+| `early-submission` | Experimental `fnc_submit_every_draws` (launcher: 0 or 128); a fight frame has 800-1,000 draws |
+| `android-idle-waits` | SDL main thread stops spinning (was a big core at 100%); GPU thread blocks after 16 spins instead of 500; pipeline-storage load is logged |
+| `android-perf-defaults` | Host occlusion queries off; **shader/pipeline storage writes off** ("loads zero pipelines on the next launch" on Android) |
+| `optional-vertex-stores` | Runs without `vertexPipelineStoresAndAtomics` (stock Mali) by skipping memexport vertex draws |
+| `audio-pacing` | Game audio frames handed back one per 5.33 ms (fixed crackling and slow cutscenes) |
+| `android` | Android platform, button remapping, audio options (stereo, buffer, stats, dump) |
+| `fsr1`, `frame-generation` | FSR1/CAS present effect; lsfg-vk hook in the presenter |
+| `utility-drives` | Mounts `cache:`/`cache0:`/`cache1:`/`scratch:` (instant replays) |
+| `dlc-license`, `live-profile` | DLC from the owner's own LIVE/PIRS packages unlocks |
+| `message-limit` | Repeated Vulkan debug messages throttled (Qualcomm's driver sent one per draw) |
+
+### 4.4 Settings that matter (`android/app/src/main/assets/FNCReborn.toml`, launcher)
+
+- **Defaults:**
+  - `fnc_frame_rate = 30`, `vsync = false`, `resolution_scale = 1` (720p),
+    `vulkan_frames_in_flight = 2`.
+  - `swap_post_effect = "fxaa"`, `present_effect = "fsr"`.
+  - **Graphics fixes the game needs:** `gpu_allow_invalid_fetch_constants`,
+    `use_fuzzy_alpha_epsilon`, `gamma_render_target_as_unorm16`, `native_2x_msaa = false`,
+    `readback_resolve = "smart"`, `primitive_processor_cache_min_indices = 1000000`.
+  - **Texture cache:** soft 1024 MB, hard 2048 MB.
+  - **Logging:** `fnc_perf_log = 10`.
+- **Launcher, Advanced tab:**
+  - GPU driver import (.zip) and **Turnip rendering**: automatic / gmem / sysmem (`TU_DEBUG`).
+  - MSAA (`fnc_msaa`, off by default: single-sample surfaces, no MSAA pass).
+  - Occlusion queries, Shader storage, Bound render areas, GPU submission.
+  - **Texture readback** (careful = default / fast / full). Fast makes the fighters and
+    the ring ropes vanish briefly, and off breaks clothing and skin.
+  - Frame rate counter, Performance hints (ADPF + big-core pinning), frame generation,
+    audio recording, Profiler.
+- **Already done upstream** (don't redo):
+  - ADPF performance-hint sessions for the main, render, simulation and GPU threads.
+  - Game, GPU, render and SDL threads pinned to the big cores.
+  - Mesa shader cache dir set for Turnip (`MESA_SHADER_CACHE_DIR`, 512 MB).
+  - The game's own MSAA off.
+
+### 4.5 Upstream's diagnostics
+
+- `[FNC-PERF]` line every 10 s in `FNCReborn.log`, for example:
+  `19.8 fps | mem 2310 MB | GPU Commands 97% cpu7 | Main Thread 64% cpu6 | …`.
+  It also logs CPU clocks and limits, **GPU busy % and MHz** where readable, temperatures
+  including the battery, and a settings line.
+- `fnc_profile = true`: `[FNC-PROF]` lines with the guest functions the busiest threads
+  spend time in (call chains).
+- `vulkan_gpu_timing`: GPU time per kind of render pass.
+- `fnc_gpu_counters`: passes, draws, submissions, resolves, transfer draws, readbacks by
+  kind.
+- Tags: `[FNC-DLC]`, `[FNC-MEMEXPORT]`, `[FNC-60FPS]`, `[FNC-FRAMEGEN]`.
+
+### 4.6 Upstream's known issues (README, v2.0.2)
+
+- Android sometimes shows "isn't responding" while the game plays normally (tap Wait).
+- Above 30 FPS knockouts happen more often.
+- Sound is occasionally 1.5-2 s behind the picture (a fix was being tested).
+- Texture readback "fast" makes fighters and ropes vanish briefly.
+- Uninstalling removes the installed game files.
+- From FNC Reborn: fighters can vanish for a moment after skipping an in-fight
+  cinematic, some menu text flickers slightly, and the short cutscene after a fight
+  shows nothing.
+
+## 5. What the Table Tennis port learned (same SDK, same devices)
+
+Repo: https://github.com/henroids/black-mesa-tennis (`HANDOFF.md`, `docs/DEVLOG.md`;
+all SDK changes in `stage2/native/patch_sdk_vulkan_fixes.py`, whose header lists them).
+
+Table Tennis results:
+
+- **Thor** (Turnip V39, 720p, FXAA): **~20 → steady 60 FPS** in rallies, GPU **99% →
+  ~82% busy at 680 MHz**, app CPU ~150% of a core.
+- **Retroid Pocket Duo** (system driver, AA off): ~50-53 FPS in matches.
+
+### 5.1 Fixes and whether this fork has them
+
+| TT fix | What it does | Measured (Thor unless noted) | In FNC Android? | Carry over? |
+|---|---|---|---|---|
+| F1 | Texture exponent bias from fetch word 3 (upstream SDK #456) | correct textures | **Yes** (`posix-vulkan`) | — |
+| F2 | Presenter stores its swapchain format, so the paint pipeline isn't rebuilt every frame (#507) | correct output, less work | **No** | **Yes**, small |
+| F3 | Write-watch faults don't re-parse `/proc/self/maps` (#441) | ~+30% | **Yes** | — |
+| F4 | Multi-object waits sleep instead of spinning | freed a core | **Yes** (signal-woken waits) | — |
+| F5-F7 | No zero-timeout fence queries on KGSL (each cost ~13 ms); GPU progress from a memory marker (`vkCmdFillBuffer` of the submission id); presenter's tracker skips young fences | 29 → 36 FPS | **Partly**: `vulkan_fence_poll` off on Android | Compare; the marker approach may still help |
+| F8 | Present waits GPU-side; the UI thread no longer waits on the CPU for its paint | screen showed only ~22 of ~44 frames/s before | **Unknown**: check | **Check first** (count repaints vs game frames) |
+| F9 | Texture re-conversion skipped when guest bytes are unchanged (XXH3); GPU-written textures not hashed; frequently changing textures reloaded without hashing | +1 FPS; GPU thread 64% → 47% of a core | **No** | **Yes**: GPU-command thread is the busiest thread in upstream's logs |
+| F10-F12 | Game-specific: skip passes with no visible effect, and EDRAM render-target copies (EDRAM ownership transfers) | +2, +0.5, +1.4 FPS | n/a | Find FNC's own candidates with a census (6.3); visual-risk switch |
+| F13 | Stereo mix by the SDK, rear channels 0.25 | owner: much clearer | Upstream has its own stereo/audio options | Only if sound is muddy |
+| F14 | Repaint once per new game frame | no wasted paints | **Unknown** | With F8 |
+| **F15** | **Uploads recorded in front of the open render pass** instead of ending and restarting it. Uses page-generation stamps in `VulkanSharedMemory` to detect that no draw of the pass read those pages; `DeferredCommandBuffer` side list replayed at the pass-begin stream position | **256 → 68 passes/frame, 46.5 → 52.3 FPS** | **No.** Upstream only drops *unchanged* uploads (~280 → ~135 passes) | **Yes, top priority**: the biggest single win on a tiled GPU |
+| F16 | Resolves of depth buffers that nothing reads are done 4 times per destination, then skipped | 51.9 → 55.5 FPS | n/a | Game-specific: census first |
+| **F17** | Plain colour resolves (8888, 1x, or 4x averaged) become one `vkCmdCopyImage` / `vkCmdResolveImage` from the render target to the host texture, sampled through a red/blue-swapped view; guest memory not written | 54.8 → 60 FPS, then GPU 96 → 86% | **No** | **Yes, with care**: see readback note below |
+| **F18** | Plain depth resolves written straight into the R32F host texture by a tiny compute shader (embedded SPIR-V) | GPU 83.5 → 81% | **No** | Yes, after F17 |
+| **F19** | **Persistent `VkPipelineCache`** (`shaders/tt_vk_pipeline_cache.bin`, saved every 16 new pipelines, by a background thread and at shutdown) | Duo: 0.5-4 s stalls in the first minute of every match → gone | **No.** Upstream turned shader storage *off* because it loaded nothing; only Turnip gets Mesa's disk cache | **Yes, easy**: needed by the Qualcomm system driver |
+| Game MSAA off | Forced the game's 4x request to 1 sample (single EDRAM tile) | 20 → 29 FPS | **Yes** (`fnc_msaa` off) | — |
+| GPU-wait sleep | The game's own wait-for-GPU loop sleeps 100 µs per pass instead of spinning | spinning thread 86% → 21% of a core | **Partly** (upstream sleeps in the GPU wait loops) | Check what's left in `[FNC-PROF]` |
+
+**Readback caution for F17/F18.** Table Tennis never reads resolve results on the CPU,
+so F17 could skip writing guest memory. Fight Night **does** read some (fighter clothing,
+created-fighter skin, built layer by layer through one scratch buffer). That's why
+`readback_resolve = "smart"/"careful"` exists here. A direct copy may only replace the
+guest-memory path for destinations the CPU never reads. Steady, every-frame resolves that
+smart readback already marks as GPU-only (`readback_resolve_smart_skip_steady`; FNC Reborn
+says that saves about a quarter of the GPU thread's time in a fight, but upstream's
+Android settings leave it off) are the natural first
+set. Destinations that get read back must keep today's path. Verify with screenshots of
+created fighters and clothing.
+
+**Turnip on Adreno 722 caution.** On the Duo, Table Tennis + Turnip crashed
+(`VK_ERROR_DEVICE_LOST` at the first serve) in v102, which had F17/F18. An older build
+without them mostly ran, but one session also lost the device after 1:21. So F17/F18 are
+suspects, not a proven cause. Upstream runs the Duo on Turnip. Keep F17/F18 switchable, and test them on the Duo with both drivers.
+
+### 5.2 What didn't help in Table Tennis (don't re-run blindly)
+
+| Tried | Result |
+|---|---|
+| More frames queued (4/6) | No gain; 6 gave hitches ≥ 80 ms |
+| Turnip `sysmem` / `gmem` | sysmem = default (Turnip already renders straight to memory for these passes); **gmem much worse** (GPU 82 → 96%) |
+| Cropping pass area (TT's T3) | No gain on the **Thor**. (Upstream's scissor bounding did help on the **Duo**: keep it and re-measure both) |
+| Skipping unchanged uploads by hashing (TT v95) | 5.3 of 6.7 MB/frame unchanged, yet GPU 79 → 82% and CPU 151 → 162%: hashing cost more. **Upstream's version keeps a copy and compares, and it's on by default here: re-measure its CPU cost on our devices** |
+| Smaller memory-watch granularity (4/16 KB) | Fewer uploads but far more write faults; more CPU, no FPS |
+| Merging/skipping pipeline barriers | Barriers are never adjacent; skipping them didn't change FPS |
+| `IR3_SHADER_DEBUG=nouboopt` / `nopreamble`, `TU_DEBUG=nolrz` | No effect. `TU_DEBUG=noubwc` −5 FPS (compression matters) |
+| 540p vs 720p | Same FPS: per-draw cost, not pixels, dominated |
+| Unclipped draws' vertex shaders on the CPU | Noise |
+| Qualcomm system driver on the Thor | ~25 FPS + graphical errors (Turnip far better on the 8 Gen 2) |
+| Frame generation (discussed) | 50-80 ms added lag; not pursued |
+
+### 5.3 Measurement method that worked
+
+- **One baseline setting set**, stated in every result: device, driver, resolution, AA,
+  frame cap, any switches.
+- **When capped, compare GPU busy % × clock** (KGSL `gpu_busy_percentage` and
+  `clock_mhz`), whole-app CPU % and temperatures, not FPS.
+- **Per-run archives:** each launch's profile, CPU/GPU samples and settings kept in
+  `runs/` so tests can be compared later. Sessions file: one line per launch with every
+  setting.
+- **One-tap "Export logs" zip** from the launcher: all logs, settings, recent runs,
+  logcat, device report. Owner sends the zip, sometimes with screenshots (TT used
+  L3 + R3 for an in-game screenshot).
+- **Breaking the picture on purpose to measure** (e.g. drawing only the centre quarter,
+  cutting draws to 3 vertices, doing copies every 8th frame) split the Thor's remaining
+  GPU frame into:
+  - pixels ~20-25%
+  - resolve copies ~8%
+  - **about 63% remains with almost no geometry or pixels** (this includes the copies):
+    fixed per-draw/per-pass cost of the Xenos emulation, ~750 draws at ~11 µs each
+- **GPU timestamps per pass and per shader pair** (TT renderer branch, T1/T2):
+  - The main scene's ~400 draws were half the GPU frame.
+  - One alpha-tested 13-texture pixel shader alone took ~3.5 ms. Alpha test (discard)
+    disables early depth rejection, so every overlapping pixel runs the full shader.
+  - The "gap" after a pass was that shader's work, not idle time.
+  - Upstream's `vulkan_gpu_timing` gives per-pass-kind data; per-shader data needs a
+    timestamp per draw (costs ~3 FPS while on).
+- **Census first**, then targeted tests. A short, temporary build that writes what the
+  game actually uses (render-target setups, resolve kinds, EDRAM transfers, shaders,
+  primitive types, memexport) tells you what is safe to skip or replace.
+
+### 5.4 The bigger option: an own renderer
+
+The remaining cost on the SDK's Xenos backend is mostly fixed per-draw/per-pass
+emulation overhead. Fight Night has 800-1,000 draws per ring frame vs ~750 for Table
+Tennis, so the same wall applies. Two proven ports went much further by replacing the
+Xenos emulation:
+
+- **NFS Carbon recomp for Android** (https://github.com/Sampreeth004/nfs-carbon-recomp,
+  **no licence: ideas only**): own renderer plug-in (~9k lines) through the SDK's
+  `gpu_plugin` seam.
+  - Reads the PM4 ring itself.
+  - Xenos microcode → GLSL → SPIR-V with a disk cache.
+  - Real Vulkan images per render target, resolves as image copies.
+  - Persistent vertex arena; pass area cropped to what's used.
+  - **GPU 34-49 ms → ~8 ms per frame.** No game hooks.
+- **NFS Most Wanted** (https://github.com/codepdbh/nfsmw-android, GPL-3.0): native
+  renderer, 27k lines, XenosRecomp shaders, ~21 game hooks; 1-3 → 30+ FPS on a Switch 1.
+
+Table Tennis started this on its `renderer` branch (separate test app):
+
+- **C2:** a plug-in (`librexgpu-tt.so`) loads through `gpu_plugin` on Android and
+  forwards to the SDK renderer, same picture and speed. It's in `stage2/renderer/` and
+  is selected by `config.gpu_plugin = "tt"` when `TT_RENDERER=new`.
+- **C1 census:** that game needs no EDRAM emulation; Fight Night needs its own census.
+  Smart readback and EDRAM wrap clamping are FNC-specific signs that it relies on
+  resolves the CPU reads, which an own renderer would also have to support.
+- **The owner's preference:** don't disturb a working main build. Renderer work goes on
+  a separate branch built as a separate test app (its icon rotated 180°).
+
+## 6. Suggested plan, in order
+
+Each round: one build, one Test row (Off + variants), the owner plays a fixed scene
+(e.g. one Fight Now round in the same venue, same fighters, ~2-3 minutes), exports
+logs. Report FPS and load per variant with device/driver/settings.
+
+1. **Set up the fork's tooling.**
+   - Fresh-SDK-per-build patching that fails loudly.
+   - Our patches in their own files.
+   - A decision on `applicationId`.
+   - "Export logs" zip and per-run archives (`[FNC-PERF]` already has most numbers;
+     add per-run settings and GPU busy % × clock).
+   - A `use_version` script to go back to any build number.
+2. **Baseline** on the Thor (Turnip V39) and the Duo (system driver *and* Turnip), at
+   upstream defaults (30 FPS cap), plus an uncapped run to see headroom.
+   - Turn on `vulkan_gpu_timing` and the counters.
+   - Note: passes/frame, draws/frame, resolves and readbacks by kind, GPU-command-thread
+     CPU %, GPU busy × clock, temperatures.
+3. **F19 persistent pipeline cache.** Easy, and expected to remove scene-change stutter
+   on the system driver. Check with the log line upstream already writes (what the
+   pipeline storage loaded).
+4. **F15 uploads before the pass.** Expect passes/frame to drop from ~135 well below
+   100. Biggest expected GPU win; compare with upstream's skip-unchanged on and off.
+5. **Presenter check (F2/F8/F14).** Count game frames vs screen paints per second; Table
+   Tennis found only half the frames were shown.
+6. **Census** (render-target setups, resolves by kind and who reads them, EDRAM
+   transfers, shaders, memexport), then **per-pass and per-shader GPU timing** in a
+   fight, in a replay and in Create a Fighter.
+7. **F17/F18 direct copies** limited to GPU-only resolve destinations (5.1 readback
+   note); screenshots of created fighters, clothing, ropes, replays. Duo on both
+   drivers.
+8. **F9 texture hashing** and GPU-command-thread CPU (upstream logs show it as the
+   busiest thread).
+9. **FNC-specific skips** (F10-F12 style) found by the census, only behind a "drawn /
+   skipped" switch and with the owner's OK on screenshots.
+10. **Re-measure upstream's switches on our devices:** bound render areas (Thor and
+    Duo), early submission (0/128), frames in flight (1/2/3), Turnip mode.
+11. **Optional, big:** the 30 FPS decoupling research (section 1) or an own renderer (5.4),
+    both only with the owner's go-ahead.
+
+## 7. References
+
+| What | Link | Licence / use |
+|---|---|---|
+| This fork | https://github.com/henroids/fisticuffs | Apache-2.0 (inherits) |
+| Upstream Android port | https://github.com/zorcerer/fncreborn-android | Apache-2.0 |
+| FNC Reborn (Windows) | https://github.com/whompay/FNCReborn | Apache-2.0 |
+| ReXGlue SDK v0.10.0 | https://github.com/rexglue/rexglue-sdk (commit `c94f5eb`) | BSD |
+| Buku313's Android SDK fork | https://github.com/Buku313/rexglue-skate3-android | BSD |
+| Table Tennis Android port | https://github.com/henroids/black-mesa-tennis | GPL-3.0 (owner's own fixes may be re-implemented here) |
+| libadrenotools | https://github.com/bylaws/libadrenotools | BSD-2 |
+| lsfg-vk-android v1.0.6 | https://github.com/GameNative/lsfg-vk-android | MIT (stay on 1.0.x) |
+| NFS Carbon recomp (Android) | https://github.com/Sampreeth004/nfs-carbon-recomp | No licence: ideas only |
+| NFS Most Wanted (Switch/Android) | https://github.com/codepdbh/nfsmw-android | GPL-3.0 |
+| Turnip drivers | https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases | — |
+| Xenia Canary game patches (FPS unlock by illusion) | https://github.com/xenia-canary/game-patches | — |
+| Other FNC efforts (not reviewed in depth) | github.com/zonehammer/fightnight-recomp, github.com/Syenar/fight-night-champion-venom | — |

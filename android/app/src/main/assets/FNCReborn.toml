@@ -30,6 +30,9 @@ readback_resolve_smart_skip_steady = false
 # Pictures that only the graphics chip reads (measured while playing) go straight
 # to where they are shown, and are not copied back to the game's memory.
 vulkan_direct_copies = true
+# The scene comes in three strips, each with all of its draws. Draw it once at full
+# height instead.
+vulkan_scene_once = true
 primitive_processor_cache_min_indices = 1000000
 # Content licenses: the port grants all of them, so DLC installed from the
 # launcher should unlock its fighters on the next start (not tried in this fork).

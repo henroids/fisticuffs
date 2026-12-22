@@ -133,8 +133,9 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 35 | **Direct copies for the other 16 pictures** of a frame: strips and depth | **Works.** Duo: 19.5 → **24 FPS** in the ring. Thor: 30 FPS with the graphics chip at 69% instead of 73% |
 | 36 | Pictures that are about to be cleared are no longer moved first | Works, "i didn't notice anything off". Duo: 24.3 → **25.6 FPS** |
 | 37 | The game's clears are drawn the direct way, without moving pictures there and back; the speed-up code tidied and explained | Runs well, but hardly any gain on the Thor: one small draw switched it off during fights |
-| 38 | That fixed; a mistake in the engine fixed; **less work for the processor** while the game waits; counts whether the scene is drawn three times | Waiting for a test |
-| 39 | **Sound:** no more crackle on loud hits, and no click when sound comes late | Waiting for a test |
+| 38 | That fixed; a mistake in the engine fixed; **less work for the processor** while the game waits; counts whether the scene is drawn three times | Works. No clear change in speed or load. **The scene is drawn three times**: about 280 of 800 draws are repeats |
+| 39 | **Sound:** no more crackle on loud hits, and no click when sound comes late | Works: nothing cut off any more. "I think it sounds better" |
+| 40 | **The ring is drawn once** instead of three times; sound threads go first, so that sound is late less often | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -280,6 +281,7 @@ said to do is from there. The top row of the first page has the ones used most: 
 | **MSAA** ° | Off · on | The game's own edge smoothing. Costs graphics power |
 | **Texture readback** ° | Careful · fast · full · off | Leave on careful. The others are reported to make fighters, ropes, clothing or skin go wrong, or to be slow |
 | **Direct picture copies** | On · off | Less work for the graphics chip. Switch off if something looks wrong |
+| **Draw the scene once** | On · off | The game sends the ring in three strips, each with everything in it. Switch off if something looks wrong |
 | **Performance hints** ° | On · off | Asks Android for higher clocks when frames run late. Always on in the tests, never compared |
 | **Frame generation** ° | Off · 2x · 3x | Frames made up between the real ones, with your own copy of Lossless Scaling's `Lossless.dll`. Adds input lag |
 | **Shader storage** | On · off | Prepares the effects of earlier games at the start, for fewer stutters |
@@ -327,7 +329,7 @@ The code wasn't reviewed by an experienced developer; read it with that in mind.
 | `patches/` | Changes to the SDK: upstream's, and this fork's in `patches/fisticuffs/`; `patches/series` is the order |
 | `scripts/` | `build.sh` makes the game pack; `build-android.sh` is shared with the app's build on GitHub |
 | `tools/` | Disc extractor, title update reader, logo sizes, and `check_repo.py`, which keeps the repository clean |
-| `docs/` | [Building](docs/BUILDING.md), [how the port works](docs/HOW_IT_WORKS.md), [performance](docs/PERFORMANCE.md), [what other ports do](docs/RESEARCH.md), [development log](docs/DEVLOG.md) |
+| `docs/` | [Building](docs/BUILDING.md), [how the port works](docs/HOW_IT_WORKS.md), [performance](docs/PERFORMANCE.md), [what other ports do](docs/RESEARCH.md), [development log](docs/DEVLOG.md), [notes for Black Mesa Tennis](docs/FOR_BLACK_MESA_TENNIS.md) |
 | `HANDOFF.md` | Developer notes: rules, findings, plan |
 
 ## Credits and license
@@ -352,6 +354,8 @@ the game this project works with.
   contributors.
 - [rexglue-skate3-android](https://github.com/Buku313/rexglue-skate3-android)
   by Buku313, for the SDK's Android platform code.
+- [XenDroid Ultimate Mali](https://github.com/DEGROUCHO/xendroid-mali), for the idea how to draw a scene
+  in strips only once.
 - [libadrenotools](https://github.com/bylaws/libadrenotools) by Billy Laws, for
   loading custom GPU drivers.
 - [Xenia](https://xenia.jp) by Ben Vanik and contributors, which the SDK is

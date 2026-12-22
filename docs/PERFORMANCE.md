@@ -84,6 +84,24 @@ expensive way: move the contents to the four-sample image, paint over them, and 
   vertex shader is run on the processor, to know where the rectangle is. No test and no blending may
   hold it back.
 
+## Strips
+
+With four samples per pixel the scene does not fit into the console's 10 MB. So the game sends it three times, for the rows 0
+to 255, 256 to 511 and 512 to 719, and copies each strip into the finished picture. A console leaves out what a strip
+does not show. The engine can't tell where a draw is without running it, so it drew everything three times: about 280 of
+800 draws per frame were repeats.
+
+Without the four samples (they are off here) the scene fits as a whole. **Build 40** (`SceneStrips` in `scene_strips.h`):
+
+1. The first strip is drawn at the height of the whole scene.
+2. A clear of exactly the first strip is repeated for the rows of the others.
+3. The draws of the other strips are left out. The game helps: it asks where each draw is, and with the answer "in
+   the first strip" doesn't send it for the others.
+4. The copies of every strip start from its own rows.
+
+It starts after 60 frames with the same strips. Another kind of strip, a draw after a copy, or color and depth that would
+reach into each other end it, and the log says which (`[FNC-STRIP]`). Not tested on a device yet.
+
 ## Smaller things
 
 | Build | Change | Gain |

@@ -1,0 +1,795 @@
+# The scene is drawn once instead of once for each of its three strips: about 280 of 800
+# draws per frame were repeats (counted in build 39). scene_strips.h decides, and
+# docs/PERFORMANCE.md explains it.
+#
+# After an idea of XenDroid Ultimate Mali (gpu_untile_predicated_tiling, BSD-3-Clause):
+# the game asks where on the screen each draw is, and the answer "in the first strip" makes
+# it leave the draw out of the others. Written anew here, with clears repeated for every
+# strip, copies straight from the right rows, and checks that end it at any surprise.
+#
+# Also here: the tiny draw with four samples per pixel no longer keeps the game's clears in
+# fights from being drawn the short way (fewer-copies-and-moves.patch).
+# Setting: vulkan_scene_once. In the log: [FNC-STRIP].
+--- a/include/rex/graphics/command_processor.h
++++ b/include/rex/graphics/command_processor.h
+@@ -266,6 +266,8 @@
+   uint64_t bin_mask_ = 0xFFFFFFFFull;
+   // How often the game asked where on the screen a draw is, since the last report.
+   uint32_t screen_extents_ = 0;
++  // Whether every draw is to be reported as in the first strip only.
++  bool scene_drawn_once_ = false;
+ 
+   Shader* active_vertex_shader_ = nullptr;
+   Shader* active_pixel_shader_ = nullptr;
+--- a/include/rex/graphics/util/draw_overwrite.h
++++ b/include/rex/graphics/util/draw_overwrite.h
+@@ -13,6 +13,7 @@
+ #include <rex/graphics/pipeline/shader/shader.h>
+ #include <rex/graphics/register_file.h>
+ #include <rex/graphics/registers.h>
++#include <rex/graphics/util/scene_strips.h>
+ #include <rex/system/xmemory.h>
+ 
+ namespace rex::graphics {
+@@ -41,6 +42,9 @@
+   // needs no other host image. Returns null, or why not (a string literal).
+   const char* IsPlainRectangle(const Shader& vertex_shader, const Shader* pixel_shader);
+ 
++  // Whether the draw is one rectangle from row 0 to exactly this one, at any width.
++  SceneStrips::Clear ClearsRows(const Shader& vertex_shader, uint32_t rows);
++
+  private:
+   // The corners of the rectangle in pixels, after the viewport and before the
+   // scissor. `plain`: every vertex exports the same depth and interpolators.
+--- /dev/null
++++ b/include/rex/graphics/util/scene_strips.h
+@@ -0,0 +1,215 @@
++// Fisticuffs: the scene drawn once instead of once per strip.
++//
++// The scene does not fit into the console's video memory with four samples per pixel, so
++// the game sends it in strips: all draws for the rows 0 to 255, copies of those rows into
++// their pictures, then the same for 256 to 511 and 512 to 719. The console leaves out what a
++// strip doesn't show; here everything was drawn three times. Without the four samples the
++// scene fits. So the first strip is drawn at full height, the draws of the others are left
++// out, and every strip's copies take its own rows (docs/PERFORMANCE.md).
++//
++// It starts once kSteadyFrames frames in a row have shown the same strips, and any surprise
++// ends it again.
++#pragma once
++
++#include <algorithm>
++#include <cstdint>
++#include <string>
++#include <utility>
++
++#include <fmt/format.h>
++
++#include <rex/graphics/register_file.h>
++#include <rex/graphics/registers.h>
++#include <rex/graphics/xenos.h>
++
++namespace rex::graphics {
++
++class SceneStrips {
++ public:
++  enum class Way {
++    kAsIs,
++    // A strip after the first: drawn already.
++    kLeaveOut,
++    // The first strip, opened to the height of the scene.
++    kFullHeight,
++    // A clear of exactly the first strip: repeated for the rows of the others.
++    kEachStrip,
++  };
++
++  // While drawing in strips the game selects bins, the first strip with this one.
++  static bool InStrips(uint64_t bin_select) { return uint32_t(bin_select) != UINT32_MAX; }
++  static bool IsFirst(uint64_t bin_select) { return (bin_select & 0x80000000u) != 0; }
++
++  bool active() const { return active_; }
++  uint32_t strip_rows() const { return strip_rows_; }
++  uint32_t rows() const { return rows_; }
++
++  // Whether a draw is one rectangle from the first to the last row of a strip: with the same
++  // depth and color everywhere, or not.
++  enum class Clear { kNo, kPlain, kOther };
++
++  // For every draw that is not a copy. `tiny`: whatever it is for, it stays in its corner.
++  Way OnDraw(const RegisterFile& regs, uint64_t bin_select, Clear clear, bool tiny) {
++    SyncStrip(bin_select);
++    if (!InStrips(bin_select)) {
++      return Way::kAsIs;
++    }
++    if (clear == Clear::kOther) {
++      Surprise("a rectangle over the strip that is no plain clear");
++    }
++    const bool clears_strip = clear != Clear::kNo;
++    const bool first = IsFirst(bin_select);
++    ++(first ? frame_.first_draws : frame_.later_draws);
++    if (regs.Get<reg::RB_SURFACE_INFO>().msaa_samples != xenos::MsaaSamples::k1X && !clears_strip &&
++        !tiny) {
++      Surprise("four samples per pixel");
++    }
++    if (first && copied_ && !clears_strip && !tiny) {
++      Surprise("draws after a copy");
++    }
++    if (!active_) {
++      return Way::kAsIs;
++    }
++    if (!first) {
++      ++left_out_;
++      return Way::kLeaveOut;
++    }
++    if (copied_ || tiny) {
++      return Way::kAsIs;
++    }
++    return clears_strip ? Way::kEachStrip : Way::kFullHeight;
++  }
++
++  // For every copy, with the height of what it copies. Returns the first row of its strip,
++  // which the copy has to start from.
++  uint32_t OnCopy(const RegisterFile& regs, uint64_t bin_select, uint32_t height) {
++    SyncStrip(bin_select);
++    if (!InStrips(bin_select)) {
++      return 0;
++    }
++    copied_ = true;
++    const auto control = regs.Get<reg::RB_COPY_CONTROL>();
++    if (control.color_clear_enable || control.depth_clear_enable) {
++      Surprise("copies that clear");
++    }
++    const int32_t offset = regs.Get<reg::PA_SC_WINDOW_OFFSET>().window_y_offset;
++    if (offset > 0 || regs.Get<reg::PA_SC_WINDOW_OFFSET>().window_x_offset ||
++        regs.Get<reg::RB_SURFACE_INFO>().msaa_samples != xenos::MsaaSamples::k1X) {
++      Surprise("strips of another kind");
++      return 0;
++    }
++    const uint32_t first_row = uint32_t(-offset);
++    if (first_row) {
++      frame_.strip_rows = std::min(frame_.strip_rows, first_row);
++    }
++    frame_.rows = std::max(frame_.rows, first_row + height);
++    return active_ ? first_row : 0;
++  }
++
++  // For every draw in strips: color and depth of all rows must not reach into each other.
++  void OnTargets(bool depth, uint32_t depth_base, uint32_t color_mask, uint32_t color_base,
++                 uint32_t pitch_tiles) {
++    if (color_mask & 0xFFF0) {
++      Surprise("more than one color target");
++    }
++    const bool color = (color_mask & 0xF) != 0;
++    if (depth && color) {
++      frame_.tiles_apart =
++          std::min(frame_.tiles_apart,
++                   depth_base < color_base ? color_base - depth_base : depth_base - color_base);
++    }
++    frame_.last_base = std::max({frame_.last_base, depth ? depth_base : 0, color ? color_base : 0});
++    frame_.pitch_tiles = std::max(frame_.pitch_tiles, pitch_tiles);
++  }
++
++  // Returns true if it has started or stopped.
++  bool EndFrame(bool wanted) {
++    const Frame frame = std::exchange(frame_, Frame{});
++    const bool was_active = active_;
++    if (!wanted) {
++      active_ = false;
++      steady_frames_ = 0;
++      why_not_ = "switched off";
++    } else if (frame.surprise) {
++      active_ = false;
++      steady_frames_ = 0;
++      why_not_ = frame.surprise;
++      if (frame.rows) {
++        rows_ = frame.rows;
++        strip_rows_ = frame.strip_rows == UINT32_MAX ? 0 : frame.strip_rows;
++      }
++    } else if (frame.rows) {
++      const uint32_t tiles = (frame.rows + (xenos::kEdramTileHeightSamples - 1)) /
++                             xenos::kEdramTileHeightSamples * frame.pitch_tiles;
++      const char* why_not = nullptr;
++      if (frame.strip_rows >= frame.rows || frame.strip_rows % xenos::kEdramTileHeightSamples) {
++        why_not = "one strip";
++      } else if (frame.tiles_apart < tiles || frame.last_base + tiles > xenos::kEdramTileCount) {
++        why_not = "it does not fit into the video memory";
++      } else if (!active_ &&
++                 frame.later_draws != frame.first_draws * ((frame.rows - 1) / frame.strip_rows)) {
++        why_not = "the strips have different draws";
++      } else if (frame.rows != rows_ || frame.strip_rows != strip_rows_) {
++        why_not = "new strips";
++      }
++      rows_ = frame.rows;
++      strip_rows_ = frame.strip_rows == UINT32_MAX ? 0 : frame.strip_rows;
++      steady_frames_ = why_not ? 0 : steady_frames_ + 1;
++      active_ = !why_not && (active_ || steady_frames_ >= kSteadyFrames);
++      why_not_ = why_not ? why_not : "waiting for steady frames";
++    }
++    active_frames_ += active_;
++    return active_ != was_active;
++  }
++
++  std::string Describe() const {
++    return active_ ? fmt::format("scene drawn once, {} rows instead of strips of {}", rows_,
++                                 strip_rows_)
++                   : fmt::format("scene drawn in strips: {}", why_not_);
++  }
++
++  // For the frames since the last report.
++  std::string Report(uint32_t frames) {
++    return fmt::format("{}; {} of {} frames once, {:.0f} draws left out per frame", Describe(),
++                       std::exchange(active_frames_, 0), frames,
++                       float(std::exchange(left_out_, 0)) / float(frames));
++  }
++
++ private:
++  static constexpr uint32_t kSteadyFrames = 60;
++
++  struct Frame {
++    uint32_t strip_rows = UINT32_MAX;
++    uint32_t rows = 0;
++    uint32_t first_draws = 0;
++    uint32_t later_draws = 0;
++    uint32_t tiles_apart = UINT32_MAX;
++    uint32_t last_base = 0;
++    uint32_t pitch_tiles = 0;
++    const char* surprise = nullptr;
++  };
++
++  void SyncStrip(uint64_t bin_select) {
++    if (bin_select != bin_select_) {
++      bin_select_ = bin_select;
++      copied_ = false;
++    }
++  }
++  void Surprise(const char* what) {
++    if (!frame_.surprise) {
++      frame_.surprise = what;
++    }
++  }
++
++  Frame frame_;
++  uint64_t bin_select_ = UINT32_MAX;
++  // In the current strip.
++  bool copied_ = false;
++  bool active_ = false;
++  uint32_t steady_frames_ = 0;
++  uint32_t rows_ = 0, strip_rows_ = 0;
++  const char* why_not_ = "not seen yet";
++  uint32_t active_frames_ = 0, left_out_ = 0;
++};
++
++}  // namespace rex::graphics
+--- a/include/rex/graphics/vulkan/command_processor.h
++++ b/include/rex/graphics/vulkan/command_processor.h
+@@ -27,6 +27,7 @@
+ #include <rex/graphics/pipeline/shader/spirv_translator.h>
+ #include <rex/graphics/registers.h>
+ #include <rex/graphics/util/draw.h>
++#include <rex/graphics/util/scene_strips.h>
+ #include <rex/graphics/util/strip_count.h>
+ #include <rex/graphics/vulkan/copy_tracker.h>
+ #include <rex/graphics/vulkan/deferred_command_buffer.h>
+@@ -172,7 +173,7 @@
+   // Fisticuffs: null when direct copies are switched off.
+   CopyTracker* copy_tracker() const { return copy_tracker_.get(); }
+   DrawOverwrite& draw_overwrite() const { return *draw_overwrite_; }
+-  void CopyImage(VkImage source, VkImage destination, uint32_t destination_y,
++  void CopyImage(VkImage source, uint32_t source_y, VkImage destination, uint32_t destination_y,
+                  const VkExtent3D& extent, bool average);
+   uint64_t GetCompletedFrame() const { return frame_completed_; }
+ 
+@@ -278,6 +279,9 @@
+ 
+   bool IssueDraw(xenos::PrimitiveType prim_type, uint32_t index_count,
+                  IndexBufferInfo* index_buffer_info, bool major_mode_explicit) override;
++  // IssueDraw decides how often and how high to draw, when the scene comes in strips.
++  bool IssueHostDraw(xenos::PrimitiveType prim_type, uint32_t index_count,
++                 IndexBufferInfo* index_buffer_info, bool major_mode_explicit);
+   bool IssueCopy() override;
+ 
+  private:
+@@ -644,6 +648,7 @@
+   std::unordered_map<uint32_t, uint64_t> four_samples_frames_;
+   uint32_t one_sample_rectangles_ = 0;
+   StripCount strip_count_;
++  SceneStrips scene_strips_;
+   PFN_vkCmdCopyImage copy_image_ = nullptr;
+   PFN_vkCmdResolveImage resolve_image_ = nullptr;
+ 
+--- a/include/rex/graphics/vulkan/deferred_command_buffer.h
++++ b/include/rex/graphics/vulkan/deferred_command_buffer.h
+@@ -217,12 +217,14 @@
+   // Fisticuffs: one image to another, both in the transfer layouts; `resolve`
+   // averages the samples of a multisampled source.
+   void CmdVkCopyImage(PFN_vkCmdCopyImage copy, PFN_vkCmdResolveImage resolve, VkImage src_image,
+-                      VkImage dst_image, uint32_t dst_y, const VkExtent3D& extent) {
++                      uint32_t src_y, VkImage dst_image, uint32_t dst_y,
++                      const VkExtent3D& extent) {
+     auto& args = *reinterpret_cast<ArgsVkCopyImage*>(
+         WriteCommand(Command::kVkCopyImage, sizeof(ArgsVkCopyImage)));
+     args.copy = copy;
+     args.resolve = resolve;
+     args.src_image = src_image;
++    args.src_y = src_y;
+     args.dst_image = dst_image;
+     args.dst_y = dst_y;
+     args.extent = extent;
+@@ -514,6 +516,7 @@
+     PFN_vkCmdCopyImage copy;        // or
+     PFN_vkCmdResolveImage resolve;  // the other is null
+     VkImage src_image;
++    uint32_t src_y;
+     VkImage dst_image;
+     uint32_t dst_y;
+     VkExtent3D extent;
+--- a/include/rex/graphics/vulkan/render_target_cache.h
++++ b/include/rex/graphics/vulkan/render_target_cache.h
+@@ -830,6 +830,7 @@
+     uint32_t height;
+     uint32_t dest_y;
+     uint32_t is_float;
++    uint32_t source_y;
+   };
+   bool copy_depth_tried_ = false;
+   VkDescriptorSetLayout copy_depth_dest_layout_ = VK_NULL_HANDLE;
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -1320,11 +1320,13 @@
+   // This callback tells the driver the xy coordinates affected by a previous
+   // drawcall.
+   // https://www.google.com/patents/US20060055701
++  // In the first strip only, the game leaves it out of the others by itself (scene_strips.h).
++  const uint16_t max_y = scene_drawn_once_ ? 1 : xenos::kTexture2DCubeMaxWidthHeight >> 3;
+   uint16_t extents[] = {
+       0 >> 3,                                    // min x
+       xenos::kTexture2DCubeMaxWidthHeight >> 3,  // max x
+       0 >> 3,                                    // min y
+-      xenos::kTexture2DCubeMaxWidthHeight >> 3,  // max y
++      max_y,                                     // max y
+       0,                                         // min z
+       1,                                         // max z
+   };
+--- a/src/graphics/shaders/copy_depth.cs.glsl
++++ b/src/graphics/shaders/copy_depth.cs.glsl
+@@ -8,11 +8,11 @@
+ layout(local_size_x = 8, local_size_y = 8) in;
+ layout(set = 0, binding = 0) uniform texture2D source;
+ layout(set = 1, binding = 0, r32f) uniform writeonly image2D dest;
+-layout(push_constant) uniform Constants { uint width; uint height; uint dest_y; uint is_float; };
++layout(push_constant) uniform Constants { uint width; uint height; uint dest_y; uint is_float; uint source_y; };
+ void main() {
+   uvec2 at = gl_GlobalInvocationID.xy;
+   if (at.x >= width || at.y >= height) return;
+-  float depth = texelFetch(source, ivec2(at), 0).x;
++  float depth = texelFetch(source, ivec2(at.x, at.y + source_y), 0).x;
+   if (is_float != 0u) {
+     uint bits = floatBitsToUint(clamp(depth * 2.0, 0.0, 1.99999904632568359375));
+     depth = bits >= 0x38800000u
+--- a/src/graphics/shaders/vulkan_spirv/copy_depth_cs.h
++++ b/src/graphics/shaders/vulkan_spirv/copy_depth_cs.h
+@@ -4,49 +4,41 @@
+ #include <cstdint>
+ 
+ const uint32_t copy_depth_cs[] = {
+-    0x07230203, 0x00010000, 0x0008000A, 0x0000006C, 0x00000000, 0x00020011, 0x00000001, 0x0006000B,
++    0x07230203, 0x00010000, 0x0008000B, 0x00000075, 0x00000000, 0x00020011, 0x00000001, 0x0006000B,
+     0x00000001, 0x4C534C47, 0x6474732E, 0x3035342E, 0x00000000, 0x0003000E, 0x00000000, 0x00000001,
+     0x0006000F, 0x00000005, 0x00000004, 0x6E69616D, 0x00000000, 0x0000000C, 0x00060010, 0x00000004,
+-    0x00000011, 0x00000008, 0x00000008, 0x00000001, 0x00030003, 0x00000002, 0x000001C2, 0x000B0004,
+-    0x455F4C47, 0x735F5458, 0x6C706D61, 0x656C7265, 0x745F7373, 0x75747865, 0x665F6572, 0x74636E75,
+-    0x736E6F69, 0x00000000, 0x00040005, 0x00000004, 0x6E69616D, 0x00000000, 0x00030005, 0x00000009,
+-    0x00007461, 0x00080005, 0x0000000C, 0x475F6C67, 0x61626F6C, 0x766E496C, 0x7461636F, 0x496E6F69,
+-    0x00000044, 0x00050005, 0x00000014, 0x736E6F43, 0x746E6174, 0x00000073, 0x00050006, 0x00000014,
+-    0x00000000, 0x74646977, 0x00000068, 0x00050006, 0x00000014, 0x00000001, 0x67696568, 0x00007468,
+-    0x00050006, 0x00000014, 0x00000002, 0x74736564, 0x0000795F, 0x00060006, 0x00000014, 0x00000003,
+-    0x665F7369, 0x74616F6C, 0x00000000, 0x00030005, 0x00000016, 0x00000000, 0x00040005, 0x0000002D,
+-    0x74706564, 0x00000068, 0x00040005, 0x00000030, 0x72756F73, 0x00006563, 0x00040005, 0x0000003E,
+-    0x73746962, 0x00000000, 0x00040005, 0x0000005B, 0x74736564, 0x00000000, 0x00040047, 0x0000000C,
+-    0x0000000B, 0x0000001C, 0x00050048, 0x00000014, 0x00000000, 0x00000023, 0x00000000, 0x00050048,
+-    0x00000014, 0x00000001, 0x00000023, 0x00000004, 0x00050048, 0x00000014, 0x00000002, 0x00000023,
+-    0x00000008, 0x00050048, 0x00000014, 0x00000003, 0x00000023, 0x0000000C, 0x00030047, 0x00000014,
+-    0x00000002, 0x00040047, 0x00000030, 0x00000022, 0x00000000, 0x00040047, 0x00000030, 0x00000021,
+-    0x00000000, 0x00040047, 0x0000005B, 0x00000022, 0x00000001, 0x00040047, 0x0000005B, 0x00000021,
+-    0x00000000, 0x00030047, 0x0000005B, 0x00000019, 0x00040047, 0x0000006B, 0x0000000B, 0x00000019,
+-    0x00020013, 0x00000002, 0x00030021, 0x00000003, 0x00000002, 0x00040015, 0x00000006, 0x00000020,
+-    0x00000000, 0x00040017, 0x00000007, 0x00000006, 0x00000002, 0x00040020, 0x00000008, 0x00000007,
+-    0x00000007, 0x00040017, 0x0000000A, 0x00000006, 0x00000003, 0x00040020, 0x0000000B, 0x00000001,
+-    0x0000000A, 0x0004003B, 0x0000000B, 0x0000000C, 0x00000001, 0x00020014, 0x0000000F, 0x0004002B,
+-    0x00000006, 0x00000010, 0x00000000, 0x00040020, 0x00000011, 0x00000007, 0x00000006, 0x0006001E,
+-    0x00000014, 0x00000006, 0x00000006, 0x00000006, 0x00000006, 0x00040020, 0x00000015, 0x00000009,
+-    0x00000014, 0x0004003B, 0x00000015, 0x00000016, 0x00000009, 0x00040015, 0x00000017, 0x00000020,
+-    0x00000001, 0x0004002B, 0x00000017, 0x00000018, 0x00000000, 0x00040020, 0x00000019, 0x00000009,
+-    0x00000006, 0x0004002B, 0x00000006, 0x00000020, 0x00000001, 0x0004002B, 0x00000017, 0x00000023,
+-    0x00000001, 0x00030016, 0x0000002B, 0x00000020, 0x00040020, 0x0000002C, 0x00000007, 0x0000002B,
+-    0x00090019, 0x0000002E, 0x0000002B, 0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000001,
+-    0x00000000, 0x00040020, 0x0000002F, 0x00000000, 0x0000002E, 0x0004003B, 0x0000002F, 0x00000030,
+-    0x00000000, 0x00040017, 0x00000033, 0x00000017, 0x00000002, 0x00040017, 0x00000035, 0x0000002B,
+-    0x00000004, 0x0004002B, 0x00000017, 0x00000038, 0x00000003, 0x0004002B, 0x0000002B, 0x00000040,
+-    0x40000000, 0x0004002B, 0x0000002B, 0x00000042, 0x00000000, 0x0004002B, 0x0000002B, 0x00000043,
+-    0x3FFFFFF8, 0x0004002B, 0x00000006, 0x00000047, 0x38800000, 0x0004002B, 0x00000006, 0x0000004D,
+-    0xFFFFFFF8, 0x0004002B, 0x0000002B, 0x00000053, 0x50800000, 0x00090019, 0x00000059, 0x0000002B,
+-    0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000002, 0x00000003, 0x00040020, 0x0000005A,
+-    0x00000000, 0x00000059, 0x0004003B, 0x0000005A, 0x0000005B, 0x00000000, 0x0004002B, 0x00000017,
+-    0x00000062, 0x00000002, 0x0004002B, 0x00000006, 0x0000006A, 0x00000008, 0x0006002C, 0x0000000A,
+-    0x0000006B, 0x0000006A, 0x0000006A, 0x00000020, 0x00050036, 0x00000002, 0x00000004, 0x00000000,
++    0x00000011, 0x00000008, 0x00000008, 0x00000001, 0x00040047, 0x0000000C, 0x0000000B, 0x0000001C,
++    0x00030047, 0x00000014, 0x00000002, 0x00050048, 0x00000014, 0x00000000, 0x00000023, 0x00000000,
++    0x00050048, 0x00000014, 0x00000001, 0x00000023, 0x00000004, 0x00050048, 0x00000014, 0x00000002,
++    0x00000023, 0x00000008, 0x00050048, 0x00000014, 0x00000003, 0x00000023, 0x0000000C, 0x00050048,
++    0x00000014, 0x00000004, 0x00000023, 0x00000010, 0x00040047, 0x00000030, 0x00000021, 0x00000000,
++    0x00040047, 0x00000030, 0x00000022, 0x00000000, 0x00030047, 0x00000064, 0x00000019, 0x00040047,
++    0x00000064, 0x00000021, 0x00000000, 0x00040047, 0x00000064, 0x00000022, 0x00000001, 0x00040047,
++    0x00000074, 0x0000000B, 0x00000019, 0x00020013, 0x00000002, 0x00030021, 0x00000003, 0x00000002,
++    0x00040015, 0x00000006, 0x00000020, 0x00000000, 0x00040017, 0x00000007, 0x00000006, 0x00000002,
++    0x00040020, 0x00000008, 0x00000007, 0x00000007, 0x00040017, 0x0000000A, 0x00000006, 0x00000003,
++    0x00040020, 0x0000000B, 0x00000001, 0x0000000A, 0x0004003B, 0x0000000B, 0x0000000C, 0x00000001,
++    0x00020014, 0x0000000F, 0x0004002B, 0x00000006, 0x00000010, 0x00000000, 0x00040020, 0x00000011,
++    0x00000007, 0x00000006, 0x0007001E, 0x00000014, 0x00000006, 0x00000006, 0x00000006, 0x00000006,
++    0x00000006, 0x00040020, 0x00000015, 0x00000009, 0x00000014, 0x0004003B, 0x00000015, 0x00000016,
++    0x00000009, 0x00040015, 0x00000017, 0x00000020, 0x00000001, 0x0004002B, 0x00000017, 0x00000018,
++    0x00000000, 0x00040020, 0x00000019, 0x00000009, 0x00000006, 0x0004002B, 0x00000006, 0x00000020,
++    0x00000001, 0x0004002B, 0x00000017, 0x00000023, 0x00000001, 0x00030016, 0x0000002B, 0x00000020,
++    0x00040020, 0x0000002C, 0x00000007, 0x0000002B, 0x00090019, 0x0000002E, 0x0000002B, 0x00000001,
++    0x00000000, 0x00000000, 0x00000000, 0x00000001, 0x00000000, 0x00040020, 0x0000002F, 0x00000000,
++    0x0000002E, 0x0004003B, 0x0000002F, 0x00000030, 0x00000000, 0x0004002B, 0x00000017, 0x00000037,
++    0x00000004, 0x00040017, 0x0000003C, 0x00000017, 0x00000002, 0x00040017, 0x0000003E, 0x0000002B,
++    0x00000004, 0x0004002B, 0x00000017, 0x00000041, 0x00000003, 0x0004002B, 0x0000002B, 0x00000049,
++    0x40000000, 0x0004002B, 0x0000002B, 0x0000004B, 0x00000000, 0x0004002B, 0x0000002B, 0x0000004C,
++    0x3FFFFFF8, 0x0004002B, 0x00000006, 0x00000050, 0x38800000, 0x0004002B, 0x00000006, 0x00000056,
++    0xFFFFFFF8, 0x0004002B, 0x0000002B, 0x0000005C, 0x50800000, 0x00090019, 0x00000062, 0x0000002B,
++    0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000002, 0x00000003, 0x00040020, 0x00000063,
++    0x00000000, 0x00000062, 0x0004003B, 0x00000063, 0x00000064, 0x00000000, 0x0004002B, 0x00000017,
++    0x0000006B, 0x00000002, 0x0004002B, 0x00000006, 0x00000073, 0x00000008, 0x0006002C, 0x0000000A,
++    0x00000074, 0x00000073, 0x00000073, 0x00000020, 0x00050036, 0x00000002, 0x00000004, 0x00000000,
+     0x00000003, 0x000200F8, 0x00000005, 0x0004003B, 0x00000008, 0x00000009, 0x00000007, 0x0004003B,
+-    0x0000002C, 0x0000002D, 0x00000007, 0x0004003B, 0x00000011, 0x0000003E, 0x00000007, 0x0004003B,
+-    0x0000002C, 0x00000049, 0x00000007, 0x0004003D, 0x0000000A, 0x0000000D, 0x0000000C, 0x0007004F,
++    0x0000002C, 0x0000002D, 0x00000007, 0x0004003B, 0x00000011, 0x00000047, 0x00000007, 0x0004003B,
++    0x0000002C, 0x00000052, 0x00000007, 0x0004003D, 0x0000000A, 0x0000000D, 0x0000000C, 0x0007004F,
+     0x00000007, 0x0000000E, 0x0000000D, 0x0000000D, 0x00000000, 0x00000001, 0x0003003E, 0x00000009,
+     0x0000000E, 0x00050041, 0x00000011, 0x00000012, 0x00000009, 0x00000010, 0x0004003D, 0x00000006,
+     0x00000013, 0x00000012, 0x00050041, 0x00000019, 0x0000001A, 0x00000016, 0x00000018, 0x0004003D,
+@@ -58,33 +50,37 @@
+     0x0000000F, 0x00000026, 0x00000022, 0x00000025, 0x000200F9, 0x0000001F, 0x000200F8, 0x0000001F,
+     0x000700F5, 0x0000000F, 0x00000027, 0x0000001C, 0x00000005, 0x00000026, 0x0000001E, 0x000300F7,
+     0x00000029, 0x00000000, 0x000400FA, 0x00000027, 0x00000028, 0x00000029, 0x000200F8, 0x00000028,
+-    0x000100FD, 0x000200F8, 0x00000029, 0x0004003D, 0x0000002E, 0x00000031, 0x00000030, 0x0004003D,
+-    0x00000007, 0x00000032, 0x00000009, 0x0004007C, 0x00000033, 0x00000034, 0x00000032, 0x0007005F,
+-    0x00000035, 0x00000036, 0x00000031, 0x00000034, 0x00000002, 0x00000018, 0x00050051, 0x0000002B,
+-    0x00000037, 0x00000036, 0x00000000, 0x0003003E, 0x0000002D, 0x00000037, 0x00050041, 0x00000019,
+-    0x00000039, 0x00000016, 0x00000038, 0x0004003D, 0x00000006, 0x0000003A, 0x00000039, 0x000500AB,
+-    0x0000000F, 0x0000003B, 0x0000003A, 0x00000010, 0x000300F7, 0x0000003D, 0x00000000, 0x000400FA,
+-    0x0000003B, 0x0000003C, 0x0000003D, 0x000200F8, 0x0000003C, 0x0004003D, 0x0000002B, 0x0000003F,
+-    0x0000002D, 0x00050085, 0x0000002B, 0x00000041, 0x0000003F, 0x00000040, 0x0008000C, 0x0000002B,
+-    0x00000044, 0x00000001, 0x0000002B, 0x00000041, 0x00000042, 0x00000043, 0x0004007C, 0x00000006,
+-    0x00000045, 0x00000044, 0x0003003E, 0x0000003E, 0x00000045, 0x0004003D, 0x00000006, 0x00000046,
+-    0x0000003E, 0x000500AE, 0x0000000F, 0x00000048, 0x00000046, 0x00000047, 0x000300F7, 0x0000004B,
+-    0x00000000, 0x000400FA, 0x00000048, 0x0000004A, 0x00000050, 0x000200F8, 0x0000004A, 0x0004003D,
+-    0x00000006, 0x0000004C, 0x0000003E, 0x000500C7, 0x00000006, 0x0000004E, 0x0000004C, 0x0000004D,
+-    0x0004007C, 0x0000002B, 0x0000004F, 0x0000004E, 0x0003003E, 0x00000049, 0x0000004F, 0x000200F9,
+-    0x0000004B, 0x000200F8, 0x00000050, 0x0004003D, 0x00000006, 0x00000051, 0x0000003E, 0x0004007C,
+-    0x0000002B, 0x00000052, 0x00000051, 0x00050085, 0x0000002B, 0x00000054, 0x00000052, 0x00000053,
+-    0x0004006D, 0x00000006, 0x00000055, 0x00000054, 0x00040070, 0x0000002B, 0x00000056, 0x00000055,
+-    0x00050088, 0x0000002B, 0x00000057, 0x00000056, 0x00000053, 0x0003003E, 0x00000049, 0x00000057,
+-    0x000200F9, 0x0000004B, 0x000200F8, 0x0000004B, 0x0004003D, 0x0000002B, 0x00000058, 0x00000049,
+-    0x0003003E, 0x0000002D, 0x00000058, 0x000200F9, 0x0000003D, 0x000200F8, 0x0000003D, 0x0004003D,
+-    0x00000059, 0x0000005C, 0x0000005B, 0x00050041, 0x00000011, 0x0000005D, 0x00000009, 0x00000010,
+-    0x0004003D, 0x00000006, 0x0000005E, 0x0000005D, 0x0004007C, 0x00000017, 0x0000005F, 0x0000005E,
+-    0x00050041, 0x00000011, 0x00000060, 0x00000009, 0x00000020, 0x0004003D, 0x00000006, 0x00000061,
+-    0x00000060, 0x00050041, 0x00000019, 0x00000063, 0x00000016, 0x00000062, 0x0004003D, 0x00000006,
+-    0x00000064, 0x00000063, 0x00050080, 0x00000006, 0x00000065, 0x00000061, 0x00000064, 0x0004007C,
+-    0x00000017, 0x00000066, 0x00000065, 0x00050050, 0x00000033, 0x00000067, 0x0000005F, 0x00000066,
+-    0x0004003D, 0x0000002B, 0x00000068, 0x0000002D, 0x00070050, 0x00000035, 0x00000069, 0x00000068,
+-    0x00000068, 0x00000068, 0x00000068, 0x00040063, 0x0000005C, 0x00000067, 0x00000069, 0x000100FD,
+-    0x00010038,
++    0x000100FD, 0x000200F8, 0x00000029, 0x0004003D, 0x0000002E, 0x00000031, 0x00000030, 0x00050041,
++    0x00000011, 0x00000032, 0x00000009, 0x00000010, 0x0004003D, 0x00000006, 0x00000033, 0x00000032,
++    0x0004007C, 0x00000017, 0x00000034, 0x00000033, 0x00050041, 0x00000011, 0x00000035, 0x00000009,
++    0x00000020, 0x0004003D, 0x00000006, 0x00000036, 0x00000035, 0x00050041, 0x00000019, 0x00000038,
++    0x00000016, 0x00000037, 0x0004003D, 0x00000006, 0x00000039, 0x00000038, 0x00050080, 0x00000006,
++    0x0000003A, 0x00000036, 0x00000039, 0x0004007C, 0x00000017, 0x0000003B, 0x0000003A, 0x00050050,
++    0x0000003C, 0x0000003D, 0x00000034, 0x0000003B, 0x0007005F, 0x0000003E, 0x0000003F, 0x00000031,
++    0x0000003D, 0x00000002, 0x00000018, 0x00050051, 0x0000002B, 0x00000040, 0x0000003F, 0x00000000,
++    0x0003003E, 0x0000002D, 0x00000040, 0x00050041, 0x00000019, 0x00000042, 0x00000016, 0x00000041,
++    0x0004003D, 0x00000006, 0x00000043, 0x00000042, 0x000500AB, 0x0000000F, 0x00000044, 0x00000043,
++    0x00000010, 0x000300F7, 0x00000046, 0x00000000, 0x000400FA, 0x00000044, 0x00000045, 0x00000046,
++    0x000200F8, 0x00000045, 0x0004003D, 0x0000002B, 0x00000048, 0x0000002D, 0x00050085, 0x0000002B,
++    0x0000004A, 0x00000048, 0x00000049, 0x0008000C, 0x0000002B, 0x0000004D, 0x00000001, 0x0000002B,
++    0x0000004A, 0x0000004B, 0x0000004C, 0x0004007C, 0x00000006, 0x0000004E, 0x0000004D, 0x0003003E,
++    0x00000047, 0x0000004E, 0x0004003D, 0x00000006, 0x0000004F, 0x00000047, 0x000500AE, 0x0000000F,
++    0x00000051, 0x0000004F, 0x00000050, 0x000300F7, 0x00000054, 0x00000000, 0x000400FA, 0x00000051,
++    0x00000053, 0x00000059, 0x000200F8, 0x00000053, 0x0004003D, 0x00000006, 0x00000055, 0x00000047,
++    0x000500C7, 0x00000006, 0x00000057, 0x00000055, 0x00000056, 0x0004007C, 0x0000002B, 0x00000058,
++    0x00000057, 0x0003003E, 0x00000052, 0x00000058, 0x000200F9, 0x00000054, 0x000200F8, 0x00000059,
++    0x0004003D, 0x00000006, 0x0000005A, 0x00000047, 0x0004007C, 0x0000002B, 0x0000005B, 0x0000005A,
++    0x00050085, 0x0000002B, 0x0000005D, 0x0000005B, 0x0000005C, 0x0004006D, 0x00000006, 0x0000005E,
++    0x0000005D, 0x00040070, 0x0000002B, 0x0000005F, 0x0000005E, 0x00050088, 0x0000002B, 0x00000060,
++    0x0000005F, 0x0000005C, 0x0003003E, 0x00000052, 0x00000060, 0x000200F9, 0x00000054, 0x000200F8,
++    0x00000054, 0x0004003D, 0x0000002B, 0x00000061, 0x00000052, 0x0003003E, 0x0000002D, 0x00000061,
++    0x000200F9, 0x00000046, 0x000200F8, 0x00000046, 0x0004003D, 0x00000062, 0x00000065, 0x00000064,
++    0x00050041, 0x00000011, 0x00000066, 0x00000009, 0x00000010, 0x0004003D, 0x00000006, 0x00000067,
++    0x00000066, 0x0004007C, 0x00000017, 0x00000068, 0x00000067, 0x00050041, 0x00000011, 0x00000069,
++    0x00000009, 0x00000020, 0x0004003D, 0x00000006, 0x0000006A, 0x00000069, 0x00050041, 0x00000019,
++    0x0000006C, 0x00000016, 0x0000006B, 0x0004003D, 0x00000006, 0x0000006D, 0x0000006C, 0x00050080,
++    0x00000006, 0x0000006E, 0x0000006A, 0x0000006D, 0x0004007C, 0x00000017, 0x0000006F, 0x0000006E,
++    0x00050050, 0x0000003C, 0x00000070, 0x00000068, 0x0000006F, 0x0004003D, 0x0000002B, 0x00000071,
++    0x0000002D, 0x00070050, 0x0000003E, 0x00000072, 0x00000071, 0x00000071, 0x00000071, 0x00000071,
++    0x00040063, 0x00000065, 0x00000070, 0x00000072, 0x000100FD, 0x00010038,
+ };
+--- a/src/graphics/util/draw_overwrite.cpp
++++ b/src/graphics/util/draw_overwrite.cpp
+@@ -160,6 +160,15 @@
+   return nullptr;
+ }
+ 
++SceneStrips::Clear DrawOverwrite::ClearsRows(const Shader& vertex_shader, uint32_t rows) {
++  Rectangle rectangle;
++  if (Locate(vertex_shader, rectangle) || rectangle.low[1] > 0.0f ||
++      rectangle.high[1] != float(rows)) {
++    return SceneStrips::Clear::kNo;
++  }
++  return rectangle.plain ? SceneStrips::Clear::kPlain : SceneStrips::Clear::kOther;
++}
++
+ DrawOverwrite::Result DrawOverwrite::Find(const Shader& vertex_shader, const Shader* pixel_shader,
+                                           reg::RB_DEPTHCONTROL depth_control, uint32_t color_mask) {
+   Result result;
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -115,6 +115,9 @@
+ uint32_t fnc_draws_since_submission = 0;
+ }  // namespace
+ 
++REXCVAR_DEFINE_BOOL(vulkan_scene_once, true, "GPU/Vulkan",
++                    "Draw a scene that comes in strips once at full height, instead of all of it "
++                    "for every strip");
+ REXCVAR_DEFINE_BOOL(vulkan_dynamic_rendering, true, "GPU/Vulkan",
+                     "Use VK_KHR_dynamic_rendering for Vulkan GPU emulation when supported by the "
+                     "device (falls back to render passes otherwise)")
+@@ -2377,6 +2380,13 @@
+   if (copy_tracker_) {
+     copy_tracker_->EndFrame();
+   }
++  if (scene_strips_.EndFrame(REXCVAR_GET(vulkan_scene_once))) {
++    REXGPU_INFO("[FNC-STRIP] {}", scene_strips_.Describe());
++  }
++  scene_drawn_once_ = scene_strips_.active();
++  if (frame_current_ % 300 == 0) {
++    REXGPU_INFO("[FNC-STRIP] {}", scene_strips_.Report(300));
++  }
+   strip_count_.EndFrame();
+   if (REXCVAR_GET(vulkan_gpu_timing) && frame_current_ % 300 == 0) {
+     REXGPU_INFO("[FNC-STRIP] {}", strip_count_.Report(300, std::exchange(screen_extents_, 0)));
+@@ -3927,6 +3937,39 @@
+ // Fisticuffs: turns a rectangle drawn with four samples per pixel into one with
+ // a single sample and twice the width and height, for as long as it lives. In
+ // the console's video memory both are the same.
++// One per strip in a fight has four samples per pixel, 16x16 pixels and only depth. Too small
++// to treat the rest of the picture in another way for it.
++bool IsTiny(const RegisterFile& regs) {
++  draw_util::Scissor scissor;
++  draw_util::GetScissor(regs, scissor);
++  return scissor.extent[0] <= 32 && scissor.extent[1] <= 32;
++}
++
++// Changes registers until the end of the scope.
++class ScopedRegisters {
++ public:
++  explicit ScopedRegisters(RegisterFile& regs) : regs_(regs) {}
++  ~ScopedRegisters() {
++    while (count_) {
++      --count_;
++      regs_[changes_[count_].first] = changes_[count_].second;
++    }
++  }
++  void Set(uint32_t index, uint32_t value) {
++    const auto end = changes_.begin() + count_;
++    if (std::none_of(changes_.begin(), end, [&](const auto& c) { return c.first == index; })) {
++      changes_[count_++] = {index, regs_[index]};
++    }
++    regs_[index] = value;
++  }
++
++ private:
++  RegisterFile& regs_;
++  // The value before the first change.
++  std::array<std::pair<uint32_t, uint32_t>, 8> changes_;
++  size_t count_ = 0;
++};
++
+ class OneSampleRectangle {
+  public:
+   explicit OneSampleRectangle(RegisterFile& regs) : regs_(regs) {}
+@@ -4009,6 +4052,80 @@
+ bool VulkanCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type, uint32_t index_count,
+                                        IndexBufferInfo* index_buffer_info,
+                                        bool major_mode_explicit) {
++  RegisterFile& regs = *register_file_;
++  auto draw = [&] {
++    return IssueHostDraw(prim_type, index_count, index_buffer_info, major_mode_explicit);
++  };
++  if (regs.Get<reg::RB_MODECONTROL>().edram_mode == xenos::EdramMode::kCopy) {
++    return draw();
++  }
++  if (!SceneStrips::InStrips(bin_select_)) {
++    scene_strips_.OnDraw(regs, bin_select_, SceneStrips::Clear::kNo, false);
++    return draw();
++  }
++
++  const auto surface = regs.Get<reg::RB_SURFACE_INFO>();
++  const uint32_t samples_y_log2 = uint32_t(surface.msaa_samples >= xenos::MsaaSamples::k2X);
++  const uint32_t strip_rows = scene_strips_.strip_rows() >> samples_y_log2;
++  const uint32_t rows = scene_strips_.rows() >> samples_y_log2;
++  auto clear = SceneStrips::Clear::kNo;
++  auto* const vertex_shader = static_cast<VulkanShader*>(active_vertex_shader());
++  if (vertex_shader && strip_rows && prim_type == xenos::PrimitiveType::kRectangleList) {
++    pipeline_cache_->AnalyzeShaderUcode(*vertex_shader);
++    clear = draw_overwrite_->ClearsRows(*vertex_shader, strip_rows);
++  }
++  const auto depth_control = regs.Get<reg::RB_DEPTHCONTROL>();
++  scene_strips_.OnTargets(
++      depth_control.z_enable || depth_control.stencil_enable,
++      regs.Get<reg::RB_DEPTH_INFO>().depth_base, regs[XE_GPU_REG_RB_COLOR_MASK],
++      regs.Get<reg::RB_COLOR_INFO>().color_base,
++      xenos::GetSurfacePitchTiles(surface.surface_pitch, surface.msaa_samples, false));
++
++  ScopedRegisters changed(regs);
++  // The scissor on the whole screen ends with the scene, not with the strip.
++  auto open_scissor = [&](uint32_t index) {
++    if (regs[index] >> 16 >= strip_rows) {
++      changed.Set(index, (regs[index] & 0xFFFF) | rows << 16);
++    }
++  };
++  switch (scene_strips_.OnDraw(regs, bin_select_, clear, IsTiny(regs))) {
++    case SceneStrips::Way::kAsIs:
++      return draw();
++    case SceneStrips::Way::kLeaveOut:
++      return true;
++    case SceneStrips::Way::kFullHeight:
++      open_scissor(XE_GPU_REG_PA_SC_WINDOW_SCISSOR_BR);
++      open_scissor(XE_GPU_REG_PA_SC_SCREEN_SCISSOR_BR);
++      return draw();
++    case SceneStrips::Way::kEachStrip:
++      break;
++  }
++  // Moved down strip by strip, vertices and scissor alike.
++  open_scissor(XE_GPU_REG_PA_SC_SCREEN_SCISSOR_BR);
++  auto scissor_start = regs.Get<reg::PA_SC_WINDOW_SCISSOR_TL>();
++  scissor_start.window_offset_disable = 0;
++  changed.Set(XE_GPU_REG_PA_SC_WINDOW_SCISSOR_TL, scissor_start.value);
++  auto mode = regs.Get<reg::PA_SU_SC_MODE_CNTL>();
++  mode.vtx_window_offset_enable = 1;
++  changed.Set(XE_GPU_REG_PA_SU_SC_MODE_CNTL, mode.value);
++  auto scissor_end = regs.Get<reg::PA_SC_WINDOW_SCISSOR_BR>();
++  for (uint32_t row = 0; row < rows; row += strip_rows) {
++    auto offset = regs.Get<reg::PA_SC_WINDOW_OFFSET>();
++    offset.window_y_offset = int32_t(row);
++    changed.Set(XE_GPU_REG_PA_SC_WINDOW_OFFSET, offset.value);
++    auto strip_end = scissor_end;
++    strip_end.br_y = std::min(uint32_t(scissor_end.br_y), std::min(strip_rows, rows - row));
++    changed.Set(XE_GPU_REG_PA_SC_WINDOW_SCISSOR_BR, strip_end.value);
++    if (!draw()) {
++      return false;
++    }
++  }
++  return true;
++}
++
++bool VulkanCommandProcessor::IssueHostDraw(xenos::PrimitiveType prim_type, uint32_t index_count,
++                                           IndexBufferInfo* index_buffer_info,
++                                           bool major_mode_explicit) {
+ #if XE_GPU_FINE_GRAINED_DRAW_SCOPES
+   SCOPE_profile_cpu_f("gpu");
+ #endif  // XE_GPU_FINE_GRAINED_DRAW_SCOPES
+@@ -4128,7 +4245,7 @@
+   OneSampleRectangle one_sample_rectangle(*register_file_);
+   if (is_rasterization_done && memexport_ranges_.empty() &&
+       regs.Get<reg::RB_SURFACE_INFO>().msaa_samples == xenos::MsaaSamples::k4X &&
+-      REXCVAR_GET(vulkan_direct_copies)) {
++      REXCVAR_GET(vulkan_direct_copies) && !IsTiny(regs)) {
+     const uint32_t pitch = regs.Get<reg::RB_SURFACE_INFO>().surface_pitch;
+     const char* const why_not = draw_overwrite_->IsPlainRectangle(*vertex_shader, pixel_shader);
+     if (why_not) {
+@@ -4865,11 +4982,12 @@
+   return true;
+ }
+ 
+-void VulkanCommandProcessor::CopyImage(VkImage source, VkImage destination, uint32_t destination_y,
+-                                       const VkExtent3D& extent, bool average) {
++void VulkanCommandProcessor::CopyImage(VkImage source, uint32_t source_y, VkImage destination,
++                                       uint32_t destination_y, const VkExtent3D& extent,
++                                       bool average) {
+   deferred_command_buffer_.CmdVkCopyImage(average ? nullptr : copy_image_,
+-                                          average ? resolve_image_ : nullptr, source, destination,
+-                                          destination_y, extent);
++                                          average ? resolve_image_ : nullptr, source, source_y,
++                                          destination, destination_y, extent);
+ }
+ 
+ bool VulkanCommandProcessor::IssueCopy() {
+@@ -4882,6 +5000,27 @@
+     return false;
+   }
+ 
++  // From its strip's own rows, when all of them have been drawn at once.
++  RegisterFile& regs = *register_file_;
++  ScopedRegisters changed(regs);
++  draw_util::ResolveInfo strip_info;
++  if (SceneStrips::InStrips(bin_select_) &&
++      draw_util::GetResolveInfo(regs, *memory_, 1, 1, false, false, strip_info)) {
++    const uint32_t row = scene_strips_.OnCopy(regs, bin_select_, strip_info.height_div_8 * 8);
++    if (row) {
++      const uint32_t tiles =
++          row / xenos::kEdramTileHeightSamples *
++          xenos::GetSurfacePitchTiles(regs.Get<reg::RB_SURFACE_INFO>().surface_pitch,
++                                      xenos::MsaaSamples::k1X, false);
++      auto depth_info = regs.Get<reg::RB_DEPTH_INFO>();
++      depth_info.depth_base += tiles;
++      changed.Set(XE_GPU_REG_RB_DEPTH_INFO, depth_info.value);
++      auto color_info = regs.Get<reg::RB_COLOR_INFO>();
++      color_info.color_base += tiles;
++      changed.Set(XE_GPU_REG_RB_COLOR_INFO, color_info.value);
++    }
++  }
++
+   ReadbackResolveMode readback_mode = GetReadbackResolveMode(REXCVAR_GET(vulkan_readback_resolve));
+   if (readback_mode == ReadbackResolveMode::kDisabled) {
+     uint32_t written_address, written_length;
+--- a/src/graphics/vulkan/deferred_command_buffer.cpp
++++ b/src/graphics/vulkan/deferred_command_buffer.cpp
+@@ -190,13 +190,14 @@
+       case Command::kVkCopyImage: {
+         auto& args = *reinterpret_cast<const ArgsVkCopyImage*>(stream);
+         const VkImageSubresourceLayers layers = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
++        const VkOffset3D src_offset = {0, int32_t(args.src_y), 0};
+         const VkOffset3D dst_offset = {0, int32_t(args.dst_y), 0};
+         if (args.resolve) {
+-          const VkImageResolve region = {layers, {}, layers, dst_offset, args.extent};
++          const VkImageResolve region = {layers, src_offset, layers, dst_offset, args.extent};
+           args.resolve(command_buffer, args.src_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                        args.dst_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+         } else {
+-          const VkImageCopy region = {layers, {}, layers, dst_offset, args.extent};
++          const VkImageCopy region = {layers, src_offset, layers, dst_offset, args.extent};
+           args.copy(command_buffer, args.src_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                     args.dst_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+         }
+--- a/src/graphics/vulkan/render_target_cache.cpp
++++ b/src/graphics/vulkan/render_target_cache.cpp
+@@ -6297,10 +6297,16 @@
+   }
+   auto& source = *static_cast<VulkanRenderTarget*>(dump_rectangles_[0].render_target);
+   const RenderTargetKey source_key = source.key();
++  // A strip of a scene drawn at once starts further down in its target.
++  const uint32_t tiles_down = dump_base - source_key.base_tiles;
++  const bool starts_on_a_row =
++      !tiles_down || (dump_base > source_key.base_tiles && !(tiles_down % dump_pitch) &&
++                      edram.msaa_samples == xenos::MsaaSamples::k1X);
++  const uint32_t source_y = tiles_down / dump_pitch * xenos::kEdramTileHeightSamples;
+   const uint32_t pixels_per_tile =
+       xenos::kEdramTileWidthSamples >> (uint32_t(average) + uint32_t(edram.format_is_64bpp));
+   if (bool(source_key.is_depth) != is_depth || source_key.msaa_samples != edram.msaa_samples ||
+-      source_key.resource_format != edram.format || source_key.base_tiles != dump_base ||
++      source_key.resource_format != edram.format || !starts_on_a_row ||
+       (source_key.pitch_tiles_at_32bpp << uint32_t(edram.format_is_64bpp)) != dump_pitch ||
+       width > dump_pitch * pixels_per_tile) {
+     source_note = fmt::format(
+@@ -6351,14 +6357,16 @@
+                                            nullptr);
+     const CopyDepthConstants constants = {target.extent.width, target.extent.height, target.y,
+                                           uint32_t(xenos::DepthRenderTargetFormat(edram.format) ==
+-                                                   xenos::DepthRenderTargetFormat::kD24FS8)};
++                                                   xenos::DepthRenderTargetFormat::kD24FS8),
++                                          source_y};
+     command_buffer.CmdVkPushConstants(copy_depth_pipeline_layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0,
+                                       sizeof(constants), &constants);
+     command_processor_.SubmitBarriers(true);
+     command_buffer.CmdVkDispatch((target.extent.width + 7) / 8, (target.extent.height + 7) / 8, 1);
+   } else {
+     command_processor_.SubmitBarriers(true);
+-    command_processor_.CopyImage(source.image(), target.image, target.y, target.extent, average);
++    command_processor_.CopyImage(source.image(), source_y, target.image, target.y, target.extent,
++                                 average);
+   }
+   tracker->WrittenDirectly();
+   describe("copied directly");

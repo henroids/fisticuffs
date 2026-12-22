@@ -10,7 +10,7 @@ in our own code or logs says so. How our own speed-up works is in [PERFORMANCE.m
 |---|---|---|---|---|
 | 1 | *(Build 38)* **Fix: a draw must not continue inside a move's pass** | ReXGlue SDK 0.12 (`902c0a4`) | Our code has the same mistake. It shows more often once uploads no longer end a pass, which build 15 did | App |
 | 2 | *(Begun in build 38)* **Newer engine's speed work** | ReXGlue SDK 0.12 to 0.15 | We are on 0.10. About a dozen changes for less processor work per draw and per lock | App, one by one |
-| 3 | **Draw the scene once instead of three times** | XenDroid Mali (GTA IV: a third fewer draws) | Very likely ours too, see below | *(Counted in build 38.)* Then app or game pack |
+| 3 | **Draw the scene once instead of three times** | XenDroid Mali (GTA IV: a third fewer draws) | Ours too: about 280 of 800 draws per frame (counted in build 39) | *(Build 40, in the app.)* |
 | 4 | *(Build 38, in the app instead of the game pack)* **Sleep until the next frame is due** | Borderlands 2, Xendroid+, Fight Night Champion Recompiled | The game's two loops wait by asking over and over: about a fifth of one core on the Thor | Game pack |
 | 5 | **Moves inside the pass of the next draw** | XeniOS, xenia-edge | 48 to 59 moves a frame, each with a pass of its own. Build 37 may remove many first | App |
 | 6 | **Don't guard memory the game rewrites every frame** | XenDroid Mali (13 to 18% less processor time per frame in Modern Warfare 2) | Guarding and comparing memory is about 11% of our graphics thread | App |

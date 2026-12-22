@@ -186,6 +186,8 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
   start. On Android the SDK read its own files from the end and found nothing.
 - **Hidden referee** (`hide-referee.patch`). Leaves out the draws of his vertex shaders, and those of
   his shadows, which use the same vertices. The game still runs him.
+- **Scene once** (`scene-once.patch`). The scene comes in three strips, each with all of its draws. It is drawn
+  once at full height; see [PERFORMANCE.md](PERFORMANCE.md#strips).
 - **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same
   target. It used to go on in the move's, which lacks the other targets.
 - **Less processor work** (`less-processor-work.patch`). Fewer locks, registers copied in runs, and a calmer

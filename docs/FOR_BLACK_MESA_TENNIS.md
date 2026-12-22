@@ -1,0 +1,33 @@
+# For Black Mesa Tennis
+
+What makes Fisticuffs run or sound better, kept for the day it goes into
+[Black Mesa Tennis](https://github.com/henroids/black-mesa-tennis), which uses the same engine (ReXGlue SDK 0.10.0).
+**Nothing in that project has been changed.** Measured here means on the AYN Thor or the Retroid Pocket Duo with Fight
+Night Champion; the gain in another game can differ. Updated with every build that teaches something.
+
+## Settings
+
+| Setting | Best here | Measured here | For Black Mesa Tennis |
+|---|---|---|---|
+| GPU driver, AYN Thor | Turnip Gen8 V39 | The only one used here | Has it already |
+| GPU driver, Retroid Pocket Duo | Turnip Duo v5.1 | 16.2 FPS, Turnip Gen8 V39 15.4, Qualcomm 15.1 (build 32) | Careful: Turnip crashed there on the Duo. Try again after the fix in row 1 below |
+| Resolution | 720p | 1440p is far too slow | Has it already |
+| Game's own MSAA | Off | Not compared here | Has it already: 20 to 29 FPS there |
+| Direct picture copies | On | Duo 16 to 25.6 FPS (builds 33 to 36) | Has its own version |
+| Draw the scene once | On, not tested yet | About 280 of 800 draws are repeats (build 39) | Has it already, through MSAA off |
+| Audio output and buffer | AAudio, 11 ms, low latency | No gaps, less delay (builds 17 and 28) | Where it came from |
+| Upscaling | Any: FSR looks sharper | FSR and bilinear are equally fast | Free choice |
+| Turnip rendering | Automatic | Direct (sysmem) the same: 24.5 and 24.7 FPS | Leave it |
+
+## Changes to the engine
+
+| # | Change | Patch here | Result here | For Black Mesa Tennis |
+|---|---|---|---|---|
+| 1 | A draw no longer goes on in the pass of a move | `pass-after-move.patch` | A mistake fixed, nothing visible | **Yes.** It moves uploads in front of passes too, which makes the mistake show more often |
+| 2 | Sleeping on while the game waits | `less-processor-work.patch`, 4 | In a test 60% less processor time for the wait | **Yes, if** its log shows time in `NtYieldExecution` |
+| 3 | Fewer locks, registers copied in runs | `less-processor-work.patch`, 1 to 3 | No clear difference in the whole app's load | Maybe |
+| 4 | Loud moments turned down instead of cut off, gaps faded | `clean-sound.patch` | No cut-off samples any more (build 39); the owner: "I think it sounds better" | **Yes** |
+| 5 | Sound threads go first | `clean-sound.patch` | Not tested yet (build 40) | If it helps here |
+| 6 | Effects kept between games | `keep-effects.patch` | No stutter from new effects from the second game on | Has its own version |
+| 7 | Moves left out that a draw overwrites, clears without moves | `fewer-copies-and-moves.patch` | Duo 24.3 to 25.6 FPS | Maybe: it moves less |
+| 8 | The game pauses behind other apps | `pause-in-background.patch` | Works | Check whether it has it |

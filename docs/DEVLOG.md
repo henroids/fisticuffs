@@ -26,6 +26,27 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 40
+
+- **Results of builds 38 and 39.** The owner: "Build looks fine. I think it sounds better".
+  - **Sound:** no sample cut off on either device; the loudest moment was 0.90 of full scale. Sound was still late now and
+    then: 11 gaps of 5 ms on the Thor and 17 on the Retroid Pocket Duo after the start, each run about 3 minutes. They fade now.
+  - **Speed:** Thor 30 FPS, 19.8 ms of graphics time per picture (20.4 in build 37). Duo 24.9 FPS and 36.3 ms (24.7 and 37.4).
+    The whole app's processor load is about the same, although the waiting itself costs less.
+  - **Clears:** only 2 of the converted kind per frame in the ring, and 54 moves instead of 59. The 16x16 draw has the same
+    width as the scene's clears, so it still kept those out.
+  - **The scene is drawn three times.** The profiler counted 740 to 806 draws per frame in the ring; 260 to 290 of them came
+    before in another strip, at the same place. The game asks the console where each draw is, 130 to 140 times a frame, to
+    leave it out of the strips that don't show it. The engine always answered "everywhere".
+- **The scene once** (`scene-once.patch`, `scene_strips.h`). The first strip is drawn at full height, the draws of the
+  others are left out, clears are repeated for every strip, and every strip's copies take their own rows. It starts after
+  60 steady frames, and ends at any surprise. In the log: `[FNC-STRIP]` says whether it is on, or why not.
+  Simulated here: on after 60 frames, 200 of 300 draws left out, all copies from the right rows, and off again for
+  each of the surprises. On a real device it is untested. To compare: Advanced > **Draw the scene once**.
+- **The tiny draw** no longer keeps the clears out.
+- **Sound threads first:** the threads that mix and pace the sound get Android's priority for audio.
+- **New: [FOR_BLACK_MESA_TENNIS.md](FOR_BLACK_MESA_TENNIS.md)**, what to take over there later, as the owner asked.
+
 ## Build 39
 
 - **The owner, on build 37:** the sound is "kinda bad. might be crackly". The sound code had not changed since build 28, and the

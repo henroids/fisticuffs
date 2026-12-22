@@ -115,6 +115,7 @@ public class LauncherActivity extends Activity {
     private Ui.Row shaderStorageButton;
     private Ui.Row boundAreaButton;
     private Ui.Row directCopiesButton;
+    private Ui.Row sceneOnceButton;
     private Ui.Row queuedFramesButton;
     private Ui.Row submissionButton;
     private Ui.Row upscalerButton;
@@ -314,6 +315,8 @@ public class LauncherActivity extends Activity {
                 v -> toggleFlag(GameSettings.BOUND_DRAW_AREA, true));
         directCopiesButton = Ui.row(this, advanced, "Direct picture copies",
                 v -> toggleFlag(GameSettings.DIRECT_COPIES, true));
+        sceneOnceButton = Ui.row(this, advanced, "Draw the scene once",
+                v -> toggleFlag(GameSettings.SCENE_ONCE, true));
         submissionButton = Ui.row(this, advanced, "GPU submission",
                 v -> cycle(GameSettings.SUBMIT_EVERY_DRAWS, SUBMIT_EVERY_DRAWS));
         readbackButton = Ui.row(this, advanced, "Texture readback", v -> cycleReadback());
@@ -799,6 +802,9 @@ public class LauncherActivity extends Activity {
         directCopiesButton.set(
                 GameSettings.getFlag(this, GameSettings.DIRECT_COPIES, true) ? "On" : "Off",
                 "Less work for the graphics chip. Switch off if something looks wrong");
+        sceneOnceButton.set(
+                GameSettings.getFlag(this, GameSettings.SCENE_ONCE, true) ? "On" : "Off",
+                "The game sends the ring three times. Switch off if something looks wrong");
         int queued = GameSettings.get(this, GameSettings.FRAMES_IN_FLIGHT, QUEUED_FRAMES[0]);
         queuedFramesButton.set(String.valueOf(queued), queued <= 1 ? "Least input lag"
                 : queued == 2 ? "Default" : "Smoothest, most input lag");
@@ -839,7 +845,8 @@ public class LauncherActivity extends Activity {
                 "Writes timings to FNCReborn.log");
         for (View row : new View[] {updateRow, packRow, frameRateCell, upscalerCell, frameRateButton, refereeButton, refereeCell, punchSoundButton,
                 msaaButton,
-                occlusionButton, shaderStorageButton, boundAreaButton, directCopiesButton, upscalerButton,
+                occlusionButton, shaderStorageButton, boundAreaButton, directCopiesButton,
+                sceneOnceButton, upscalerButton,
                 queuedFramesButton, submissionButton, readbackButton, fpsButton, hintsButton,
                 touchButton, touchVibrationButton, audioDriverButton, frameGenerationButton,
                 frameGenerationModeButton, frameGenerationFlowButton,

@@ -474,10 +474,11 @@ logs. Report FPS and load per variant with device/driver/settings.
 11. **Optional, big:** the 30 FPS decoupling research (section 1) or an own renderer (5.4),
     both only with the owner's go-ahead.
 
-**Next (from [docs/RESEARCH.md](docs/RESEARCH.md), December 23):** the logs of build 38. If `[FNC-STRIP]` shows draws that
-"came before in another strip", draw the scene once (Table Tennis went from 20 to 29 FPS that way: its `patch_game_msaa.py`
-sets the samples in the game's own strip setup). XenDroid Mali's `gpu_untile_predicated_tiling` (BSD) is the way in the engine; it broke
-other games, so check every strip's edge. Then more of the SDK's 0.12 to 0.15 changes (`510311a`, `b20cd66`, `1a8d419`).
+**Next:** the logs of build 40. `[FNC-STRIP]` must say "scene drawn once" in the ring; if not, it says why (`scene_strips.h`). Look
+at the strips' edges (rows 256 and 512), shadows and faces. If it holds: remove `strip-count.patch`. Then more of the SDK's 0.12
+to 0.15 changes (`510311a`, `b20cd66`, `1a8d419`, see docs/RESEARCH.md).
+**For the owner's Table Tennis port:** keep docs/FOR_BLACK_MESA_TENNIS.md up to date with every result. He wants to carry the
+settings and changes that helped over when Fisticuffs is done; don't change that repository before he says so.
 **Sound (build 39):** peaks limited and gaps faded (`clean-sound.patch`), after "might be crackly". Not tested. If it still crackles,
 compare "late callbacks" and "silent frames" in `audio stats`, then try a larger Audio buffer.
 **Pinned by the owner:** an own renderer (5.4), after the smaller fixes.

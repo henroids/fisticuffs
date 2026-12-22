@@ -26,6 +26,23 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 38
+
+- **Results of build 37** (Thor, 30 FPS): 66% busy instead of 67%, 19 to 20 ms of graphics time per picture. In the menus the
+  clears were drawn the new way, 6 per frame. In the ring none were, and 59 moves per frame stayed.
+- **Why:** the new way was off for a while whenever something else was drawn with four samples per pixel. In a
+  fight that happens in every frame, but only in a target of 16x16 pixels. Now each target width counts for itself.
+- **A mistake in the engine:** a draw right after a move into the same target went on in the pass of the move, which
+  lacks the other targets. Found by reading what changed in newer versions ([RESEARCH.md](RESEARCH.md)).
+- **Less work for the processor,** three changes after newer versions of the engine and one of our own: no lock for memory that
+  is up to date, registers copied in runs, no spinning for a lock others already wait for, and a longer sleep in the
+  loop the game waits in for its next step. That loop was 60% of the render thread's working time. In a test here it takes
+  60% less, and ends 0.2 ms later on average.
+- Tested here: the check for memory with 2 million random cases, none wrong; the lock with six threads and
+  1 million turns, never two inside.
+- **New in the log, with the profiler:** `[FNC-STRIP]`, how many draws come again for another strip of the scene.
+- With this build the app's texts say only what was tried here, as the documents have since build 37.
+
 ## Build 37
 
 - **Results of build 36:** Retroid Pocket Duo 24.3 to 25.6 FPS in the ring, 38 to 36 ms of graphics time per

@@ -43,3 +43,6 @@ fisticuffs/keep-effects.patch
 fisticuffs/gpu-time.patch
 fisticuffs/fewer-copies-and-moves.patch
 fisticuffs/fault-report.patch
+fisticuffs/pass-after-move.patch
+fisticuffs/less-processor-work.patch
+fisticuffs/strip-count.patch

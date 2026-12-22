@@ -75,10 +75,11 @@ To clear a picture, the game treats it as one with four samples per pixel and a 
 and draws a rectangle over it. The console clears four times as fast that way. Here, it was the most
 expensive way: move the contents to the four-sample image, paint over them, and move the result back.
 
-- **Build 37** draws such a clear with one sample per pixel and twice the width and height. In the
+- **Builds 37 and 38** draw such a clear with one sample per pixel and twice the width and height. In the
   EDRAM that is the same, and no move is needed (`OneSampleRectangle` in `command_processor.cpp`). Only for
   one rectangle of whole pixels, with the same colour and depth everywhere, and only while the game
-  draws nothing else with four samples. Checked with 200,000 random rectangles.
+  draws nothing else with four samples into targets of that width. Build 37 looked at all targets, and so
+  did nothing during fights. Checked with 200,000 random rectangles.
 - **Build 36** leaves out of a move what the next draw surely replaces (`draw_overwrite.h`). For that the
   vertex shader is run on the processor, to know where the rectangle is. No test and no blending may
   hold it back.

@@ -132,7 +132,8 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 34 | A fix for the orange face: textures the game builds while loading are always copied back | Works: "the face is fixed". 19.5 FPS on the Duo |
 | 35 | **Direct copies for the other 16 pictures** of a frame: strips and depth | **Works.** Duo: 19.5 → **24 FPS** in the ring. Thor: 30 FPS with the graphics chip at 69% instead of 73% |
 | 36 | Pictures that are about to be cleared are no longer moved first | Works, "i didn't notice anything off". Duo: 24.3 → **25.6 FPS** |
-| 37 | The game's clears are drawn the direct way, without moving pictures there and back; the speed-up code tidied and explained | Waiting for a test |
+| 37 | The game's clears are drawn the direct way, without moving pictures there and back; the speed-up code tidied and explained | Runs well, but hardly any gain on the Thor: one small draw switched it off during fights |
+| 38 | That fixed; a mistake in the engine fixed; **less work for the processor** while the game waits; counts whether the scene is drawn three times | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

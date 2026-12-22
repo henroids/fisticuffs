@@ -143,6 +143,7 @@ table of it.
 | `[FNC-PAUSE]` | The game was paused because another app covered it |
 | `[FNC-SLOW]` | A picture that took 50 ms or more, and how many effects were new in it |
 | `[FNC-GPU]` | Profiler: the graphics chip's time per frame, by effect (vertex and pixel shader) |
+| `[FNC-STRIP]` | Profiler: how many draws come again for another strip of the scene |
 | `[FNC-REF]` | The referee is being hidden |
 | `[FNC-UNLOCK]` | Which locked fighters are from the story, and unlocked |
 | `[FNC-DLC]` | What happened to each DLC package |
@@ -183,5 +184,9 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
   start. On Android the SDK read its own files from the end and found nothing.
 - **Hidden referee** (`hide-referee.patch`). Leaves out the draws of his vertex shaders, and those of
   his shadows, which use the same vertices. The game still runs him.
+- **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same
+  target. It used to go on in the move's, which lacks the other targets.
+- **Less processor work** (`less-processor-work.patch`). Fewer locks, registers copied in runs, and a calmer
+  loop where the game waits for its next step.
 - **Uploads before the pass** (`uploads-before-pass.patch`). Memory a draw needs is copied in front
   of the open render pass when no draw of that pass reads it, instead of cutting the pass in two.

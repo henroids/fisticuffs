@@ -276,7 +276,7 @@ said to do is from there. The top row of the first page has the ones used most: 
 | Setting | Options (default first) | What it does |
 |---|---|---|
 | **GPU driver** | System, or a package you install | Use Turnip. On the Duo the system driver was the slowest of three; it is untested on the Thor |
-| **Turnip rendering** ° | Automatic · GMEM · sysmem | How Turnip draws. Leave on automatic |
+| **Turnip rendering** | Automatic · GMEM · sysmem | How Turnip draws. Leave on automatic: sysmem was no faster on the Duo, and GMEM is untested |
 | **MSAA** ° | Off · on | The game's own edge smoothing. Costs graphics power |
 | **Texture readback** ° | Careful · fast · full · off | Leave on careful. The others are reported to make fighters, ropes, clothing or skin go wrong, or to be slow |
 | **Direct picture copies** | On · off | Less work for the graphics chip. Switch off if something looks wrong |

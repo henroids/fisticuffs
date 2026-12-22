@@ -94,6 +94,8 @@ expensive way: move the contents to the four-sample image, paint over them, and 
 ## What did not help
 
 - **Upscaling:** FSR and bilinear take the same time on the Duo.
+- **Turnip rendering straight to memory** (sysmem) on the Duo: 24.5 FPS and 37.2 ms, against 24.7 and 37.4 on
+  automatic (build 37).
 - **Another driver:** on the Duo, Turnip Duo v5.1 is ahead of Turnip Gen8 V39 and of Qualcomm's by about
   one picture a second.
 

@@ -92,7 +92,7 @@ and crackles at times: a player's report.
 - **Smaller picture.** Dark Souls 2 runs at 23 FPS at 720p on an Adreno 710, and at 25 to 30 at 540p. That trades looks for speed,
   so it needs the owner's OK. In Table Tennis it gained nothing.
 - **Straight to memory** (Turnip's *sysmem*) is the default of several ports on the Adreno 710, 720 and **722, the Duo's**. Our
-  setting is *automatic*. A quick test on the Duo: **Advanced > Turnip rendering > direct (sysmem)**.
+  setting is *automatic*. Tested on the Duo with build 37: no difference (24.5 and 24.7 FPS).
 - **Mali and older chips** need more than speed: other texture formats and workarounds for their drivers.
 
 ## What confirms our way

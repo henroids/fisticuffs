@@ -36,7 +36,8 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - **Now** the mix gets quieter for the moment of a peak, and a gap fades out and in within 2 ms. With made-up
   hits: 3134 cut-off samples before, none now; sound below the limit stays exactly the same.
 - **New in "audio stats":** frames turned down, and callbacks so late that Android ran dry by itself, which was not visible.
-- **Retroid Pocket Duo, build 37:** about 25 FPS in the ring, the same as build 36.
+- **Retroid Pocket Duo, build 37:** about 25 FPS in the ring, the same as build 36. With Turnip rendering on
+  direct (sysmem) 24.5 instead of 24.7, so no difference.
 
 ## Build 38
 

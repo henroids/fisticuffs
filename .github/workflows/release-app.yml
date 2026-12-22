@@ -86,6 +86,11 @@ jobs:
             echo "::notice::Build $build is already published"
             exit 0
           fi
+          # Signed with the owner's key, or phones refuse the update.
+          key="$(keytool -exportcert -keystore "$RUNNER_TEMP/app.keystore" -storepass fisticuffs \
+            -alias fisticuffs 2> /dev/null | sha256sum | cut -d' ' -f1)"
+          build/android/sdk/build-tools/35.0.0/apksigner verify --print-certs dist/Fisticuffs-app.apk | tee certs.txt
+          grep -q "SHA-256 digest: $key" certs.txt || { echo "::error::Not signed with the release key"; exit 1; }
           cp dist/Fisticuffs-app.apk "Fisticuffs-$build.apk"
           # "What's new": the message of the commit "v<build>: ...".
           commit="$(git log -1 --format=%h --grep="^v$build:")"

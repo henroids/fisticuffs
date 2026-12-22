@@ -46,6 +46,11 @@ jobs:
           path: .ccache
           key: ccache-${{ github.run_id }}
           restore-keys: ccache-
+      # Gradle's libraries, saved as soon as a build has them all.
+      - uses: actions/cache@v4
+        with:
+          path: build/android/gradle-home/caches/modules-2
+          key: gradle-${{ hashFiles('android/**/*.gradle') }}
       - name: Android SDK
         run: |
           # The runner's variables name its own Android tools, removed above.

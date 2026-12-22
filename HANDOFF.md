@@ -189,6 +189,10 @@ scripts/build-android.sh app                     # app without the game → dist
     in the SDK's `include/` changes the `abi` id (`scripts/pack-ids.sh`) and he must run
     `build.sh` again: batch those and tell him. Changes in `project/` only make the pack
     "older"; it keeps working.
+- **Leaving the game (build 13):** Back or Select + Start opens "Quit to the menu?"
+  (`GameActivity.askToQuit`), as in Black Mesa Tennis. The SDK ends the process on quit, so
+  `GameActivity` runs in its own process, `:game`: static fields are not shared with the
+  launcher, and only the launcher may write shared preferences.
 - **Logs (build 12):** with a GitHub key set in Settings, each finished run is sent to the
   private repository `henroids/fisticuffs-logs` as `logs/Fisticuffs-logs_<device>_<date>.zip`
   (`LogUpload.java`; same contents as "Export logs"). Read them there.

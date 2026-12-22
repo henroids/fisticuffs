@@ -1,12 +1,15 @@
 // Modified for Fisticuffs (see NOTICE).
 package io.github.fncreborn.android;
 
+import android.app.Dialog;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
 import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -16,7 +19,11 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import org.libsdl.app.SDLActivity;
@@ -51,6 +58,9 @@ public class GameActivity extends SDLActivity {
     private long fpsLastCount = -1;
     private long fpsLastTime;
     private TouchControls touchControls;
+    private boolean selectHeld;
+    private boolean startHeld;
+    private Dialog quitDialog;
 
     // Frame rate counter: off, the frame rate, or the frame rate with CPU and
     // GPU load and temperatures.
@@ -232,7 +242,87 @@ public class GameActivity extends SDLActivity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         hideTouchControlsForController(event.getDevice());
+        int code = event.getKeyCode();
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        if (code == KeyEvent.KEYCODE_BACK) {
+            if (down && event.getRepeatCount() == 0) {
+                askToQuit();
+            }
+            return true;
+        }
+        if (code == KeyEvent.KEYCODE_BUTTON_SELECT) {
+            selectHeld = down;
+        } else if (code == KeyEvent.KEYCODE_BUTTON_START) {
+            startHeld = down;
+        }
+        if (down && selectHeld && startHeld) {
+            // The pop-up takes the releases, so the game gets them here; otherwise
+            // it would think the first of the two buttons is still held.
+            release(event, KeyEvent.KEYCODE_BUTTON_SELECT);
+            release(event, KeyEvent.KEYCODE_BUTTON_START);
+            selectHeld = startHeld = false;
+            askToQuit();
+            return true;
+        }
         return super.dispatchKeyEvent(event);
+    }
+
+    private void release(KeyEvent pressed, int code) {
+        super.dispatchKeyEvent(new KeyEvent(pressed.getDownTime(), pressed.getEventTime(),
+                KeyEvent.ACTION_UP, code, 0, 0, pressed.getDeviceId(), 0, pressed.getFlags(),
+                pressed.getSource()));
+    }
+
+    @Override
+    public void onBackPressed() {
+        askToQuit();
+    }
+
+    /** Back, or Select and Start together: stay in the game or go to the launcher. */
+    private void askToQuit() {
+        if (quitDialog != null && quitDialog.isShowing()) {
+            return;
+        }
+        LinearLayout frame = new LinearLayout(this);
+        frame.setGravity(Gravity.CENTER);
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        frame.addView(column, new LinearLayout.LayoutParams(Ui.dp(this, 380),
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout panel = Ui.panel(this, column);
+        panel.addView(Ui.title(this, "Quit to the menu?", 20));
+        panel.addView(Ui.text(this, "The game closes. A fight in progress is lost.", 14, Ui.MUTED));
+        quitDialog = new Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+        View stay = Ui.button(this, panel, "Keep playing", false, v -> quitDialog.dismiss());
+        Ui.button(this, panel, "Quit to menu", false, v -> {
+            quitDialog.dismiss();
+            quitToLauncher();
+        });
+        frame.setBackgroundColor(0xAA000000);
+        quitDialog.setContentView(frame);
+        quitDialog.setOnDismissListener(dialog -> hideSystemBars(getWindow()));
+        quitDialog.show();
+        quitDialog.getWindow().setLayout(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT);
+        hideSystemBars(quitDialog.getWindow());
+        stay.requestFocus();
+    }
+
+    private static void hideSystemBars(Window window) {
+        WindowInsetsController bars = window.getInsetsController();
+        if (bars != null) {
+            bars.hide(WindowInsets.Type.systemBars());
+            bars.setSystemBarsBehavior(
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        }
+    }
+
+    private void quitToLauncher() {
+        // The launcher that is already open, not a second one on top of it.
+        startActivity(new Intent(this, LauncherActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        finish();
     }
 
     @Override
@@ -355,7 +445,19 @@ public class GameActivity extends SDLActivity {
         }
         fpsView = null;
         touchControls = null;
+        if (quitDialog != null) {
+            quitDialog.dismiss();
+        }
         handler.removeCallbacksAndMessages(null);
+        // The game ends its process itself when it is told to quit (below). If it hangs
+        // instead, it must not go on using the battery, and it cannot start twice in
+        // one process. The launcher is in another one (AndroidManifest.xml).
+        Thread end = new Thread(() -> {
+            SystemClock.sleep(3000);
+            Process.killProcess(Process.myPid());
+        }, "EndProcess");
+        end.setDaemon(true);
+        end.start();
         super.onDestroy();
     }
 

@@ -153,6 +153,9 @@ GitHub builds and publishes it (`.github/workflows/release-app.yml`) whenever
    (the format other Android emulators use).
 5. Tap **Play**.
 
+To leave the game, press **Select + Start** together, or **Back**, and choose
+**Quit to menu**.
+
 A controller works best. Without one, on-screen touch controls appear. The
 movement stick and the punch stick appear where your thumbs land in the lower
 left and lower right. Lean / Body, Push, Power and Block sit along the top edge

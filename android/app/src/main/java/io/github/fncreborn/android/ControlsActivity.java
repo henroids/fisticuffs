@@ -108,7 +108,8 @@ public class ControlsActivity extends Activity {
         hint.setText(listeningRow >= 0
                 ? "Press the controller button that should act as " + INPUTS[listeningRow][1]
                         + ". Touch the screen to cancel."
-                : "Choose a game button, then press the controller button to use for it.");
+                : "Choose a game button, then press the controller button to use for it.\n"
+                        + "In the game, Select + Start (or Back) returns to this menu.");
     }
 
     private void save() {

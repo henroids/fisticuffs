@@ -48,8 +48,11 @@
             android:configChanges="orientation|screenSize|keyboardHidden|keyboard|navigation|uiMode"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- In a process of its own: the game ends by ending its process, and the
+             launcher has to survive that. -->
         <activity
             android:name=".GameActivity"
+            android:process=":game"
             android:exported="false"
             android:launchMode="singleInstance"
             android:screenOrientation="sensorLandscape"

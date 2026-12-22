@@ -1,8 +1,5 @@
-# Less delay and clearer hits. Android's low-latency mode with 21 ms callbacks, instead of
-# its music path with 43 ms ones that came in pairs every 80 ms. The game's bass channel is
-# mixed in (it was left out) and the echo channels are turned down to a quarter, which the
-# owner chose for Black Mesa Tennis (its F13). "audio stats" says how loud the sound was.
-# Switches: audio_low_latency, audio_device_sample_frames, audio_clear_hits.
+# fnc_sound_test (temporary, launcher: "Punch sound test") compares mixes: the owner hears
+# that punches do not sound like the original.
 --- a/src/audio/sdl/sdl_audio_driver.cpp
 +++ b/src/audio/sdl/sdl_audio_driver.cpp
 @@ -12,6 +12,7 @@
@@ -34,7 +31,7 @@
  #else
  constexpr bool kDefaultAudioStats = false;
  constexpr int32_t kDefaultAudioChannels = 0;
-@@ -95,6 +94,11 @@
+@@ -95,6 +94,17 @@
                      "Let the game render audio frames at their real-time rate (one per 5.33 ms) "
                      "instead of in bursts the size of the device buffer");
  
@@ -43,17 +40,23 @@
 +                    "which stereo mixes leave out, as loud as the centre, and the rear channels "
 +                    "(echo) at a quarter. Off: the usual mix.");
 +
++// The console tells the game which speakers are connected, and the game mixes for them.
++REXCVAR_DEFINE_INT32(fnc_sound_test, 0, "Audio",
++                     "Temporary, to compare punches: 0 = as set, 1 = the usual stereo mix of the "
++                     "game's surround sound, 2 = the game is told it has stereo speakers")
++    .range(0, 2);
++
  namespace rex::audio::sdl {
  
  namespace {
-@@ -106,11 +110,33 @@
+@@ -106,11 +116,35 @@
    uint32_t callbacks = 0;
    uint32_t frames = 0;
    uint32_t silence = 0;
 +  uint32_t quiet = 0;      // frames from the game that hold no sound
 +  uint32_t clipped = 0;    // samples at full scale
 +  float peak = 0.0f;       // of what goes to the device; 1 is full scale
-+  float bass_peak = 0.0f;  // of the game's bass channel
++  float channel_peak[6] = {};  // of the game's channels
    size_t queue_min = SIZE_MAX;
    size_t queue_max = 0;
  };
@@ -70,30 +73,35 @@
 +  }
 +  g_stats.quiet += peak == 0.0f;
 +  g_stats.peak = std::max(g_stats.peak, peak);
-+  // Channel order: front left and right, centre, bass, rear left and right.
-+  const float* bass = guest_frame + 3 * channel_samples;
-+  for (uint32_t i = 0; i < channel_samples; ++i) {
-+    g_stats.bass_peak = std::max(g_stats.bass_peak, std::fabs(rex::byte_swap(bass[i])));
++  for (uint32_t channel = 0; channel < 6; ++channel) {
++    const float* samples = guest_frame + channel * channel_samples;
++    for (uint32_t i = 0; i < channel_samples; ++i) {
++      g_stats.channel_peak[channel] =
++          std::max(g_stats.channel_peak[channel], std::fabs(rex::byte_swap(samples[i])));
++    }
 +  }
 +}
 +
  // For audio_dump_seconds. Only touched from SDL's audio thread.
  struct AudioDump {
    std::FILE* file = nullptr;
-@@ -396,7 +422,11 @@
+@@ -396,7 +430,14 @@
      return;
    }
    // Snapshot once. A change mid-callback would split the frame across two mixes.
 -  const StereoFold fold = GetStereoFold();
 +  StereoFold fold = GetStereoFold();
-+  if (REXCVAR_GET(audio_clear_hits)) {
++  if (REXCVAR_GET(fnc_sound_test) == 2) {
++    // Two channels in, two out: no room needed for the others.
++    fold.scale = 0.8f;
++  } else if (REXCVAR_GET(fnc_sound_test) == 0 && REXCVAR_GET(audio_clear_hits)) {
 +    fold.lfe = fold.center;
 +    fold.surround = 0.25f;
 +  }
    const SurroundMix mix = GetSurroundMix();
    const float gain = GetOutputGain();
    const bool stats_enabled = REXCVAR_GET(audio_stats);
-@@ -450,6 +480,9 @@
+@@ -450,6 +491,9 @@
              break;
          }
        }
@@ -103,18 +111,71 @@
        DumpFrame(data, sample_count, driver->sdl_device_channels_, frame_frequency_);
        if (!SDL_PutAudioStreamData(stream, data, len)) {
          REXAPU_ERROR("SDL_PutAudioStreamData() failed: {}", SDL_GetError());
-@@ -477,11 +510,12 @@
+@@ -475,13 +519,18 @@
+     const uint64_t window_ns = now_ns - g_stats.window_start_ns;
+     if (window_ns >= 5000000000ull) {
        const double seconds = double(window_ns) / 1e9;
++      // Front left and right, centre, bass, rear left and right.
++      const float* channel = g_stats.channel_peak;
        REXAPU_INFO(
            "audio stats: {:.1f} s, {} callbacks (longest gap {} ms), {:.1f} frames/s played "
 -          "(real time is {:.1f}), {} silent frames inserted, queue {}-{} frames",
 +          "(real time is {:.1f}), {} silent frames inserted, queue {}-{} frames, "
-+          "peak {:.2f}, bass {:.2f}, {} samples clipped, {} frames without sound",
++          "peak {:.2f}, bass {:.2f}, {} samples clipped, {} frames without sound, "
++          "front {:.2f} {:.2f}, centre {:.2f}, rear {:.2f} {:.2f}",
            seconds, g_stats.callbacks, g_stats.max_gap_ns / 1000000ull,
            double(g_stats.frames) / seconds, double(frame_frequency_) / double(channel_samples_),
            g_stats.silence, g_stats.queue_min == SIZE_MAX ? 0 : g_stats.queue_min,
 -          g_stats.queue_max);
-+          g_stats.queue_max, g_stats.peak, g_stats.bass_peak, g_stats.clipped, g_stats.quiet);
++          g_stats.queue_max, g_stats.peak, channel[3], g_stats.clipped, g_stats.quiet, channel[0],
++          channel[1], channel[2], channel[4], channel[5]);
        g_stats = AudioStats{};
        g_stats.window_start_ns = now_ns;
        g_stats.last_callback_ns = now_ns;
+--- a/src/kernel/xboxkrnl/xboxkrnl_audio.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_audio.cpp
+@@ -12,6 +12,7 @@
+ // Disable warnings about unused parameters for kernel functions
+ #pragma GCC diagnostic ignored "-Wunused-parameter"
+ 
++#include <rex/cvar.h>
+ #include <rex/audio/audio_system.h>
+ #include <rex/kernel/xboxkrnl/private.h>
+ #include <rex/logging.h>
+@@ -21,11 +22,14 @@
+ #include <rex/system/kernel_state.h>
+ #include <rex/system/xtypes.h>
+ 
++REXCVAR_DECLARE(int32_t, fnc_sound_test);  // sdl_audio_driver.cpp
++
+ namespace rex::kernel::xboxkrnl {
+ using namespace rex::system;
+ 
+ u32 XAudioGetSpeakerConfig_entry(mapped_u32 config_ptr) {
+-  *config_ptr = 0x00010001;
++  // Digital surround and analog stereo, or (test) only the latter, as on most televisions.
++  *config_ptr = REXCVAR_GET(fnc_sound_test) == 2 ? 0x00000001 : 0x00010001;
+   return X_ERROR_SUCCESS;
+ }
+ 
+--- a/src/kernel/xboxkrnl/xboxkrnl_xconfig.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_xconfig.cpp
+@@ -22,6 +22,8 @@
+ #include <rex/system/user_module.h>
+ #include <rex/system/xtypes.h>
+ 
++REXCVAR_DECLARE(int32_t, fnc_sound_test);  // sdl_audio_driver.cpp
++
+ namespace rex::kernel::xboxkrnl {
+ 
+ X_STATUS xeExGetXConfigSetting(uint16_t category, uint16_t setting, void* buffer,
+@@ -69,7 +71,8 @@
+           break;
+         case 0x000B:  // XCONFIG_USER_AUDIO_FLAGS
+           setting_size = 4;
+-          memory::store_and_swap<uint32_t>(value, 0x00010001);
++          memory::store_and_swap<uint32_t>(
++              value, REXCVAR_GET(fnc_sound_test) == 2 ? 0x00000001 : 0x00010001);
+           break;
+         case 0x000C:  // XCONFIG_USER_RETAIL_FLAGS
+           setting_size = 4;

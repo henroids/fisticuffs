@@ -1,0 +1,130 @@
+# Temporary: watches the game's own checks whether a fighter, venue or costume is locked, to
+# learn what they are asked and answer ([FNC-LOCK] in the log). Changes nothing. Build 23
+# found the checks by name. Goes with the build that uses the answer.
+--- a/src/system/CMakeLists.txt
++++ b/src/system/CMakeLists.txt
+@@ -3,6 +3,7 @@
+     embedded_metadata.cpp
+     achievement_manager.cpp
+     achievements.cpp
++    fnc_unlock_trace.cpp
+     kernel_state.cpp
+     xmemory.cpp
+     kernel_module.cpp
+--- a/src/system/kernel_state.cpp
++++ b/src/system/kernel_state.cpp
+@@ -49,6 +49,9 @@
+ 
+ namespace rex::system {
+ 
++void WatchLockChecks(memory::Memory* memory,
++                     runtime::FunctionDispatcher* dispatcher);  // fnc_unlock_trace.cpp
++
+ constexpr uint32_t kDeferredOverlappedDelayMillis = 100;
+ 
+ // This is a global object initialized with the XboxkrnlModule.
+@@ -556,6 +559,7 @@
+ 
+   SetExecutableModule(module);
+   REXSYS_DEBUG("KernelState: Preparing module launch...");
++  WatchLockChecks(memory_, function_dispatcher_);
+ 
+   // Create a thread to run in.
+   // We start suspended so the caller can inspect/attach before resume.
+--- /dev/null
++++ b/src/system/fnc_unlock_trace.cpp
+@@ -0,0 +1,94 @@
++// Fisticuffs, temporary: watches the game's own checks whether a fighter, a venue or a
++// costume is locked (IsCharacterLocked and so on, found by build 23), to learn what they are
++// asked and what they answer. Changes nothing. Goes with the build that uses the answer.
++
++#include <array>
++#include <cstdint>
++#include <mutex>
++#include <set>
++#include <string>
++
++#include <rex/logging.h>
++#include <rex/ppc/context.h>
++#include <rex/ppc/func.h>
++#include <rex/system/function_dispatcher.h>
++#include <rex/system/kernel_state.h>
++#include <rex/system/xmemory.h>
++#include <rex/types.h>
++
++namespace rex::system {
++namespace {
++
++struct Check {
++  const char* name;
++  uint32_t address;
++  PPCFunc* original;
++};
++std::array<Check, 3> checks = {{{"character", 0x82DEBCA8, nullptr},
++                                {"costume", 0x82DEBD10, nullptr},
++                                {"venue", 0x82DEBD90, nullptr}}};
++
++uint32_t Word(const uint8_t* base, uint32_t address) {
++  return rex::byte_swap(*reinterpret_cast<const uint32_t*>(base + address));
++}
++
++// The menus are scripts: a native function gets its arguments by number, as values that
++// another function turns into an integer.
++int32_t Argument(const PPCContext& at_call, uint8_t* base, int index) {
++  PPCContext ctx = at_call;
++  ctx.r3.u64 = uint64_t(index);
++  runtime::ResolveIndirectFunction(0x825B1908)(ctx, base);
++  runtime::ResolveIndirectFunction(0x825AE3F8)(ctx, base);
++  return int32_t(ctx.r3.u32);
++}
++
++template <size_t kIndex>
++void Watch(PPCContext& ctx, uint8_t* base) {
++  const Check& check = checks[kIndex];
++  const int32_t argument = Argument(ctx, base, 0);
++  check.original(ctx, base);
++  const uint32_t value = ctx.r3.u32;
++  std::string line = fmt::format("{} {}: ", check.name, argument);
++  // An answer is a small object: flags with its type at +4, its contents at +8.
++  if (value >= 0x40000000 && value < 0xC0000000) {
++    line += fmt::format("{:08X} {:08X}", Word(base, value + 4), Word(base, value + 8));
++  } else {
++    line += fmt::format("returned {:08X}", value);
++  }
++  static std::mutex mutex;
++  static std::set<std::string> seen;
++  std::lock_guard<std::mutex> lock(mutex);
++  if (seen.size() < 500 && seen.insert(line).second) {
++    REXSYS_INFO("[FNC-LOCK] {}", line);
++  }
++}
++
++}  // namespace
++
++void WatchLockChecks(memory::Memory* memory, runtime::FunctionDispatcher* dispatcher) {
++  const uint8_t* base = memory->virtual_membase();
++  constexpr std::array<PPCFunc*, 3> kWatchers = {&Watch<0>, &Watch<1>, &Watch<2>};
++  for (size_t i = 0; i < checks.size(); ++i) {
++    Check& check = checks[i];
++    check.original = dispatcher->GetFunction(check.address);
++    if (!check.original) {
++      REXSYS_WARN("[FNC-LOCK] {}: there is no function at {:08X}", check.name, check.address);
++      continue;
++    }
++    // Which functions the check calls, to find what decides.
++    std::string calls;
++    for (uint32_t pc = check.address; pc < check.address + 0x100; pc += 4) {
++      const uint32_t code = Word(base, pc);
++      if (code == 0x4E800020) {  // blr
++        break;
++      }
++      if ((code & 0xFC000003) == 0x48000001) {  // bl
++        calls += fmt::format(" {:08X}", pc + uint32_t(int32_t(code << 6) >> 6 & ~3));
++      }
++    }
++    dispatcher->SetFunction(check.address, kWatchers[i]);
++    REXSYS_INFO("[FNC-LOCK] watching {} at {:08X}, which calls{}", check.name, check.address, calls);
++  }
++}
++
++}  // namespace rex::system

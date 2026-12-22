@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 23):** steps 1 and 2 are done for the Thor: a steady 30 FPS in the ring, GPU
+**Status (build 24):** steps 1 and 2 are done for the Thor: a steady 30 FPS in the ring, GPU
 ~75% busy at ~625 MHz, CPU ~2.8 cores; without the limit about 42 FPS with the GPU full.
 Step 4 (F15, build 15) took passes from 143 to 91 a frame, but not the GPU's work: tile
 loads and stores are not the bottleneck here. Test A (no unchanged check) changed nothing either,
@@ -21,10 +21,13 @@ so the defaults stay. Next for the load: what
 the GPU does per pass (step 6). Build 17 has ARM memory
 barriers in the recompiled code (crash, lost sound), fine in the first four
 runs with the new game pack, and low-latency sound, which the owner likes. Build 19 has
-the owner's "Referee: Hidden" (`hide-referee.patch`), not seen working yet. Build 22 pauses the game in the
+the owner's "Referee: Hidden" (`hide-referee.patch`), which works. Build 22 pauses the game in the
 background (`pause-in-background.patch`), untested. Owner's request, open: unlock all fighters and venues;
-build 23 logs clues
-(`unlock-clues.patch`, read `[FNC-LOCK]`; remove it when used). Only what is earned by playing: content that was sold comes from
+the game's checks are
+`IsCharacterLocked` 82DEBCA8, `IsCostumeLocked` 82DEBD10, `IsVenueLocked` 82DEBD90; build 24 logs what they
+answer (`unlock-trace.patch`, `[FNC-LOCK]`; remove it when used). Also open: a freeze in `rwfilesys` when
+skipping the break between rounds (read `[FNC-FAULT]`), and punches that don't sound like the original
+("Punch sound test", A and B). Only what is earned by playing: content that was sold comes from
 his own DLC packages. Every round
 is in `docs/DEVLOG.md`; keep it, the tables in
 `README.md` and this file current with every build. `tools/log_summary.py` makes the numbers.

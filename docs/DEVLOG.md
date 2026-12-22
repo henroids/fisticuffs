@@ -26,6 +26,20 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 24
+
+- **The referee setting works** (owner, builds 21 and 23): only he is gone; the cornermen and the
+  ring girl stay.
+- **Freeze** (build 23, when skipping the break between rounds): the game's file-loading thread
+  (`rwfilesys`) wrote to an empty address right after the replay files were deleted, and was sent
+  back to the same instruction forever. Where in the game is unknown, so such an error now ends the
+  app and logs the functions it happened in. The cause is still open.
+- **Fighters:** build 23 found the game's own checks: `IsCharacterLocked`, `IsVenueLocked` and
+  `IsCostumeLocked`. This build logs what they are asked and answer when the menus use them.
+- **Punches still don't sound like the original.** Nothing was stuck in the settings. To compare,
+  "Punch sound test": A is the usual stereo mix of the game's surround sound; B tells the game that
+  it has stereo speakers, so that it mixes for them itself, as on a TV.
+
 ## Build 23
 
 - **Looking for how fighters are locked.** The owner has only the starting roster, so the aim is the

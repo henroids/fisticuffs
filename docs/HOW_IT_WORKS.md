@@ -122,6 +122,8 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Stereo sound** (`stereo-sound.patch`). Android's low-latency mode and smaller buffers, the game's
   bass channel mixed in, and less of its echo channels.
 - **Select button** (`back-button-count.patch`). The camera switch works on Android.
+- **Fault report** (`fault-report.patch`). A bad memory access ends the app and logs the game
+  functions it happened in, instead of being tried again forever.
 - **Pause in the background** (`pause-in-background.patch`). While another app covers the game, its
   clock stops and its threads wait.
 - **Hidden referee** (`hide-referee.patch`). Leaves out the draws of his vertex shaders, and those of

@@ -1,0 +1,121 @@
+# A bad memory access that nothing can handle ends the app, with the game functions it
+# happened in ([FNC-FAULT] in the log). It used to be tried again forever: build 23 froze that
+# way when a round's break was skipped, and wrote 20 MB of log without saying where.
+--- a/src/core/exception_handler_posix.cpp
++++ b/src/core/exception_handler_posix.cpp
+@@ -49,6 +49,9 @@
+ // Executed in order.
+ std::pair<ExceptionHandler::Handler, void*> handlers_[kMaxHandlerCount];
+ 
++// Set by function_dispatcher.cpp, which knows the game's functions.
++void (*unhandled_fault_reporter)(uint64_t pc, uint64_t lr, uint64_t fp) = nullptr;
++
+ static void ExceptionHandlerCallback(int signal_number, siginfo_t* signal_info,
+                                      void* signal_context) {
+ #if REX_PLATFORM_MAC
+@@ -417,6 +420,17 @@
+       return;
+     }
+   }
++
++  // Nothing can handle this one. Returning would only run into it again, forever, so
++  // write down where it happened and leave it to the system, which ends the app.
++#if REX_ARCH_ARM64 && !REX_PLATFORM_MAC
++  if (unhandled_fault_reporter) {
++    unhandled_fault_reporter(thread_context.pc, thread_context.x[30], thread_context.x[29]);
++  }
++#endif
++  sigaction(signal_number,
++            signal_number == SIGILL ? &original_sigill_handler_ : &original_sigsegv_handler_,
++            nullptr);
+ }
+ 
+ void ExceptionHandler::Install(Handler fn, void* data) {
+--- a/src/system/function_dispatcher.cpp
++++ b/src/system/function_dispatcher.cpp
+@@ -13,6 +13,14 @@
+  *              role as a function dispatch table rather than a CPU emulator.
+  */
+ 
++#include <dlfcn.h>
++
++#include <algorithm>
++#include <mutex>
++#include <string>
++#include <utility>
++#include <vector>
++
+ #include <rex/assert.h>
+ #include <rex/dbg.h>
+ #include <rex/logging.h>
+@@ -23,6 +31,10 @@
+ #include <rex/system/function_dispatcher.h>
+ #include <rex/system/thread_state.h>
+ 
++namespace rex::arch {
++extern void (*unhandled_fault_reporter)(uint64_t pc, uint64_t lr, uint64_t fp);
++}
++
+ namespace rex::runtime {
+ 
+ namespace {
+@@ -32,6 +44,47 @@
+   return runtime ? runtime->function_dispatcher() : nullptr;
+ }
+ 
++// The game's functions by where they are in this process, to name them in a crash.
++std::mutex host_functions_mutex;
++std::vector<std::pair<uint64_t, uint32_t>> host_functions;
++
++std::string DescribeCode(uint64_t address) {
++  Dl_info info = {};
++  if (!dladdr(reinterpret_cast<void*>(address), &info) || !info.dli_fname) {
++    return fmt::format("{:016X}", address);
++  }
++  const std::string path = info.dli_fname;
++  std::string text = fmt::format("{}+{:X}", path.substr(path.rfind('/') + 1),
++                                 address - reinterpret_cast<uint64_t>(info.dli_fbase));
++  const auto next = std::upper_bound(host_functions.begin(), host_functions.end(),
++                                     std::pair<uint64_t, uint32_t>(address, UINT32_MAX));
++  if (next != host_functions.begin() && next != host_functions.end()) {
++    text += fmt::format(" sub_{:08X}+{:X}", std::prev(next)->second, address - std::prev(next)->first);
++  } else if (info.dli_sname) {
++    text += std::string(" ") + info.dli_sname;
++  }
++  return text;
++}
++
++// Runs in the signal handler, once: the process ends after it.
++void ReportUnhandledFault(uint64_t pc, uint64_t lr, uint64_t fp) {
++  std::sort(host_functions.begin(), host_functions.end());
++  REXCPU_ERROR("[FNC-FAULT] at {}", DescribeCode(pc));
++  REXCPU_ERROR("[FNC-FAULT] from {}", DescribeCode(lr));
++  // Frame pointers lead from caller to caller, up the stack.
++  for (int depth = 0; depth < 24 && fp && !(fp & 15); ++depth) {
++    const uint64_t* frame = reinterpret_cast<const uint64_t*>(fp);
++    if (!frame[1]) {
++      break;
++    }
++    REXCPU_ERROR("[FNC-FAULT] #{} {}", depth, DescribeCode(frame[1]));
++    if (frame[0] <= fp) {
++      break;
++    }
++    fp = frame[0];
++  }
++}
++
+ }  // namespace
+ 
+ static void InvalidFunctionTrap(PPCContext& ctx, uint8_t* /*base*/) {
+@@ -250,6 +303,11 @@
+ }
+ 
+ bool FunctionDispatcher::SetFunction(uint32_t guest_address, ::PPCFunc* func) {
++  if (func) {
++    std::lock_guard<std::mutex> lock(host_functions_mutex);
++    host_functions.emplace_back(reinterpret_cast<uint64_t>(func), guest_address);
++    rex::arch::unhandled_fault_reporter = &ReportUnhandledFault;
++  }
+   std::lock_guard<std::recursive_mutex> lock(dispatch_mutex_);
+   assert_true(!module_tables_.empty());
+ 

@@ -68,10 +68,11 @@ In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs
 | 16 | No crash when quitting | Quit cleanly both times |
 | 17 | Fixes for the crash and the lost sound, less sound delay, clearer punches | Sound good, no gaps. No crash in the first four runs with the new game pack |
 | 18 | A tool to find what draws the referee | Found him: he has five shaders of his own |
-| 19 | **Referee: Shown / Hidden** | Waiting for a test |
+| 19 | **Referee: Shown / Hidden** | **Works**: only he is gone |
 | 20, 21 | Launcher: Referee in the top row, DLC and credits in Settings | |
 | 22 | The game pauses while another app covers it | Waiting for a test. Before, Android closed the game after about 2.5 minutes |
-| 23 | A search for how the game locks its story fighters | Waiting for a log |
+| 23 | A search for how the game locks its story fighters | Found the checks it uses. One freeze when skipping the break between rounds |
+| 24 | A report instead of a freeze; watches the lock checks; punch sounds to compare | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -177,6 +178,7 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 ## Known issues
 
+- The game can freeze when the break between rounds is skipped (seen once, being looked into).
 - Above 30 FPS, knockouts happen more often than they should.
 - Switching to another app pauses the game, but Android can still close it when it needs the memory.
 - Android can show "isn't responding" while the game plays on. Tap **Wait**.

@@ -35,6 +35,7 @@ public class LauncherActivity extends Activity {
     private static final int REQUEST_PICK_LOSSLESS = 3;
     private static final int REQUEST_PICK_DLC = 4;
     private static final int REQUEST_SAVE_LOGS = 5;
+    private static final int REQUEST_PICK_PACK = 6;
     // The launcher's pages.
     private static final int HOME = 0, SETTINGS = 1, ADVANCED = 2, DLC = 3;
     // The values the game accepts (see FNCReborn.toml).
@@ -89,7 +90,17 @@ public class LauncherActivity extends Activity {
     private TextView dlcStatus;
     private Button dlcRemoveButton;
     private boolean dlcCopying;
-    private View exportButton;
+    private TextView exportButton;
+    private Button packButton;
+    private Button updateButton;
+    private Ui.Row updateRow;
+    private Ui.Row packRow;
+    private Ui.Row logsRow;
+    // One check for updates each time the app is opened.
+    private static boolean updateChecked;
+    private static Updater.Release update;
+    private boolean updating;
+    private final Runnable sendNewLogs = this::sendNewLogs;
     private boolean exporting;
     private Ui.Row frameRateButton;
     private Ui.Row resolutionButton;
@@ -132,10 +143,19 @@ public class LauncherActivity extends Activity {
         Ui.Page page = Ui.page(this, "Fisticuffs");
         // What just happened or went wrong; above the pages, so it shows on each.
         notice = Ui.card(this, page.column);
+        updateButton = Ui.button(this, page.column, "", true, v -> installUpdate());
+        ((LinearLayout.LayoutParams) updateButton.getLayoutParams()).setMargins(
+                0, 0, 0, Ui.dp(this, 12));
         pages = new Ui.Pages(this, page, "Fisticuffs", "Settings", "Advanced", "DLC");
         homeButton = page.stripButton(this, "Back", v -> show(HOME));
         settingsButton = page.stripButton(this, "Settings", v -> show(SETTINGS));
-        exportButton = page.stripButton(this, "Export logs", v -> exportLogs());
+        exportButton = page.stripButton(this, "Export logs", v -> {
+            if (LogUpload.on(this)) {
+                sendLogs(true);
+            } else {
+                exportLogs();
+            }
+        });
         LinearLayout home = pages.get(HOME);
         LinearLayout settings = pages.get(SETTINGS);
         LinearLayout advanced = pages.get(ADVANCED);
@@ -178,6 +198,8 @@ public class LauncherActivity extends Activity {
         startButton = Ui.button(this, main, "Play", true, v -> startGame());
         accessButton = Ui.button(this, main, "Allow file access", false,
                 v -> requestAllFilesAccess());
+        packButton = Ui.button(this, main, "Select game pack (.zip)", true,
+                v -> pickFile(REQUEST_PICK_PACK));
         installButton = Ui.button(this, main, "Select disc image (.iso)", true,
                 v -> pickFile(REQUEST_PICK_ISO));
         cancelButton = Ui.button(this, main, "Cancel", false, v -> {
@@ -247,6 +269,12 @@ public class LauncherActivity extends Activity {
         });
         Ui.button(this, settings, "Remap buttons", false,
                 v -> startActivity(new Intent(this, ControlsActivity.class)));
+
+        Ui.section(this, settings, "App");
+        updateRow = Ui.row(this, settings, "Check for updates", v -> checkForUpdate(true));
+        packRow = Ui.row(this, settings, "Game pack", v -> pickFile(REQUEST_PICK_PACK));
+        logsRow = Ui.row(this, settings, "Send logs to GitHub", v -> askForLogKey());
+        Ui.button(this, settings, "Export logs to a file", false, v -> exportLogs());
 
         Ui.section(this, advanced, "GPU driver");
         maybeShowMaliNotice();
@@ -339,6 +367,10 @@ public class LauncherActivity extends Activity {
         if (savedInstanceState != null) {
             pages.select(savedInstanceState.getInt("page", HOME));
         }
+        if (!updateChecked) {
+            updateChecked = true;
+            checkForUpdate(false);
+        }
     }
 
     private String versionName() {
@@ -383,7 +415,7 @@ public class LauncherActivity extends Activity {
         new Thread(() -> {
             String result = success;
             try {
-                LogExporter.export(this, appInfo, destination.open());
+                LogExporter.export(this, appInfo, destination.open(), null);
                 afterSuccess.run();
             } catch (IOException | RuntimeException e) {
                 afterFailure.run();
@@ -397,6 +429,183 @@ public class LauncherActivity extends Activity {
                 refresh();
             });
         }, "LogExport").start();
+    }
+
+    private static String reason(Exception e) {
+        if (e instanceof java.net.UnknownHostException || e instanceof java.net.SocketException
+                || e instanceof java.net.SocketTimeoutException) {
+            return "no internet connection.";
+        }
+        return e.getMessage() != null ? e.getMessage() : e.toString();
+    }
+
+    /** asked: the player pressed the button, so he also hears that there is nothing new. */
+    private void checkForUpdate(boolean asked) {
+        if (updating) {
+            return;
+        }
+        if (asked) {
+            message = "Checking for updates...";
+            refresh();
+        }
+        new Thread(() -> {
+            Updater.Release found = null;
+            String result = "";
+            try {
+                found = Updater.check();
+                if (asked && found == null) {
+                    result = "This is the newest version (build " + BuildConfig.BUILD + ").";
+                }
+            } catch (IOException | RuntimeException e) {
+                result = asked ? "Could not check for updates: " + reason(e) : "";
+                android.util.Log.w("FNCReborn", "Update check failed", e);
+            }
+            final Updater.Release release = found;
+            final String done = result;
+            handler.post(() -> {
+                if (release != null) {
+                    update = release;
+                }
+                if (asked) {
+                    message = done;
+                }
+                refresh();
+            });
+        }, "UpdateCheck").start();
+    }
+
+    private void installUpdate() {
+        final Updater.Release release = update;
+        if (release == null || updating) {
+            return;
+        }
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            message = "Allow Fisticuffs to install apps, come back and press Update again.";
+            refresh();
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        updating = true;
+        message = "Downloading build " + release.build + "...";
+        refresh();
+        new Thread(() -> {
+            try {
+                File apk = Updater.download(this, release, percent -> handler.post(() ->
+                        notice.setText("Downloading build " + release.build + "... "
+                                + percent + "%")));
+                handler.post(() -> {
+                    message = "Installing build " + release.build
+                            + "... The app closes; open it again.";
+                    refresh();
+                });
+                Updater.install(this, apk, failure -> updateEnded(failure));
+            } catch (IOException | RuntimeException e) {
+                updateEnded("The update failed: " + reason(e));
+            }
+        }, "Update").start();
+    }
+
+    private void updateEnded(String result) {
+        handler.post(() -> {
+            updating = false;
+            message = result;
+            refresh();
+        });
+    }
+
+    /** The key for LogUpload: paste one to turn sending on, or turn it off. */
+    private void askForLogKey() {
+        boolean on = LogUpload.on(this);
+        android.widget.EditText key = new android.widget.EditText(this);
+        key.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        key.setHint(on ? "Paste a new key to replace the saved one" : "github_pat_...");
+        android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle("Send logs to GitHub")
+                .setMessage("After each game its logs go to your private repository "
+                        + LogUpload.REPO + ". Paste a GitHub key that can write to that "
+                        + "repository only. Never sent: game files and saves.")
+                .setView(key)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, which) -> {
+                    String text = key.getText().toString().trim();
+                    if (text.matches("[A-Za-z0-9_]+")) {
+                        LogUpload.setKey(this, text);
+                        sendLogs(true);
+                    } else if (!text.isEmpty()) {
+                        message = "That is not a GitHub key. It starts with github_pat_.";
+                        refresh();
+                    }
+                });
+        if (on) {
+            dialog.setNeutralButton("Turn off", (d, which) -> {
+                LogUpload.setKey(this, "");
+                message = "Logs are no longer sent.";
+                refresh();
+            });
+        }
+        dialog.show();
+    }
+
+    /** Back from a game: its log goes up once nothing has written to it for a while. */
+    private void sendNewLogs() {
+        handler.removeCallbacks(sendNewLogs);
+        if (exporting || !LogUpload.pending(this)) {
+            return;
+        }
+        if (LogUpload.settled(this)) {
+            sendLogs(false);
+        } else {
+            handler.postDelayed(sendNewLogs, LogUpload.SETTLED_MS / 2);
+        }
+    }
+
+    private void sendLogs(boolean asked) {
+        if (exporting) {
+            return;
+        }
+        exporting = true;
+        if (asked) {
+            message = "Sending the logs...";
+        }
+        refresh();
+        String appInfo = GameActivity.appInfo(this);
+        new Thread(() -> {
+            String result = "Logs sent.";
+            try {
+                LogUpload.send(this, appInfo, asked);
+            } catch (IOException | RuntimeException e) {
+                result = "Logs not sent: " + reason(e);
+            }
+            final String done = result;
+            handler.post(() -> {
+                exporting = false;
+                message = done;
+                refresh();
+            });
+        }, "LogUpload").start();
+    }
+
+    private void installPack(Uri zip) {
+        message = "Installing the game pack...";
+        refresh();
+        new Thread(() -> {
+            String result = "Game pack installed.";
+            try (InputStream in = getContentResolver().openInputStream(zip)) {
+                if (in == null) {
+                    throw new IOException("Could not open the selected file.");
+                }
+                GamePack.install(this, in);
+            } catch (IOException | RuntimeException e) {
+                result = e.getMessage() != null ? e.getMessage() : e.toString();
+            }
+            final String done = result;
+            handler.post(() -> {
+                message = done;
+                refresh();
+            });
+        }, "GamePack").start();
     }
 
     private void show(int index) {
@@ -476,6 +685,13 @@ public class LauncherActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refresh();
+        sendNewLogs();
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(sendNewLogs);
+        super.onPause();
     }
 
     private void refresh() {
@@ -483,11 +699,24 @@ public class LauncherActivity extends Activity {
         boolean access = Storage.hasAllFilesAccess();
         boolean installed = Storage.isGameInstalled(this);
 
+        GamePack.State pack = GamePack.state(this);
+        boolean packUsable = GamePack.usable(this);
+        boolean ready = installed && packUsable && !installing;
+
         StringBuilder text = new StringBuilder();
-        if (installing) {
+        if (!packUsable && !installing) {
+            text.append(pack == GamePack.State.MISSING
+                    ? "No game pack yet. Select Fisticuffs-game.zip, which the build on your PC "
+                            + "makes from your own disc."
+                    : "This version of the app needs a new game pack. Run the build on your PC "
+                            + "and select the new Fisticuffs-game.zip.");
+        } else if (installing) {
             text.append("Installing the game files...");
         } else if (installed) {
             text.append("Ready to play.");
+            if (pack == GamePack.State.OLD) {
+                text.append(" A newer game pack can be built on your PC.");
+            }
         } else {
             text.append("Game files not installed yet.\n\n")
                     .append("Select the disc image (.iso) of your own copy of Fight Night Champion ")
@@ -517,18 +746,42 @@ public class LauncherActivity extends Activity {
         text.append(gpu.isEmpty() ? "\n" : ", ")
                 .append(driver != null ? driver : "system driver");
         status.setText(text);
-        notice.setText(message);
-        notice.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
         boolean home = pages.selected() == HOME;
+        boolean offer = home && update != null && !updating && !installing;
+        String shown = message;
+        if (offer && shown.isEmpty()) {
+            shown = "Build " + update.build + " is out (this is build " + BuildConfig.BUILD + ")."
+                    + (update.notes.isEmpty() ? "" : "\n" + (update.notes.length() > 400
+                            ? update.notes.substring(0, 400) + "..." : update.notes));
+            if (!update.packAbi.isEmpty() && !update.packAbi.equals(GamePack.abi(this))) {
+                shown += "\nIt needs a new game pack: after updating, run the build on your PC "
+                        + "before you can play again.";
+            }
+        }
+        notice.setText(shown);
+        notice.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
+        updateButton.setVisibility(offer ? View.VISIBLE : View.GONE);
+        if (offer) {
+            updateButton.setText("Update to build " + update.build);
+        }
         homeButton.setVisibility(home ? View.GONE : View.VISIBLE);
         settingsButton.setVisibility(home ? View.VISIBLE : View.GONE);
 
         accessButton.setVisibility(!access && !installing ? View.VISIBLE : View.GONE);
-        installButton.setVisibility(!installed && !installing ? View.VISIBLE : View.GONE);
+        packButton.setVisibility(!packUsable && !installing ? View.VISIBLE : View.GONE);
+        installButton.setVisibility(!installed && packUsable && !installing ? View.VISIBLE : View.GONE);
         cancelButton.setVisibility(installing ? View.VISIBLE : View.GONE);
         progress.setVisibility(installing ? View.VISIBLE : View.GONE);
-        startButton.setVisibility(installed && !installing ? View.VISIBLE : View.GONE);
+        startButton.setVisibility(ready ? View.VISIBLE : View.GONE);
         exportButton.setEnabled(!exporting);
+        boolean sending = LogUpload.on(this);
+        exportButton.setText(sending ? "Send logs" : "Export logs");
+        updateRow.set("Build " + BuildConfig.BUILD, "Also checked each time the app opens");
+        packRow.set(pack == GamePack.State.MISSING ? "None" : "Build " + GamePack.build(this),
+                pack == GamePack.State.CURRENT ? "Up to date" : pack == GamePack.State.OLD
+                        ? "Works; a newer one can be built on your PC" : "Select the .zip your PC made");
+        logsRow.set(sending ? "On" : "Off", sending ? "After each game, to " + LogUpload.REPO
+                : "Needs a GitHub key");
         int frameRate = GameSettings.get(this, GameSettings.FRAME_RATE, 30);
         frameRateButton.set(frameRate + " fps", frameRate == 30
                 ? "The original, recommended"
@@ -589,7 +842,7 @@ public class LauncherActivity extends Activity {
                 dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
         profileButton.set(GameSettings.getFlag(this, GameSettings.PROFILE, false) ? "On" : "Off",
                 "Writes timings to FNCReborn.log");
-        for (View row : new View[] {frameRateCell, resolutionCell, frameRateButton, resolutionButton, msaaButton,
+        for (View row : new View[] {updateRow, packRow, frameRateCell, resolutionCell, frameRateButton, resolutionButton, msaaButton,
                 occlusionButton, shaderStorageButton, boundAreaButton, upscalerButton,
                 queuedFramesButton, submissionButton, readbackButton, fpsButton, hintsButton,
                 touchButton, touchVibrationButton, audioDriverButton, frameGenerationButton,
@@ -654,7 +907,7 @@ public class LauncherActivity extends Activity {
         driverButton.setVisibility(!installing ? View.VISIBLE : View.GONE);
         systemDriverButton.setVisibility(!installing && driver != null ? View.VISIBLE : View.GONE);
         // Nothing focused yet, or what was focused is gone.
-        if (home && installed && !installing && getCurrentFocus() == null) {
+        if (home && ready && getCurrentFocus() == null) {
             startButton.requestFocus();
         }
     }
@@ -719,6 +972,10 @@ public class LauncherActivity extends Activity {
         }
         if (requestCode == REQUEST_PICK_DRIVER) {
             installDriver(data.getData());
+            return;
+        }
+        if (requestCode == REQUEST_PICK_PACK) {
+            installPack(data.getData());
             return;
         }
         if (requestCode == REQUEST_PICK_LOSSLESS) {

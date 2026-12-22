@@ -52,9 +52,10 @@ renderer branch `1262a42`).
   builds, installs and tests.
 - **Legal rules (strict):**
   - Never put game code or data in the repo: no ISO, XEX, `.big` files, generated
-    (recompiled) sources, `.so` files or APKs.
-  - The owner uses his own legally obtained disc. **Never share or ask him to upload a
-    built APK**: it contains recompiled game code. That includes the APKs on upstream's
+    (recompiled) sources, `.so` files or APKs. The one APK that is published is the app
+    release (since build 12), which GitHub builds from this source without any game code.
+  - The owner uses his own legally obtained disc. **Never share or ask him to upload the
+    game pack** (`Fisticuffs-game.zip`, `libmain.so`): it is recompiled game code. That includes the APKs on upstream's
     Releases page; build from source instead. No links to game files.
   - Don't reproduce commercial artwork (cover/box art) in the app or docs.
 - **Licence:** upstream is **Apache-2.0**, based on FNC Reborn by Whompay (Apache-2.0).
@@ -139,8 +140,8 @@ Upstream's README and `docs/BUILDING.md`; Windows files (`setup.bat`, `installer
 ```sh
 scripts/setup-linux.sh /path/to/extracted-game   # SDK (patched, linux-amd64), codegen, Linux build
 scripts/install-android-sdk.sh                   # Android SDK + NDK r27c, once (accepts licences)
-scripts/build-android.sh                         # SDK for Android, libmain.so, APK
-# → dist/FNCReborn-android-debug.apk  (or "release"; signing via FNC_SIGNING_PROPERTIES)
+scripts/build-android.sh pack                    # game pack → dist/Fisticuffs-game.zip
+scripts/build-android.sh app                     # app without the game → dist/Fisticuffs-app.apk
 ```
 
 - **Game files:** the folder with `default.xex` and `databigs`, extracted from the ISO
@@ -164,7 +165,7 @@ scripts/build-android.sh                         # SDK for Android, libmain.so, 
   access" (`MANAGE_EXTERNAL_STORAGE`), installs about 5.5 GB of game files into private
   storage, and keeps saves, settings and `FNCReborn.log` in a shared `FNCReborn` folder.
 - **Changed in this fork (build 1):**
-  - `bash scripts/build.sh [disc.iso]` does everything and copies `Fisticuffs.apk` to the
+  - `bash scripts/build.sh [disc.iso]` does everything and copies `Fisticuffs-game.zip` to the
     Windows Downloads folder. `bash scripts/use_version.sh N` goes back to build N.
   - `scripts/stage-sdk.sh` applies `patches/series` to a clean SDK copy every build, stops
     at any failure, and updates only changed files. Our patches: `patches/fisticuffs/`.
@@ -176,6 +177,21 @@ scripts/build-android.sh                         # SDK for Android, libmain.so, 
     Android's reasons for the last app exits. Never game files, saves or audio.
   - New log line `[FNC-PERF] load:` with app CPU % and GPU busy %, MHz and busy x clock,
     sampled every second.
+- **App and game pack are separate (build 12):**
+  - *App* = Java, `librexruntime.so`, `librexgpu-xenos.so`, driver hooks. Built by
+    `.github/workflows/release-app.yml` when `FISTICUFFS_BUILD` changes on `main` or
+    `step1-tooling`, published as release `f<N>`, offered by `Updater.java` at start.
+    The commit's message is the "what's new" text. Signed with the secret
+    `FISTICUFFS_KEYSTORE_B64` (`scripts/make-signing-key.sh`; the owner has the file).
+  - *Game pack* = `libmain.so` (recompiled game + `project/src`). Only built on the
+    owner's PC by `build.sh`, imported in the app (`GamePack.java`), never published.
+  - So **SDK `.cpp`, shader and Java changes reach him by an app update alone**. A change
+    in the SDK's `include/` changes the `abi` id (`scripts/pack-ids.sh`) and he must run
+    `build.sh` again: batch those and tell him. Changes in `project/` only make the pack
+    "older"; it keeps working.
+- **Logs (build 12):** with a GitHub key set in Settings, each finished run is sent to the
+  private repository `henroids/fisticuffs-logs` as `logs/Fisticuffs-logs_<device>_<date>.zip`
+  (`LogUpload.java`; same contents as "Export logs"). Read them there.
 - **Upstream build bug found:** on a clean SDK, `vulkan-bounded-transfers` and
   `vulkan-bound-draw-area` do **not** apply in upstream's order (bounded-transfers needs
   transfer-area first), and its scripts skip them silently. They only go in when the build

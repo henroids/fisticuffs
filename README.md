@@ -96,8 +96,17 @@ trimmed XISO of the same disc give different hashes). If yours differs, check
 
 ## Installing
 
-Build the APK yourself (below), copy it to the device and install it. Then follow
-[Playing](#playing). Do not share the APK: it contains recompiled code of your game.
+There are two parts:
+
+- **The app** (launcher and engine, no game in it): download the newest
+  `Fisticuffs-<build>.apk` from this repository's Releases page. From then on it
+  offers new versions itself.
+- **The game pack**, `Fisticuffs-game.zip`: the game's program, recompiled from your
+  own disc. Build it on your PC (below), copy it to the device and select it in the
+  app. App updates keep it; the app says when it needs a new one. Do not share it: it
+  contains recompiled code of your game.
+
+Then follow [Playing](#playing).
 
 ## Building
 
@@ -109,14 +118,14 @@ git pull && bash scripts/build.sh                               # every update
 bash scripts/use_version.sh 3 && bash scripts/build.sh          # go back to build 3
 ```
 
-It installs the build tools (it asks for your password), makes the APK and, on
-Windows, copies `Fisticuffs.apk` to your Downloads folder. If it fails, it leaves
+It installs the build tools (it asks for your password), makes the game pack and,
+on Windows, copies `Fisticuffs-game.zip` to your Downloads folder. If it fails, it leaves
 `fisticuffs-build-log.txt` there. These are the steps it runs, for any Linux:
 
 ```sh
 scripts/setup-linux.sh /path/to/game-folder   # SDK, patches, recompiled game
 scripts/install-android-sdk.sh                # Android SDK and NDK, once
-scripts/build-android.sh                      # the APK
+scripts/build-android.sh pack                 # the game pack
 ```
 
 `install-android-sdk.sh` accepts the
@@ -124,38 +133,25 @@ scripts/build-android.sh                      # the APK
 your behalf; read them first. Everything is downloaded into `build`. Finished
 steps are skipped when you run a script again.
 
-The APK ends up in `dist/Fisticuffs-android-debug.apk`. Install it with
-`adb install dist/Fisticuffs-android-debug.apk`.
+### The app
 
-### Release builds
-
-`scripts/build-android.sh release` builds a release APK. To sign it with your
-own key, keep the key outside the repository and point `FNC_SIGNING_PROPERTIES`
-at a properties file describing it:
-
-```properties
-storeFile=/path/to/release.jks
-storePassword=...
-keyAlias=...
-keyPassword=...
-```
-
-```sh
-FNC_SIGNING_PROPERTIES=~/keys/fncreborn.properties scripts/build-android.sh release
-```
-
-Without it the APK is left unsigned (`dist/Fisticuffs-android-release.apk`).
+GitHub builds and publishes it (`.github/workflows/release-app.yml`) whenever
+`FISTICUFFS_BUILD` changes. In a fork, turn on Actions and add a signing key with
+`scripts/make-signing-key.sh`. `scripts/build-android.sh app` builds it yourself, as
+`dist/Fisticuffs-app.apk`. Point `FNC_SIGNING_PROPERTIES` at a properties file with
+`storeFile`, `storePassword`, `keyAlias` and `keyPassword` to sign it with your key.
 
 ## Playing
 
 1. Open Fisticuffs and tap **Allow file access**.
-2. Tap **Select disc image (.iso)** and pick the `.iso` of your own disc. The
+2. Tap **Select game pack (.zip)** and pick `Fisticuffs-game.zip`.
+3. Tap **Select disc image (.iso)** and pick the `.iso` of your own disc. The
    app copies the game files (about 5.5 GB) into its private storage, which
    Android reads faster than shared storage. Only the disc version this port
    was made with is accepted.
-3. Optional: tap **Driver**, then **Install GPU driver (.zip)**, to use a Turnip driver package
+4. Optional: tap **Driver**, then **Install GPU driver (.zip)**, to use a Turnip driver package
    (the format other Android emulators use).
-4. Tap **Play**.
+5. Tap **Play**.
 
 A controller works best. Without one, on-screen touch controls appear. The
 movement stick and the punch stick appear where your thumbs land in the lower

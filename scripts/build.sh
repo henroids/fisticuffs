@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The one build command. Makes Fisticuffs.apk from your own disc image, and on
+# The one build command. Makes the game pack, Fisticuffs-game.zip, from your own disc
+# image (the app itself comes from the GitHub releases and has no game in it), and on
 # Windows (WSL) copies it to your Downloads folder.
 #
 #   bash scripts/build.sh "/mnt/c/Games/Fight Night Champion.iso"    # first time
@@ -8,7 +9,7 @@
 # For Ubuntu 24.04. The first run installs the build tools (asks for your password),
 # ACCEPTS the Android SDK licences for you (https://developer.android.com/studio/terms),
 # downloads about 10 GB into build/ and takes a few hours. Later runs only redo what
-# changed. Never share the APK: it contains recompiled code of your copy of the game.
+# changed. Never share the game pack: it contains recompiled code of your copy of the game.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,7 +34,7 @@ downloads() {
 finish() {
     local code=$? folder
     [ "$code" -eq 0 ] && return
-    printf '\n!!! BUILD FAILED. No new APK was made.\n'
+    printf '\n!!! BUILD FAILED. No new game pack was made.\n'
     sleep 1   # let tee write the end of the log
     if folder="$(downloads)" && cp "$LOG" "$folder/fisticuffs-build-log.txt"; then
         echo "Send Claude: fisticuffs-build-log.txt (in your Windows Downloads folder)"
@@ -48,7 +49,7 @@ echo "Fisticuffs build $(cat "$ROOT/FISTICUFFS_BUILD") ($(git -C "$ROOT" log -1 
 step "1/5 Build tools"
 # The X11 and Wayland headers are for the SDK's own Linux build, which provides the
 # recompiler. clang must be 19 or newer; Ubuntu 24.04's plain "clang" is 18.
-packages=(git curl unzip rsync cmake ninja-build clang-19 pkg-config openjdk-17-jdk-headless
+packages=(git curl zip unzip rsync cmake ninja-build clang-19 pkg-config openjdk-17-jdk-headless
     libx11-dev libx11-xcb-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev
     libxtst-dev libxkbcommon-dev libwayland-dev)
 missing=()
@@ -117,13 +118,13 @@ else
     "$ROOT/scripts/install-android-sdk.sh"
 fi
 
-step "5/5 The app"
-"$ROOT/scripts/build-android.sh" debug
-cp "$ROOT/dist/Fisticuffs-android-debug.apk" "$ROOT/dist/Fisticuffs.apk"
+step "5/5 The game pack"
+"$ROOT/scripts/build-android.sh" pack
 
 step "Done"
-if folder="$(downloads)" && cp "$ROOT/dist/Fisticuffs.apk" "$folder/Fisticuffs.apk"; then
-    echo "Fisticuffs.apk is in your Windows Downloads folder. Copy it to the device and install it."
+if folder="$(downloads)" && cp "$ROOT/dist/Fisticuffs-game.zip" "$folder/Fisticuffs-game.zip"; then
+    echo "Fisticuffs-game.zip is in your Windows Downloads folder. Copy it to the device, open"
+    echo "Fisticuffs there and select it (Settings > Game pack if you had one before)."
 else
-    echo "The app is $ROOT/dist/Fisticuffs.apk"
+    echo "The game pack is $ROOT/dist/Fisticuffs-game.zip"
 fi

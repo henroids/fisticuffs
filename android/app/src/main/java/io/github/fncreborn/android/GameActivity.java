@@ -313,7 +313,8 @@ public class GameActivity extends SDLActivity {
                 + " | " + Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL
                 + " | Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
                 + " | GPU " + GpuInfo.name(context)
-                + " | driver " + (driver != null ? driver : "system");
+                + " | driver " + (driver != null ? driver : "system")
+                + " | pack " + GamePack.build(context);
     }
 
     /** nativeSwapCount, or -1 while the game library is not loaded. */
@@ -362,6 +363,18 @@ public class GameActivity extends SDLActivity {
     protected String[] getLibraries() {
         // SDL is linked into the runtime library, which therefore also carries
         // the JNI entry points SDL's Java classes call.
-        return new String[] {"c++_shared", "rexruntime", "main"};
+        return new String[] {"c++_shared", "rexruntime"};
+    }
+
+    // The game's own code is not in the app: it comes from the game pack.
+    @Override
+    public void loadLibraries() {
+        super.loadLibraries();
+        System.load(getMainSharedObject());
+    }
+
+    @Override
+    protected String getMainSharedObject() {
+        return GamePack.library(this).getAbsolutePath();
     }
 }

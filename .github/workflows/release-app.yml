@@ -1,0 +1,91 @@
+# Fisticuffs: builds the app WITHOUT the game (menu, engine, GPU plugin) and publishes
+# it as the release f<FISTICUFFS_BUILD>, which the app's updater offers. The game's code
+# is never here: it is in the game pack each player builds from his own disc.
+#
+# Signed with the secret FISTICUFFS_KEYSTORE_B64 (scripts/make-signing-key.sh). Without
+# it the app is only compiled, as a check, and nothing is published.
+name: Release app
+
+on:
+  push:
+    branches: [main, step1-tooling]
+    paths: [FISTICUFFS_BUILD, .github/workflows/release-app.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-app
+  cancel-in-progress: false
+
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+      CCACHE_SLOPPINESS: pch_defines,time_macros
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room and install tools
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo apt-get update -q
+          sudo apt-get install -y -q ninja-build rsync ccache unzip curl
+          df -h /
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-${{ github.run_id }}
+          restore-keys: ccache-
+      - name: Android SDK
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64" PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          bash scripts/install-android-sdk.sh
+      - name: Signing key
+        env:
+          KEY: ${{ secrets.FISTICUFFS_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::warning::No FISTICUFFS_KEYSTORE_B64 secret: compiling only, no release"
+            exit 0
+          fi
+          printf '%s' "$KEY" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/app.keystore"
+          cat > "$RUNNER_TEMP/signing.properties" <<PROPERTIES
+          storeFile=$RUNNER_TEMP/app.keystore
+          storePassword=fisticuffs
+          keyAlias=fisticuffs
+          keyPassword=fisticuffs
+          PROPERTIES
+          echo "FNC_SIGNING_PROPERTIES=$RUNNER_TEMP/signing.properties" >> "$GITHUB_ENV"
+      - name: Build the app
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64" PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          bash scripts/build-android.sh app
+          ccache -s
+      - name: Show the end of the logs
+        if: failure()
+        run: tail -n 60 build/*.log || true
+      - name: Publish
+        if: env.FNC_SIGNING_PROPERTIES != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build="$(tr -d '[:space:]' < FISTICUFFS_BUILD)"
+          if gh release view "f$build" > /dev/null 2>&1; then
+            echo "::notice::Build $build is already published"
+            exit 0
+          fi
+          cp dist/Fisticuffs-app.apk "Fisticuffs-$build.apk"
+          {
+            git log -1 --format=%s | sed 's/^v[0-9]*: *//'
+            echo
+            git log -1 --format=%b
+            echo "<!-- pack-abi: $(bash scripts/pack-ids.sh | sed -n 's/^abi=//p') -->"
+          } > notes.md
+          gh release create "f$build" "Fisticuffs-$build.apk" --target "$GITHUB_SHA" \
+            --title "Fisticuffs build $build" --notes-file notes.md

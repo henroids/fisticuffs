@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Build the Android (ARM64) version: the patched SDK, the recompiled game as
-# libmain.so, and the APK around them.
+# Build for Android (ARM64), in two parts that share the patched SDK:
 #
-# usage: scripts/build-android.sh [debug|release]
+#   scripts/build-android.sh app    dist/Fisticuffs-app.apk: launcher, engine and GPU
+#                                   plugin, no game code. Run by GitHub for each release;
+#                                   signed when FNC_SIGNING_PROPERTIES is set.
+#   scripts/build-android.sh pack   dist/Fisticuffs-game.zip: the recompiled game as
+#                                   libmain.so. Run by scripts/build.sh; never published.
 #
-# Run scripts/setup-linux.sh first: it fetches the SDK and recompiles
-# the game (build/generated), which this script reuses. Then run
-# scripts/install-android-sdk.sh once for the Android SDK and NDK.
+# Both need scripts/install-android-sdk.sh once. The pack also needs
+# scripts/setup-linux.sh first, which recompiles the game (build/generated).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -27,7 +29,8 @@ ADRENOTOOLS_COMMIT="8fae8ce254dfc1344527e05301e43f37dea2df80"
 LSFG="$BUILD/lsfg-vk-android"
 LSFG_REPO="https://github.com/GameNative/lsfg-vk-android.git"
 LSFG_COMMIT="437208aad4296629bc5ebd98570f932c612a69fa"
-VARIANT="${1:-debug}"
+PART="${1:-}"
+[ "$PART" = app ] || [ "$PART" = pack ] || { echo "usage: $0 app|pack" >&2; exit 1; }
 # Profile-guided optimization of the game code: FNC_PGO=generate for a
 # recording build, or FNC_PGO=use FNC_PGO_PROFILE=<merged .profdata>.
 JOBS="${JOBS:-$(nproc)}"
@@ -36,7 +39,7 @@ step() { printf '\n==> %s\n' "$*"; }
 
 [ -f "$NDK/build/cmake/android.toolchain.cmake" ] ||
     { echo "Android NDK not found in $NDK; run scripts/install-android-sdk.sh" >&2; exit 1; }
-[ -f "$BUILD/generated/sources.cmake" ] ||
+[ "$PART" = app ] || [ -f "$BUILD/generated/sources.cmake" ] ||
     { echo "Recompiled game code not found; run scripts/setup-linux.sh first" >&2; exit 1; }
 "$ROOT/scripts/stage-sdk.sh"
 
@@ -47,7 +50,7 @@ if [ ! -f "$ADRENOTOOLS/CMakeLists.txt" ]; then
     git -C "$ADRENOTOOLS" submodule update --init --recursive
 fi
 
-if [ ! -f "$LSFG/framegen/CMakeLists.txt" ]; then
+if [ "$PART" = pack ] && [ ! -f "$LSFG/framegen/CMakeLists.txt" ]; then
     step "Fetching lsfg-vk-android"
     git clone "$LSFG_REPO" "$LSFG"
     git -C "$LSFG" -c advice.detachedHead=false checkout --force "$LSFG_COMMIT"
@@ -66,18 +69,32 @@ cmake -S "$SDK_SRC" -B "$BUILD/sdk010-android-arm64" "${toolchain[@]}" \
 cmake --build "$BUILD/sdk010-android-arm64" -j "$JOBS"
 cmake --install "$BUILD/sdk010-android-arm64" > "$BUILD/sdk010-android-install.log"
 
-step "Building the game library"
-cmake -S "$ROOT/project" -B "$BUILD/game-android-arm64" "${toolchain[@]}" \
-    -DCMAKE_PREFIX_PATH="$SDK_INSTALL" -DCMAKE_FIND_ROOT_PATH="$SDK_INSTALL" \
-    -DFNC_GENERATED_DIR="$BUILD/generated" -DFNC_ENABLE_FSR1=ON \
-    -DFNC_LSFG_DIR="$LSFG" \
-    -DFNC_PGO="${FNC_PGO:-}" -DFNC_PGO_PROFILE="${FNC_PGO_PROFILE:-}" \
-    > "$BUILD/game-android-configure.log"
-cmake --build "$BUILD/game-android-arm64" -j "$JOBS"
+ids="$("$ROOT/scripts/pack-ids.sh")"
+
+if [ "$PART" = pack ]; then
+    step "Building the game library"
+    cmake -S "$ROOT/project" -B "$BUILD/game-android-arm64" "${toolchain[@]}" \
+        -DCMAKE_PREFIX_PATH="$SDK_INSTALL" -DCMAKE_FIND_ROOT_PATH="$SDK_INSTALL" \
+        -DFNC_GENERATED_DIR="$BUILD/generated" -DFNC_ENABLE_FSR1=ON \
+        -DFNC_LSFG_DIR="$LSFG" \
+        -DFNC_PGO="${FNC_PGO:-}" -DFNC_PGO_PROFILE="${FNC_PGO_PROFILE:-}" \
+        > "$BUILD/game-android-configure.log"
+    cmake --build "$BUILD/game-android-arm64" -j "$JOBS"
+
+    step "Packing the game pack"
+    rm -rf "$BUILD/pack" "$ROOT/dist/Fisticuffs-game.zip"
+    mkdir -p "$BUILD/pack" "$ROOT/dist"
+    "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded \
+        -o "$BUILD/pack/libmain.so" "$BUILD/game-android-arm64/libmain.so"
+    printf 'build=%s\n%s\n' "$(tr -d '[:space:]' < "$ROOT/FISTICUFFS_BUILD")" "$ids" > "$BUILD/pack/pack.txt"
+    (cd "$BUILD/pack" && zip -q -X "$ROOT/dist/Fisticuffs-game.zip" pack.txt libmain.so)
+    echo "Done: $ROOT/dist/Fisticuffs-game.zip"
+    exit 0
+fi
 
 step "Collecting the native libraries"
+rm -rf "$JNI"
 mkdir -p "$JNI"
-cp "$BUILD/game-android-arm64/libmain.so" "$JNI/"
 cp "$SDK_INSTALL/lib/librexruntime.so" "$SDK_INSTALL/lib/librexgpu-xenos.so" "$JNI/"
 # libadrenotools' hook libraries, loaded from the app's library folder when a
 # custom driver is in use.
@@ -100,7 +117,14 @@ if [ ! -f "$ANDROID/debug.keystore" ]; then
         -dname "CN=FNC Reborn debug, O=FNC Reborn" > /dev/null 2>&1
 fi
 
+VARIANT=debug
+[ -z "${FNC_SIGNING_PROPERTIES:-}" ] || VARIANT=release
 step "Packaging the APK ($VARIANT)"
+mkdir -p "$ANDROID/legal/legal"
+cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$ROOT/THIRD_PARTY_NOTICES.md" "$ANDROID/legal/legal/"
+FNC_PACK_ABI="$(printf '%s\n' "$ids" | sed -n 's/^abi=//p')"
+FNC_PACK_SOURCE="$(printf '%s\n' "$ids" | sed -n 's/^source=//p')"
+export FNC_PACK_ABI FNC_PACK_SOURCE
 export ANDROID_HOME="$ANDROID/sdk"
 # Keep Gradle's and the Android plugin's files with the rest of the build,
 # whatever HOME is.
@@ -116,7 +140,12 @@ task="assembleDebug"
     --project-cache-dir "$ANDROID/gradle-project-cache" "$task") > "$BUILD/gradle.log" 2>&1 ||
     { tail -30 "$BUILD/gradle.log" >&2; exit 1; }
 mkdir -p "$ROOT/dist"
-# A release without a signing key is named app-release-unsigned.apk.
 cp "$(find "$ROOT/android/app/build/outputs/apk/$VARIANT" -name '*.apk' -print -quit)" \
-    "$ROOT/dist/Fisticuffs-android-$VARIANT.apk"
-echo "Done: $ROOT/dist/Fisticuffs-android-$VARIANT.apk"
+    "$ROOT/dist/Fisticuffs-app.apk"
+# This APK is published, so the recompiled game must never be in it.
+if unzip -l "$ROOT/dist/Fisticuffs-app.apk" | grep -q 'libmain\.so'; then
+    rm -f "$ROOT/dist/Fisticuffs-app.apk"
+    echo "The game's code is in the APK; it was deleted" >&2
+    exit 1
+fi
+echo "Done: $ROOT/dist/Fisticuffs-app.apk"

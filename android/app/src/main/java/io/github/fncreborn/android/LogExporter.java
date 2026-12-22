@@ -29,7 +29,8 @@ final class LogExporter {
         return "Fisticuffs-logs_" + model + "_" + RunArchive.stamp(new Date()) + ".zip";
     }
 
-    static void export(Context context, String appInfo, OutputStream destination)
+    /** after: leaves out the runs up to and including this one; null for none. */
+    static void export(Context context, String appInfo, OutputStream destination, String after)
             throws IOException {
         try (ZipOutputStream zip = new ZipOutputStream(destination)) {
             text(zip, "report.txt", report(context, appInfo));
@@ -38,6 +39,9 @@ final class LogExporter {
             }
             List<File> runs = RunArchive.runs(context);
             for (File run : runs) {
+                if (after != null && run.getName().compareTo(after) <= 0) {
+                    continue;
+                }
                 File[] files = run.listFiles((dir, name) ->
                         name.endsWith(".log") || name.equals("run.txt"));
                 if (files == null) {
@@ -64,6 +68,8 @@ final class LogExporter {
                 .append("Settings now: ").append(RunArchive.changedSettings(context)).append(" | ")
                 .append(RunArchive.launcherSettings(context)).append('\n')
                 .append("Game installed: ").append(Storage.isGameInstalled(context)).append('\n')
+                .append("Game pack: build ").append(GamePack.build(context)).append(", ")
+                .append(GamePack.state(context)).append('\n')
                 .append("\nHow the app last stopped (newest first):\n");
         try {
             ActivityManager manager = context.getSystemService(ActivityManager.class);

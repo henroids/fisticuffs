@@ -30,9 +30,17 @@ android {
         // one, and going back a build must not cost the installed game files.
         versionCode 1
         versionName "${upstreamVersion}-f${forkBuild} (${forkCommit})"
+        // What the game pack has to match (GamePack.java, scripts/pack-ids.sh).
+        buildConfigField 'int', 'BUILD', forkBuild
+        buildConfigField 'String', 'PACK_ABI', "\"${System.getenv('FNC_PACK_ABI') ?: ''}\""
+        buildConfigField 'String', 'PACK_SOURCE', "\"${System.getenv('FNC_PACK_SOURCE') ?: ''}\""
         ndk {
             abiFilters 'arm64-v8a'
         }
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     signingConfigs {
@@ -65,6 +73,8 @@ android {
         main {
             java.srcDirs += sdlJava
             jniLibs.srcDirs = [nativeLibs]
+            // The licences, which have to come with a published APK.
+            assets.srcDirs += new File(forkRoot, 'build/android/legal')
         }
     }
 

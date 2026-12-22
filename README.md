@@ -67,8 +67,8 @@ Vulkan. Numbers come from the app's own logs.
 | **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 36 | **30 FPS** in the ring. Graphics chip ~67% busy at ~617 MHz, CPU ~2.8 cores |
 | **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | All defaults (30 FPS, 720p), build 36, profiler on | **About 25.6 FPS** in the ring (16 before build 33). 36 ms of graphics work per picture; 30 FPS needs 33 or less |
 
-Before this fork, zorcerer reported 30 FPS in the ring on the Retroid Pocket 6 (same chip) and
-15 to 20 FPS in fights on mid-range Adreno 7-series devices. Mali GPUs are much slower.
+These two are the only devices it has been tried on. Others with an Adreno graphics chip may work; on
+Mali and other chips it is untested.
 
 ### What the settings cost
 
@@ -117,7 +117,7 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 18 | A tool to find what draws the referee | Found him: he has five shaders of his own |
 | 19 | **Referee: Shown / Hidden** | **Works**: only he is gone |
 | 20, 21 | Launcher: Referee in the top row, DLC and credits in Settings | |
-| 22 | The game pauses while another app covers it | Waiting for a test. Before, Android closed the game after about 2.5 minutes |
+| 22 | The game pauses while another app covers it | Works. Before, Android closed the game after about 2.5 minutes |
 | 23 | A search for how the game locks its story fighters | Found the checks it uses. One freeze when skipping the break between rounds |
 | 24 | A report instead of a freeze; watches the lock checks | Never released (a server was down). It is in 25 |
 | 25 | **Punch sound**: original, less boom or fleshy. Scoreboard look for the numbers over the game | "I like the fleshy punches. Sounds better." |
@@ -141,9 +141,10 @@ Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 - **The game:** your own Fight Night Champion (USA, Europe) disc for Xbox 360, as an `.iso`.
 - **Title update 2** for it, your own: a file named `TU_12K228L_000000C000000.00000000000G3`, or a
   `.zip` with it. Put it in your Windows Downloads folder before you build.
-- **A device:** Android 13 or newer, ARM64, with Vulkan; an Adreno 6xx or newer GPU. A controller,
-  built in or connected, is best.
-- **A GPU driver:** on Snapdragon 8 Gen 2, a Turnip package such as Gen8 V39 from
+- **A device:** Android 13 or newer, ARM64, with Vulkan. Tested on Adreno 740 and 722, with built-in
+  controls.
+- **A GPU driver:** a Turnip package. On the AYN Thor (Snapdragon 8 Gen 2), Gen8 V39. On the Retroid Pocket Duo,
+  Turnip Duo v5.1 was the fastest of three. The Thor's is from
   [StevenMXZ/Adreno-Tools-Drivers](https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases).
 - **A PC, once, for the game pack:** Windows 11 with WSL2 (Ubuntu 24.04) or Ubuntu 24.04, about
   20 GB of free disk space and 16 GB of memory.
@@ -225,13 +226,18 @@ A number that a device doesn't give to apps is left out.
 
 ### Without a controller
 
-On-screen controls appear: the movement and punch sticks where your thumbs
-land, the other buttons along the top edge. Saves, settings and logs are in the `Fisticuffs`
-folder. Uninstalling removes the game files; saves stay.
+FNC Reborn Android has on-screen controls: the movement and punch sticks where your thumbs land, the
+other buttons along the top edge. They are still in here, but not tried in this fork.
+
+### Your files
+
+Saves, settings and logs are in the `Fisticuffs` folder. The game files are in the app's private
+storage, so uninstalling the app removes them.
 
 ### DLC
 
-DLC fighters come from your own Xbox 360 content packages: the `LIVE` or
+**Not tried in this fork yet.** The part that installs DLC is zorcerer's, and this is how it is meant to
+work. DLC fighters come from your own Xbox 360 content packages: the `LIVE` or
 `PIRS` files of Fight Night Champion's DLC, copied from your console or its
 hard drive (for example with a USB drive or a tool such as Velocity). The app
 doesn't include or download DLC.
@@ -244,51 +250,52 @@ the folder with `.not-installed` added to their name.
 
 ## Settings guide
 
-The top row of the first page has the ones used most: **Frame rate**, **Upscaling**, **Driver**,
+Settings with a **°** came with FNC Reborn Android and have not been tried in this fork. What they are
+said to do is from there. The top row of the first page has the ones used most: **Frame rate**, **Upscaling**, **Driver**,
 **Show FPS** and **Referee**. A change counts from the next start of the game.
 
 ### Settings
 
 | Setting | Options (default first) | What it does |
 |---|---|---|
-| **Frame rate limit** | 30 · 40 · 50 · 60 · 120 | The game was made for 30: its fight logic runs once per frame. Above 30, knockouts happen noticeably more often |
+| **Frame rate limit** | 30 · 40 · 50 · 60 · 120 | The game was made for 30. 60 and 120 were only tried briefly; the Thor reaches about 42 in the ring. zorcerer reports more knockouts above 30 |
 | **Referee** | Shown · hidden | Hidden: he is not drawn, so he can't block the view. He still counts and stops fights |
-| **Upscaling** | FSR 1 · CAS · bilinear | How the game's 1280 x 720 picture is enlarged to your screen. FSR has the cleanest edges, CAS sharpens, bilinear is soft and the least work |
-| **Frames queued for the GPU** | 2 · 1 · 3 | Fewer: less input lag. More: steadier |
-| **Audio output** | AAudio · OpenSL ES | Android's two sound systems. Try the other one if there is no sound |
+| **Upscaling** | FSR 1 · CAS · bilinear | How the game's 1280 x 720 picture is enlarged to your screen. FSR has the cleanest edges, bilinear is soft. Both ran at the same speed. CAS sharpens° |
+| **Frames queued for the GPU** ° | 2 · 1 · 3 | Fewer: less input lag. More: steadier |
+| **Audio output** ° | AAudio · OpenSL ES | Android's two sound systems. Only AAudio is tested |
 | **Audio buffer** | 11 · 21 · 43 · 85 ms | Larger tolerates more hiccups and adds delay. Try 21 if the sound crackles |
 | **Punch sound** | Original · less boom · fleshy | Fleshy: a lighter thump and more slap when a hit lands |
-| **Touch controls** | Auto · on · off | Auto shows them until a controller is used |
-| **DLC** | | Installs your own DLC packages, see [DLC](#dlc) |
+| **Touch controls** ° | Auto · on · off | Auto shows them until a controller is used |
+| **DLC** ° | | Installs your own DLC packages, see [DLC](#dlc) |
 | **Send logs to GitHub** | Off · on | For the developer: each game's logs go to a private repository, with a key of its own |
 
 ### Advanced
 
 | Setting | Options (default first) | What it does |
 |---|---|---|
-| **GPU driver** | System, or a package you install | Turnip is recommended on Snapdragon |
-| **Turnip rendering** | Automatic · GMEM · sysmem | How Turnip draws. Leave on automatic |
-| **MSAA** | Off · on | The game's own edge smoothing. Costs graphics power |
-| **Texture readback** | Careful · fast · full · off | Leave on careful. Fast makes fighters and ropes vanish for a moment, off breaks clothing and skin |
+| **GPU driver** | System, or a package you install | Use Turnip. On the Duo the system driver was the slowest of three; it is untested on the Thor |
+| **Turnip rendering** ° | Automatic · GMEM · sysmem | How Turnip draws. Leave on automatic |
+| **MSAA** ° | Off · on | The game's own edge smoothing. Costs graphics power |
+| **Texture readback** ° | Careful · fast · full · off | Leave on careful. The others are reported to make fighters, ropes, clothing or skin go wrong, or to be slow |
 | **Direct picture copies** | On · off | Less work for the graphics chip. Switch off if something looks wrong |
-| **Performance hints** | On · off | Asks Android for higher clocks when frames run late |
-| **Frame generation** | Off · 2x · 3x | Frames made up between the real ones, with your own copy of Lossless Scaling's `Lossless.dll`. Adds input lag |
+| **Performance hints** ° | On · off | Asks Android for higher clocks when frames run late. Always on in the tests, never compared |
+| **Frame generation** ° | Off · 2x · 3x | Frames made up between the real ones, with your own copy of Lossless Scaling's `Lossless.dll`. Adds input lag |
 | **Shader storage** | On · off | Prepares the effects of earlier games at the start, for fewer stutters |
-| **Occlusion queries**, **bound render areas**, **GPU submission** | | For testing. Leave them as they are |
+| **Occlusion queries**, **bound render areas**, **GPU submission** ° | | For testing. Leave them as they are |
 | **Profiler**, **record game audio** | Off · on | For finding problems. Costs some speed or space |
 
 All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 ## Known issues
 
-- Fighters that were sold need your own DLC packages.
-- The game can stop when the break between rounds is skipped. Seen once, as a freeze; since build 25 the
-  app closes instead and writes down where it happened.
-- Above 30 FPS, knockouts happen more often than they should.
-- Switching to another app pauses the game, but Android can still close it when it needs the memory.
-- Android can show "isn't responding" while the game plays on. Tap **Wait**.
-- Fighters can vanish for a moment after skipping a scene in a fight, and some menu text flickers
-  slightly.
+Seen on the two test devices, or not finished:
+
+- **The Retroid Pocket Duo doesn't reach 30 FPS in the ring yet**, see [Status](#status).
+- **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
+  and not since. From build 25 on the app would close instead and write down where it happened.
+- **A picture is shown twice about every 24 seconds** on the Thor, according to its log.
+- **The processor gets warm:** 80 to 90 °C at its hottest spot during a fight, on both devices.
+- **Not tried yet:** DLC, on-screen controls, and the settings with a ° in the [settings guide](#settings-guide).
 
 ## Reporting problems
 

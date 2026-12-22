@@ -68,10 +68,10 @@ public class LauncherActivity extends Activity {
         "fast", "careful", "full", "off",
     };
     private static final String[] READBACK_NOTES = {
-        "Fighters and ring ropes can disappear for a moment",
+        "Not tried here. Fighters and ropes are said to vanish for a moment",
         "Default",
-        "Slowest",
-        "Test only: clothing and skin may break",
+        "Not tried here. Said to be the slowest",
+        "For testing. Clothing and skin are said to break",
     };
     // Mesa Turnip only: TU_DEBUG value and label. Turnip normally decides per
     // render pass whether to render in tiles or straight to memory.
@@ -291,19 +291,6 @@ public class LauncherActivity extends Activity {
         settings.addView(about);
 
         Ui.section(this, advanced, "GPU driver");
-        maybeShowMaliNotice();
-        if (GpuInfo.isMali(this)) {
-            TextView maliNote = Ui.text(this, "Mali GPU: this build is not optimized for Mali. "
-                    + "It can run, but performance is hit or miss, and some Mali chips are far "
-                    + "below playable. The system driver may also refuse to start the game; if it "
-                    + "does, install a PanVK driver with Install GPU driver (.zip). Mali support "
-                    + "is in progress, so this may change.", 14, Ui.MUTED);
-            maliNote.setLineSpacing(0, 1.15f);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.bottomMargin = Ui.dp(this, 8);
-            advanced.addView(maliNote, params);
-        }
         driverButton = Ui.button(this, advanced, "Install GPU driver (.zip)", false,
                 v -> pickFile(REQUEST_PICK_DRIVER));
         systemDriverButton = Ui.button(this, advanced, "Use the system GPU driver", false, v -> {
@@ -673,27 +660,6 @@ public class LauncherActivity extends Activity {
         refresh();
     }
 
-    /** Mali GPUs are not tuned yet; say so once, the first time the launcher opens. */
-    private void maybeShowMaliNotice() {
-        if (!GpuInfo.isMali(this)) {
-            return;
-        }
-        android.content.SharedPreferences prefs = getSharedPreferences("ui", MODE_PRIVATE);
-        if (prefs.getBoolean("mali_notice_shown", false)) {
-            return;
-        }
-        prefs.edit().putBoolean("mali_notice_shown", true).apply();
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("Mali GPU: not optimized yet")
-                .setMessage("This build is tuned for Adreno GPUs. On Mali the game can run, but "
-                        + "performance is hit or miss for now, and some Mali chips are far below "
-                        + "playable.\n\nFor reference, mid-range Adreno 7-series devices reach "
-                        + "around 15 to 20 fps in fights, and 30 fps needs a Snapdragon 8 Gen 2 "
-                        + "class chip. Mali support is in progress, so this may change.")
-                .setPositiveButton("Got it", null)
-                .show();
-    }
-
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -760,8 +726,8 @@ public class LauncherActivity extends Activity {
         String gpu = GpuInfo.name(this);
         if (!gpu.isEmpty()) {
             text.append("\n").append(gpu);
-            if (GpuInfo.isMali(this)) {
-                text.append("\nNot optimized for Mali yet: performance is hit or miss.");
+            if (!GpuInfo.isAdreno(this)) {
+                text.append("\nOnly tested on Adreno graphics chips.");
             }
         }
         text.append(gpu.isEmpty() ? "\n" : ", ")
@@ -806,7 +772,7 @@ public class LauncherActivity extends Activity {
         int frameRate = GameSettings.get(this, GameSettings.FRAME_RATE, 30);
         frameRateButton.set(frameRate + " fps", frameRate == 30
                 ? "The original, recommended"
-                : "Above 30 can be buggy, and knockouts happen more often");
+                : "The game was made for 30. Above it, more knockouts are reported");
         frameRateCell.set(String.valueOf(frameRate));
         upscalerCell.set(UPSCALERS[upscaler()][1].split(" ")[0]);
         driverCell.set(shortDriver(driver));
@@ -887,7 +853,7 @@ public class LauncherActivity extends Activity {
                         + "needs GPU headroom, so it can make slower phones worse."
                 : "Frame generation uses Lossless Scaling's algorithm (lsfg-vk). Import "
                         + "Lossless.dll from your own copy of Lossless Scaling (Steam); "
-                        + "FNC Reborn doesn't include it.");
+                        + "Fisticuffs doesn't include it, and hasn't been tested with it.");
         int generated = GameSettings.get(this, GameSettings.FRAME_GENERATION, 0);
         int gameFps = GameSettings.get(this, GameSettings.FRAME_RATE, 30);
         frameGenerationButton.set(generated <= 0 ? "Off"
@@ -914,7 +880,7 @@ public class LauncherActivity extends Activity {
             dlcText.append("Copying the package…");
         } else if (dlc.isEmpty() && dlcQueue[0] == 0) {
             dlcText.append("Install DLC from your own Xbox 360 content packages (LIVE or PIRS "
-                    + "files). FNC Reborn doesn't include or download DLC.");
+                    + "files). Fisticuffs doesn't include or download DLC, and hasn't been tested with it yet.");
         } else {
             for (String name : dlc) {
                 dlcText.append(dlcText.length() > 0 ? "\n" : "").append("• ").append(name);

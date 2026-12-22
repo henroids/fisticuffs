@@ -41,6 +41,10 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
   (`fewer-copies-and-moves.patch`), formatted like the engine's own code. The log text of a picture is
   only put together when it is written, and no longer for every copy.
 - **New: [docs/PERFORMANCE.md](PERFORMANCE.md)**, how all of it works, what it gained and what is left.
+- **The documents and the app's texts** (owner: only "things we have actually seen, and things we can
+  actually do"). What came with the fork and was never tried here is marked as such or gone: advice for Mali
+  chips, frame rates of other people's devices, problems only others reported. The app's texts follow
+  with the next build.
 
 ## Build 36
 

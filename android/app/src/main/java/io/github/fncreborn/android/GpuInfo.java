@@ -30,10 +30,9 @@ final class GpuInfo {
         return name;
     }
 
-    /** Arm Mali (and Immortalis) GPUs, where the system driver may not run the game. */
-    static boolean isMali(Context context) {
-        String name = name(context);
-        return name.contains("Mali") || name.contains("Immortalis");
+    /** The only kind of GPU this fork has been tried on. */
+    static boolean isAdreno(Context context) {
+        return name(context).contains("Adreno");
     }
 
     private static String query() {

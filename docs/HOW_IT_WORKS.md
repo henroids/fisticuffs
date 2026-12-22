@@ -10,7 +10,10 @@ the rest of the console: the kernel and system libraries, the Xenos GPU
 (translated to Vulkan), XMA audio and controller input.
 
 Fight Night Champion needs some game-specific help on top of that. This
-document lists what was changed and why.
+document lists what was changed and why. Everything up to [Game code](#game-code),
+unless it says Fisticuffs, is the work of Whompay (FNC Reborn) and zorcerer (FNC
+Reborn Android), described from their notes; the problems it solves were seen by
+them, not in this fork.
 
 ## Recompiler configuration
 
@@ -82,11 +85,10 @@ In `patches/rexglue-sdk.patch`, `src/codegen/builders/vector.cpp`:
   CPU: fighter clothing and the skin of created fighters, layer by layer through
   one scratch buffer. The new `smart` readback mode copies such results back
   immediately, so every layer gets its own result. Buffers the game resolves the
-  same number of times every frame are only read by the GPU, so they are not
-  copied at all (`readback_resolve_smart_skip_steady`); that saves about a
-  quarter of the GPU thread's time in a fight.
-- **Direct copies** (Fisticuffs). Some of those buffers are read by the CPU after
-  all, so skipping by count alone made fighters and ropes vanish for a moment. A
+  same number of times every frame are copied one frame late, or not at all with
+  `readback_resolve_smart_skip_steady`, which is off on Android.
+- **Direct copies** (Fisticuffs). zorcerer reports that not copying them at all makes
+  fighters and ropes vanish for a moment, so it takes more than counting. A
   destination written every frame now has its guest pages closed; a read opens
   them again and marks it as read by the CPU. What stays unread for 120 frames,
   with the same copies in each of them, is not copied back. It

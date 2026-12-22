@@ -43,8 +43,8 @@ The usual way of one such copy, all four steps on the graphics chip or waiting f
 ### Which pictures does the game read itself?
 
 Step 3 matters for clothing, skin and faces, which the game puts together with the graphics chip and
-then reads. Leaving it out for all pictures that come every frame, as an older option does, makes
-fighters and ropes vanish for a moment. So it is measured (`CopyTracker`, `copy_tracker.h`):
+then reads. An older option leaves it out for all pictures that come every frame; zorcerer reports that fighters and
+ropes then vanish for a moment. So it is measured (`CopyTracker`, `copy_tracker.h`):
 
 1. A picture that is written every frame in the same way for 30 frames gets its memory closed to the game.
 2. If the game reads it, the read is caught, the memory opens, and the picture is copied back from

@@ -1,0 +1,120 @@
+# Less delay and clearer hits. Android's low-latency mode with 21 ms callbacks, instead of
+# its music path with 43 ms ones that came in pairs every 80 ms. The game's bass channel is
+# mixed in (it was left out) and the echo channels are turned down to a quarter, which the
+# owner chose for Black Mesa Tennis (its F13). "audio stats" says how loud the sound was.
+# Switches: audio_low_latency, audio_device_sample_frames, audio_clear_hits.
+--- a/src/audio/sdl/sdl_audio_driver.cpp
++++ b/src/audio/sdl/sdl_audio_driver.cpp
+@@ -12,6 +12,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <chrono>
++#include <cmath>
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
+@@ -38,14 +39,12 @@
+ #if REX_PLATFORM_ANDROID
+ constexpr bool kDefaultAudioStats = true;
+ constexpr int32_t kDefaultAudioChannels = 2;
+-// SDL opens Android's audio (AAudio) in low-latency mode with 20 ms
+-// callbacks. In that mode a callback that comes late is an audible gap, and
+-// with the game's threads keeping every core busy they come late all the
+-// time: the sound turns rough although every frame handed over is intact. A
+-// larger buffer in the normal mode trades a few tens of milliseconds of delay
+-// for sound that survives that.
+-constexpr int32_t kDefaultAudioSampleFrames = 2048;
+-constexpr bool kDefaultAudioLowLatency = false;
++// Low-latency mode, as Black Mesa Tennis uses on the same devices. In the normal
++// mode Android sends the sound through its music path, which takes 80 ms at a
++// time and adds that much delay more than once; punches were heard late. A
++// callback of 1024 frames (21 ms) leaves another 21 ms for one that comes late.
++constexpr int32_t kDefaultAudioSampleFrames = 1024;
++constexpr bool kDefaultAudioLowLatency = true;
+ #else
+ constexpr bool kDefaultAudioStats = false;
+ constexpr int32_t kDefaultAudioChannels = 0;
+@@ -95,6 +94,11 @@
+                     "Let the game render audio frames at their real-time rate (one per 5.33 ms) "
+                     "instead of in bursts the size of the device buffer");
+ 
++REXCVAR_DEFINE_BOOL(audio_clear_hits, true, "Audio",
++                    "Stereo mix for small speakers and headphones: the game's bass channel, "
++                    "which stereo mixes leave out, as loud as the centre, and the rear channels "
++                    "(echo) at a quarter. Off: the usual mix.");
++
+ namespace rex::audio::sdl {
+ 
+ namespace {
+@@ -106,11 +110,33 @@
+   uint32_t callbacks = 0;
+   uint32_t frames = 0;
+   uint32_t silence = 0;
++  uint32_t quiet = 0;      // frames from the game that hold no sound
++  uint32_t clipped = 0;    // samples at full scale
++  float peak = 0.0f;       // of what goes to the device; 1 is full scale
++  float bass_peak = 0.0f;  // of the game's bass channel
+   size_t queue_min = SIZE_MAX;
+   size_t queue_max = 0;
+ };
+ AudioStats g_stats;
+ 
++// `data` is one frame as it goes to the device, `guest_frame` as the game made it.
++void MeasureFrame(const float* data, int sample_count, const float* guest_frame,
++                  uint32_t channel_samples) {
++  float peak = 0.0f;
++  for (int i = 0; i < sample_count; ++i) {
++    const float level = std::fabs(data[i]);
++    peak = std::max(peak, level);
++    g_stats.clipped += level >= 1.0f;
++  }
++  g_stats.quiet += peak == 0.0f;
++  g_stats.peak = std::max(g_stats.peak, peak);
++  // Channel order: front left and right, centre, bass, rear left and right.
++  const float* bass = guest_frame + 3 * channel_samples;
++  for (uint32_t i = 0; i < channel_samples; ++i) {
++    g_stats.bass_peak = std::max(g_stats.bass_peak, std::fabs(rex::byte_swap(bass[i])));
++  }
++}
++
+ // For audio_dump_seconds. Only touched from SDL's audio thread.
+ struct AudioDump {
+   std::FILE* file = nullptr;
+@@ -396,7 +422,11 @@
+     return;
+   }
+   // Snapshot once. A change mid-callback would split the frame across two mixes.
+-  const StereoFold fold = GetStereoFold();
++  StereoFold fold = GetStereoFold();
++  if (REXCVAR_GET(audio_clear_hits)) {
++    fold.lfe = fold.center;
++    fold.surround = 0.25f;
++  }
+   const SurroundMix mix = GetSurroundMix();
+   const float gain = GetOutputGain();
+   const bool stats_enabled = REXCVAR_GET(audio_stats);
+@@ -450,6 +480,9 @@
+             break;
+         }
+       }
++      if (stats_enabled) {
++        MeasureFrame(data, sample_count, buffer, channel_samples_);
++      }
+       DumpFrame(data, sample_count, driver->sdl_device_channels_, frame_frequency_);
+       if (!SDL_PutAudioStreamData(stream, data, len)) {
+         REXAPU_ERROR("SDL_PutAudioStreamData() failed: {}", SDL_GetError());
+@@ -477,11 +510,12 @@
+       const double seconds = double(window_ns) / 1e9;
+       REXAPU_INFO(
+           "audio stats: {:.1f} s, {} callbacks (longest gap {} ms), {:.1f} frames/s played "
+-          "(real time is {:.1f}), {} silent frames inserted, queue {}-{} frames",
++          "(real time is {:.1f}), {} silent frames inserted, queue {}-{} frames, "
++          "peak {:.2f}, bass {:.2f}, {} samples clipped, {} frames without sound",
+           seconds, g_stats.callbacks, g_stats.max_gap_ns / 1000000ull,
+           double(g_stats.frames) / seconds, double(frame_frequency_) / double(channel_samples_),
+           g_stats.silence, g_stats.queue_min == SIZE_MAX ? 0 : g_stats.queue_min,
+-          g_stats.queue_max);
++          g_stats.queue_max, g_stats.peak, g_stats.bass_peak, g_stats.clipped, g_stats.quiet);
+       g_stats = AudioStats{};
+       g_stats.window_start_ns = now_ns;
+       g_stats.last_callback_ns = now_ns;

@@ -33,6 +33,8 @@ final class GameSettings {
     static final String READBACK_SKIP = "readback_resolve_smart_skip_steady";
     static final String PROFILE = "fnc_profile";
     static final String AUDIO_DUMP_SECONDS = "audio_dump_seconds";
+    static final String AUDIO_LOW_LATENCY = "audio_low_latency";
+    static final String AUDIO_CLEAR_HITS = "audio_clear_hits";
     static final String AUDIO_BUFFER = "audio_device_sample_frames";
     static final String GPU_TIMING = "vulkan_gpu_timing";
 

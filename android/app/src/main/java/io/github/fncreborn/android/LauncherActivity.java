@@ -40,11 +40,13 @@ public class LauncherActivity extends Activity {
     private static final int HOME = 0, SETTINGS = 1, ADVANCED = 2, DLC = 3;
     // The values the game accepts (see FNCReborn.toml).
     private static final int[] FRAME_RATES = {30, 40, 50, 60, 120};
-    // Of the patch uploads-before-pass; goes with the build that reports the result.
+    // Of the patches uploads-before-pass (A, B) and stereo-sound (C); goes with the build
+    // that reports the results.
     private static final String[][] TESTS = {
         {"Off", "The normal settings"},
         {"A", "Uploads are copied without comparing them first"},
         {"B", "Uploads the old way, as in build 14"},
+        {"C", "Sound as in build 16: more delay, no bass"},
     };
     // Frames generated between two game frames: off, 2x, 3x.
     private static final int[] FRAME_GENERATION_MODES = {0, 1, 2};
@@ -58,7 +60,7 @@ public class LauncherActivity extends Activity {
     // Seconds of game audio to save as audio_dump.wav, for reports of bad sound.
     private static final int[] AUDIO_DUMP_SECONDS = {0, 30};
     // Audio device buffer in sample frames at 48 kHz; the first is the default.
-    private static final int[] AUDIO_BUFFERS = {2048, 4096, 1024};
+    private static final int[] AUDIO_BUFFERS = {1024, 2048, 4096};
     // How the picture is scaled to the screen: present_effect and its label.
     private static final String[][] UPSCALERS = {
         {"fsr", "FSR 1 (sharp)"}, {"cas", "CAS (sharpening)"}, {"bilinear", "bilinear (soft)"},
@@ -307,11 +309,14 @@ public class LauncherActivity extends Activity {
         });
 
         Ui.section(this, advanced, "Test");
-        testButton = Ui.row(this, advanced, "Upload test", v -> {
+        testButton = Ui.row(this, advanced, "Test", v -> {
             try {
                 int next = (test() + 1) % TESTS.length;
                 GameSettings.setFlag(this, GameSettings.SKIP_UNCHANGED_UPLOADS, next != 1);
                 GameSettings.setFlag(this, GameSettings.UPLOADS_BEFORE_PASS, next != 2);
+                GameSettings.setFlag(this, GameSettings.AUDIO_LOW_LATENCY, next != 3);
+                GameSettings.setFlag(this, GameSettings.AUDIO_CLEAR_HITS, next != 3);
+                GameSettings.set(this, GameSettings.AUDIO_BUFFER, AUDIO_BUFFERS[next == 3 ? 1 : 0]);
                 message = "";
             } catch (IOException e) {
                 message = e.getMessage() != null ? e.getMessage() : e.toString();
@@ -850,7 +855,7 @@ public class LauncherActivity extends Activity {
         int audioBuffer = GameSettings.get(this, GameSettings.AUDIO_BUFFER, AUDIO_BUFFERS[0]);
         audioBufferButton.set(Math.round(audioBuffer / 48.0) + " ms",
                 audioBuffer == AUDIO_BUFFERS[0] ? "Default"
-                        : audioBuffer > AUDIO_BUFFERS[0] ? "More delay" : "Least delay");
+                        : "More delay, for sound that crackles");
         turnipButton.set(TURNIP_MODES[turnipMode()][1], "Only for a Mesa Turnip driver");
         int dump = GameSettings.get(this, GameSettings.AUDIO_DUMP_SECONDS, 0);
         audioDumpButton.set(dump > 0 ? "First " + dump + " s" : "Off",
@@ -1131,7 +1136,8 @@ public class LauncherActivity extends Activity {
     }
 
     private int test() {
-        return !GameSettings.getFlag(this, GameSettings.UPLOADS_BEFORE_PASS, true) ? 2
+        return !GameSettings.getFlag(this, GameSettings.AUDIO_LOW_LATENCY, true) ? 3
+                : !GameSettings.getFlag(this, GameSettings.UPLOADS_BEFORE_PASS, true) ? 2
                 : !GameSettings.getFlag(this, GameSettings.SKIP_UNCHANGED_UPLOADS, true) ? 1 : 0;
     }
 

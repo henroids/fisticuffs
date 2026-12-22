@@ -1,6 +1,6 @@
 // F1 FPS counter: just the number in the top-left corner, nothing else.
 // F11: toggle windowed / fullscreen.
-// FPS = the game's own frame swaps per second (counted in rexgpu-xenos.dll),
+// FPS = the game's own frame swaps per second (counted in librexgpu-xenos.so),
 // averaged over half a second, so it shows what the game is really doing.
 //
 // Modified in 2026 by zorcerer for FNC Reborn Android (see NOTICE).
@@ -17,17 +17,7 @@
 #include <rex/ui/keybinds.h>
 #include <rex/ui/window.h>
 
-#ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#else
 #include <dlfcn.h>
-#endif
 
 #if defined(__ANDROID__)
 #define FNC_ACHIEVEMENT_TOASTS_DEFAULT false
@@ -47,15 +37,6 @@ namespace {
 using SwapCountFn = uint64_t (*)();
 
 SwapCountFn GetSwapCounter() {
-#ifdef _WIN32
-  static SwapCountFn fn = nullptr;
-  if (!fn) {
-    if (HMODULE m = GetModuleHandleW(L"rexgpu-xenos.dll")) {
-      fn = reinterpret_cast<SwapCountFn>(GetProcAddress(m, "fnc_gpu_swap_count"));
-    }
-  }
-  return fn;
-#else
   static SwapCountFn fn = nullptr;
   if (!fn) {
     // The GPU plugin was loaded by its full path; this finds it by name among
@@ -65,7 +46,6 @@ SwapCountFn GetSwapCounter() {
     }
   }
   return fn;
-#endif
 }
 
 class FpsOverlay : public rex::ui::ImGuiDialog {
@@ -113,11 +93,6 @@ std::unique_ptr<FpsOverlay> g_overlay;
 // The GPU backend's work counters (rex/graphics/fnc_gpu_counters.h); false
 // where the plugin does not export them.
 bool GpuCounters(uint64_t* out, uint32_t count) {
-#ifdef _WIN32
-  (void)out;
-  (void)count;
-  return false;
-#else
   using CountersFn = uint32_t (*)(uint64_t*, uint32_t);
   static CountersFn fn = nullptr;
   if (!fn) {
@@ -126,7 +101,6 @@ bool GpuCounters(uint64_t* out, uint32_t count) {
     }
   }
   return fn && fn(out, count) >= count;
-#endif
 }
 
 bool SwapCount(uint64_t& count) {

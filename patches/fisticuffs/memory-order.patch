@@ -1,0 +1,33 @@
+# The game's memory barriers (sync, lwsync, eieio) reach the processor. The recompiler
+# left them out, which is right on x86: it keeps the order by itself. ARM does not, so one
+# game thread could see "ready" before the data it announces. Probably what crashed
+# build 14 after three minutes: it called an address that was not one. Needs a new game pack.
+--- a/src/codegen/builders/system.cpp
++++ b/src/codegen/builders/system.cpp
+@@ -31,20 +31,20 @@
+ }
+ 
+ bool build_sync(BuilderContext& ctx) {
+-  // Memory barrier, x86 has strong ordering so this is a no-op
+-  (void)ctx;
++  ctx.println("\tstd::atomic_thread_fence(std::memory_order_seq_cst);");
+   return true;
+ }
+ 
+ bool build_lwsync(BuilderContext& ctx) {
+-  // Lightweight memory barrier, x86 has strong ordering so this is a no-op
+-  (void)ctx;
++  // Orders everything but a store with a later load. On x86 this only keeps the
++  // compiler from reordering; ARM needs an instruction.
++  ctx.println("\tstd::atomic_thread_fence(std::memory_order_acq_rel);");
+   return true;
+ }
+ 
+ bool build_eieio(BuilderContext& ctx) {
+-  // Enforce in-order execution of I/O, x86 has strong ordering so this is a no-op
+-  (void)ctx;
++  // Orders stores with later stores.
++  ctx.println("\tstd::atomic_thread_fence(std::memory_order_release);");
+   return true;
+ }
+ 

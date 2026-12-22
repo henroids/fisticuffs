@@ -33,3 +33,7 @@ fisticuffs/audio-queue.patch
 fisticuffs/presenter-format.patch
 fisticuffs/uploads-before-pass.patch
 fisticuffs/quit-finished-threads.patch
+fisticuffs/memory-order.patch
+fisticuffs/sound-decoder-race.patch
+fisticuffs/stereo-sound.patch
+fisticuffs/back-button-count.patch

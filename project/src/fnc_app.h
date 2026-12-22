@@ -16,8 +16,8 @@
 
 REXCVAR_DECLARE(bool, fnc_achievement_toasts);  // src/fnc_fps_overlay.cpp
 
-namespace fnc_prof {
-void Start(const void* func_mappings);  // src/fnc_sampler.cpp
+namespace fnc_posix_prof {
+void Start(const void* func_mappings);  // src/fnc_profiler_posix.cpp
 }
 #if defined(FNC_FRAMEGEN)
 namespace fnc_framegen {
@@ -40,7 +40,7 @@ void RecordSdlThread();  // src/fnc_android_jni.cpp
 #endif
 namespace rex::ui { class ImGuiDrawer; class Window; }
 namespace fnc_fps {
-void Install(rex::ui::ImGuiDrawer* drawer, rex::ui::Window* window);  // src/fnc_fps_overlay.cpp (F1 FPS, F11 windowed)
+void Install(rex::ui::ImGuiDrawer* drawer, rex::ui::Window* window);  // src/fnc_fps_overlay.cpp (F1 on a keyboard)
 }
 
 class FncApp : public rex::ReXApp {
@@ -49,7 +49,7 @@ class FncApp : public rex::ReXApp {
 
   static std::unique_ptr<rex::ui::WindowedApp> Create(
       rex::ui::WindowedAppContext& ctx) {
-    // The name sets FNCReborn.toml (next to the exe) and the save folder Documents\FNCReborn.
+    // The name sets FNCReborn.toml (and the save folder.
     return std::unique_ptr<FncApp>(new FncApp(ctx, "FNCReborn",
         PPCImageConfig));
   }
@@ -75,9 +75,8 @@ class FncApp : public rex::ReXApp {
   // void OnLoadXexImage(std::string& xex_image) override {}
   // void OnPostLoadXexImage() override {}
   void OnPostSetup() override {
-    // Crash reporter; the sampling profiler only runs when a "profile_on" file sits next to
-    // FNCReborn.exe.
-    fnc_prof::Start(PPCImageConfig.func_mappings);
+    // Only runs with fnc_profile = true.
+    fnc_posix_prof::Start(PPCImageConfig.func_mappings);
     fnc_perf::Start();
     // The game is loaded and has not looked for content yet.
     fnc_dlc::InstallPending();
@@ -101,7 +100,7 @@ class FncApp : public rex::ReXApp {
   // void OnShutdown() override {}
   void OnConfigurePaths(rex::PathConfig& paths) override {
 #if defined(__ANDROID__)
-    // On Android there is no folder "next to the exe": the launcher picks the
+    // The launcher picks the
     // FNCReborn folder (game files, saves, settings, log) and passes it in
     // FNC_HOME before the game's thread starts.
     if (const char* home = std::getenv("FNC_HOME")) {
@@ -120,46 +119,5 @@ class FncApp : public rex::ReXApp {
       return;
     }
 #endif
-    auto exe_dir = rex::filesystem::GetExecutableFolder();
-    {
-      // A relative game_data_root is relative to the exe, not to wherever the
-      // game was started from (shortcuts and Explorer use other folders).
-      std::error_code ec;
-      auto has_xex = [&ec](const std::filesystem::path& p) {
-        return std::filesystem::exists(p / "default.xex", ec);
-      };
-      if (!paths.game_data_root.empty() && paths.game_data_root.is_relative()) {
-        paths.game_data_root = exe_dir / paths.game_data_root;
-      }
-      if (paths.game_data_root.empty() || !has_xex(paths.game_data_root)) {
-        // dist\game next to the exe (normal install). The others cover starting
-        // the copy in build\game, or a development tree with ..\extracted_game.
-        const std::filesystem::path candidates[] = {
-            exe_dir / "game",
-            exe_dir.parent_path() / "dist" / "game",
-            exe_dir.parent_path().parent_path() / "dist" / "game",
-            exe_dir.parent_path() / "extracted_game",
-        };
-        auto found = exe_dir / "game";  // shown in the error if nothing is found
-        for (const auto& c : candidates) {
-          if (has_xex(c)) {
-            found = c;
-            break;
-          }
-        }
-        paths.game_data_root = found;
-      }
-    }
-    // Saves used to live in Documents\fnc: move them to Documents\FNCReborn once.
-    // If the move fails (folder in use), keep using the old folder.
-    std::error_code ec;
-    auto old_dir = paths.user_data_root.parent_path() / "fnc";
-    if (!std::filesystem::exists(paths.user_data_root, ec) && std::filesystem::exists(old_dir, ec)) {
-      std::filesystem::rename(old_dir, paths.user_data_root, ec);
-      if (ec) {
-        if (paths.cache_root == paths.user_data_root / "cache") paths.cache_root = old_dir / "cache";
-        paths.user_data_root = old_dir;
-      }
-    }
   }
 };

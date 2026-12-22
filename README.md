@@ -43,7 +43,7 @@ Vulkan. Numbers come from the app's own logs.
 
 | Device | Chip (GPU) | GPU driver | Settings | Result |
 |---|---|---|---|---|
-| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 13 | **30 FPS** in the ring. Graphics chip ~75% busy at ~630 MHz, CPU ~2.5 cores |
+| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 16 | **30 FPS** in the ring. Graphics chip ~75% busy at ~625 MHz, CPU ~2.8 cores |
 
 Before this fork, zorcerer reported 30 FPS in the ring on the Retroid Pocket 6 (same chip) and
 15 to 20 FPS in fights on mid-range Adreno 7-series devices. Mali GPUs are much slower.
@@ -63,9 +63,10 @@ In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs
 | Build | Change | Result on the Thor |
 |---|---|---|
 | 13 | First run on a device | 30 FPS, 143 passes and ~795 draws a frame; 28% of the sound was silence |
-| 14 | Enough sound kept ready for Android | Waiting for a test (a simulation shows no more gaps) |
-| 15 | Memory uploads no longer cut a pass in two | Waiting for a test. The same fix gave Black Mesa Tennis 46 → 52 FPS |
-| 16 | No crash when quitting | Waiting for a test |
+| 14 | Enough sound kept ready for Android | **No gaps left** (28% → 0%). But the sound came late, and one run lost it and then crashed |
+| 15 | Memory uploads no longer cut a pass in two | 143 → 91 passes a frame, but the graphics chip works about as hard as before |
+| 16 | No crash when quitting | Quit cleanly in its first test |
+| 17 | Fixes for the crash and the lost sound, less sound delay, clearer punches | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -161,7 +162,7 @@ the folder with `.not-installed` added to their name.
 | **Frame rate limit** | 30 (recommended) · 40 · 50 · 60 · 120 | The game was made for 30: its fight logic runs once per frame. Above 30, knockouts happen noticeably more often |
 | **Upscaling** | FSR 1 · CAS · bilinear | How the game's own 1280 x 720 picture is enlarged to your screen |
 | **Frames queued for the GPU** | 2 · 1 · 3 | Fewer: less input lag. More: steadier |
-| **Audio buffer** | 43 · 85 · 21 ms | Larger tolerates more hiccups and adds delay |
+| **Audio buffer** | 21 · 43 · 85 ms | Larger tolerates more hiccups and adds delay. Try 43 if the sound crackles |
 | **Texture readback** (Advanced) | Careful · fast · full · off | Leave on careful. Fast makes fighters and ropes vanish for a moment, off breaks clothing and skin |
 | **Performance hints** (Advanced) | On · off | Asks Android for higher clocks when frames run late |
 | **Send logs to GitHub** | Off · on | For the developer: each game's logs go to a private repository, with a key of its own |

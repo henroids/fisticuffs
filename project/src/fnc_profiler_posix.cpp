@@ -1,5 +1,4 @@
-// Sampling profiler for Linux and Android, where fnc_sampler.cpp's Windows one
-// does not run and no outside profiler can be attached to a handheld.
+// Sampling profiler: no outside one can be attached to a handheld.
 // With fnc_profile = true, the busiest threads are interrupted 250 times a
 // second while they are running, and every 10 s the log gets, per thread:
 //   [FNC-PROF] <thread> tid 123: 2100 samples | 12.1% sub_8245A1B0 | 8.0% ...

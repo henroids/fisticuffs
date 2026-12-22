@@ -4,7 +4,8 @@
     python3 tools/log_summary.py <log zip> [...]
 
 One table per run: a line for each 10 seconds with frame rate, passes and draws per frame,
-GPU and CPU load, and the sound's silence. Scenes with around 800 draws are fights in the ring.
+GPU and CPU load, and the sound: gaps, loudest moment (1 is the limit), loudest bass, and how
+much of the time the game itself made no sound. Scenes with around 800 draws are fights in the ring.
 """
 import re
 import sys
@@ -14,18 +15,22 @@ FRAME = re.compile(r" (\d\d:\d\d:\d\d)\..*\[FNC-PERF\] ([\d.]+) fps .*?per frame
 LOAD = re.compile(r"\[FNC-PERF\] load: app (\d+)% of a core \| gpu (\d+)% busy, (\d+) MHz")
 HEAT = re.compile(r"\[FNC-PERF\] clocks: .*temperatures cpu (\d+)")
 SOUND = re.compile(r"audio stats: .*?([\d.]+) frames/s played \(real time is ([\d.]+)\)")
-ROW = "{:>8} {:>5} {:>6} {:>5} {:>4}% {:>5} {:>4}% {:>4} {:>7}"
+LEVEL = re.compile(r"peak ([\d.]+), bass ([\d.]+), \d+ samples clipped, (\d+) frames without")
+ROW = "{:>8} {:>5} {:>6} {:>5} {:>4}% {:>5} {:>4}% {:>4} {:>5} {:>5} {:>5} {:>6}"
 
 
 def summarize(name, run, log):
     print(f"\n{name}\n{run}")
-    print(ROW.format("time", "fps", "passes", "draws", "gpu", "MHz", "cpu", "cpuC", "silence"))
-    rows, silence = [], "?"
+    print(ROW.format("time", "fps", "passes", "draws", "gpu", "MHz", "cpu", "cpuC", "gaps", "peak", "bass", "silent"))
+    rows, sound = [], ["?"] * 4
     for line in log.splitlines():
         if match := SOUND.search(line):
-            silence = f"{100 - 100 * float(match[1]) / float(match[2]):.0f}%"
+            sound[0] = f"{max(0, 100 - 100 * float(match[1]) / float(match[2])):.0f}%"
+        if match := LEVEL.search(line):
+            # 187.5 frames a second, a line every 5 seconds.
+            sound[1:] = [match[1], match[2], f"{min(100, 100 * int(match[3]) / 937.5):.0f}%"]
         if match := FRAME.search(line):
-            rows.append([*match.groups(), "?", "?", "?", "?", silence])
+            rows.append([*match.groups(), "?", "?", "?", "?", *sound])
         elif rows and (match := LOAD.search(line)):
             rows[-1][4:7] = [match[2], match[3], match[1]]
         elif rows and (match := HEAT.search(line)):

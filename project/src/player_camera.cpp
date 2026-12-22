@@ -1,6 +1,6 @@
 // Player camera mod for Fight Night Champion (default.xex v0.0.0.3 only).
 //
-// Back on the controller (or F2) toggles the normal TV camera <-> a camera that follows YOUR boxer:
+// Back on the controller toggles the normal TV camera <-> a camera that follows YOUR boxer:
 // third person behind your boxer, looking at the opponent (or first person with
 // fnc_view_first_person = true). "Your boxer" = the boxer camera-target object at the lower address
 // (the game creates the player's first; set fnc_view_boxer = 1 if a fight picks the opponent).
@@ -14,27 +14,22 @@
 //    so the game's camera logic never sees our values.
 //  * Boxer camera-target objects (r3 of sub_823185D0): +0x08 boxer height, then bone records of
 //    { quat xyzw, pos xyz, pad } every 0x20 bytes from +0x10; record 0 = head (pos at +0x20).
-//  * The Back-button press count comes from rexruntime.dll (fnc_back_press_count, SDK patch).
+//  * The Back-button press count comes from librexruntime.so (fnc_back_press_count, SDK patch).
+//
+// Modified in 2026 for Fisticuffs (see NOTICE).
+
 #include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 
+#include <dlfcn.h>
+
 #include <rex/cvar.h>
 #include <rex/logging.h>
 #include <rex/ppc.h>
 
-#ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#endif
-
-REXCVAR_DEFINE_BOOL(fnc_fp_enable, true, "Game", "Player camera mod: Back / F2 toggles it");
+REXCVAR_DEFINE_BOOL(fnc_fp_enable, true, "Game", "Player camera mod: Back toggles it");
 REXCVAR_DEFINE_BOOL(fnc_view_first_person, false, "Game", "Player camera is first person instead of third person");
 REXCVAR_DEFINE_INT32(fnc_view_boxer, 0, "Game", "Which boxer is yours: 0 = first created (default), 1 = the other");
 REXCVAR_DEFINE_DOUBLE(fnc_tp_back, 8.0, "Game", "Third person: distance behind your head (feet)");
@@ -106,13 +101,12 @@ void NoteBoxer(uint8_t* base, uint32_t obj) {
 }
 
 uint32_t ReadBackPresses() {
-#ifdef _WIN32
   using Fn = uint32_t (*)();
-  static Fn fn = reinterpret_cast<Fn>(GetProcAddress(GetModuleHandleW(L"rexruntime.dll"), "fnc_back_press_count"));
+  static Fn fn = [] {
+    void* runtime = dlopen("librexruntime.so", RTLD_NOLOAD | RTLD_LAZY);
+    return reinterpret_cast<Fn>(runtime ? dlsym(runtime, "fnc_back_press_count") : nullptr);
+  }();
   return fn ? fn() : 0;
-#else
-  return 0;
-#endif
 }
 
 bool ToggleRequested() {
@@ -120,14 +114,6 @@ bool ToggleRequested() {
   uint32_t back = ReadBackPresses();
   bool pressed = back != last_back;
   last_back = back;
-#ifdef _WIN32
-  static bool f2_prev = false;
-  DWORD fg_pid = 0;
-  GetWindowThreadProcessId(GetForegroundWindow(), &fg_pid);
-  bool f2 = fg_pid == GetCurrentProcessId() && (GetAsyncKeyState(VK_F2) & 0x8000) != 0;
-  if (f2 && !f2_prev) pressed = true;
-  f2_prev = f2;
-#endif
   return pressed;
 }
 

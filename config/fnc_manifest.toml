@@ -1,5 +1,5 @@
 # Fight Night Champion (Xbox 360, 2011) - ReXGlue codegen manifest for FNC Reborn.
-# Paths are relative to this file. setup.ps1 extracts the disc image to dist/game.
+# Paths are relative to this file. scripts/build.sh extracts the disc image to dist/game.
 
 [project]
 name = "fnc"

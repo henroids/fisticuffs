@@ -26,13 +26,13 @@
 +// Android opens the device with two buffers and may take both at once, however
 +// evenly it plays them (AYN Thor: pairs, 80 ms apart). Played frames come back one
 +// per 5.33 ms, so all that a pair takes has to be queued already, or its end is
-+// silence. The 8 frames on top cover late wakeups.
++// silence. The 4 frames on top cover late wakeups (and are delay, too).
 +uint32_t MinimumQueuedFrames() {
 +#if REX_PLATFORM_ANDROID
 +  constexpr uint32_t kFrameSamples = 256;
 +  const int32_t buffer = REXCVAR_GET(audio_device_sample_frames);
 +  // 0 is SDL's default of 20 ms.
-+  return 2 * uint32_t(buffer > 0 ? buffer : 960) / kFrameSamples + 8;
++  return 2 * uint32_t(buffer > 0 ? buffer : 960) / kFrameSamples + 4;
 +#else
 +  return 4;
 +#endif

@@ -22,8 +22,7 @@ patches in patches/ (all but rexglue-sdk.patch), new sources in project/src
 (fnc_android_jni.cpp, fnc_perf_log.cpp, fnc_profiler_posix.cpp,
 fast_global_lock.h) and the boxing glove icon (docs/icon.svg and the Android
 launcher icon). It modifies project/CMakeLists.txt, project/src/fnc_app.h,
-project/src/fnc_fps_overlay.cpp, project/src/fnc_sampler.cpp,
-project/src/fnc_settings_menu.cpp and the documentation; each modified source
+project/src/fnc_fps_overlay.cpp and the documentation; each modified source
 file says so at the top.
 
 Fisticuffs
@@ -41,8 +40,9 @@ GamePack.java, Updater.java and LogUpload.java, and its own icon, which replaces
 the boxing glove icon above. It modifies the Linux and Android build scripts,
 the Android app (its name, application ID and storage folder, GameActivity.java,
 LauncherActivity.java, ControlsActivity.java, Ui.java, Storage.java,
-build.gradle), project/src/fnc_perf_log.cpp and the documentation. It leaves out
-the Windows installer, scripts and tools of FNC Reborn.
+build.gradle), project/CMakeLists.txt, project/src (fnc_app.h, fnc_perf_log.cpp,
+fnc_fps_overlay.cpp, fnc_profiler_posix.cpp, player_camera.cpp) and the documentation. It leaves out
+the Windows installer, scripts, tools and code of FNC Reborn.
 
 "Fight Night" and "Fight Night Champion" are trademarks of their owner. FNC
 Reborn is not affiliated with or endorsed by the rights holders, and this notice

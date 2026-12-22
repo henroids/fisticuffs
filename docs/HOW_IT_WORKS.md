@@ -104,10 +104,8 @@ In `patches/rexglue-sdk.patch`, `src/codegen/builders/vector.cpp`:
   your boxer's head, looking at the opponent. Before the next update the game's
   own values are put back, so the game's camera logic is not affected. The boxer
   positions come from the head bones the game's camera system tracks.
-- **Crash reports** (`fnc_sampler.cpp`). A crash writes `FNCReborn_crash.txt`
-  with the game function it happened in. The profiler
-  (`fnc_profiler_posix.cpp`, launcher: Profiler) logs where each game thread spends its
-  time.
+- **Profiler** (`fnc_profiler_posix.cpp`, launcher: Profiler). Logs where each game thread
+  spends its time.
 
 ## This fork's SDK patches
 
@@ -117,5 +115,12 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
   now sized for that. It held half, and the rest played as silence.
 - **Presenter format** (`presenter-format.patch`). The final drawing step was built again at every
   repaint, because the format it was made for was never stored.
+- **Memory order** (`memory-order.patch`). The game's memory barriers are compiled in. The SDK
+  leaves them out, because x86 processors keep the order by themselves; ARM ones don't.
+- **Sound decoder** (`sound-decoder-race.patch`). A thread that waited for another to decode a sound
+  checks again whether there is anything left to do, instead of overwriting the game's changes.
+- **Stereo sound** (`stereo-sound.patch`). Android's low-latency mode and smaller buffers, the game's
+  bass channel mixed in, and less of its echo channels.
+- **Select button** (`back-button-count.patch`). The camera switch works on Android.
 - **Uploads before the pass** (`uploads-before-pass.patch`). Memory a draw needs is copied in front
   of the open render pass when no draw of that pass reads it, instead of cutting the pass in two.

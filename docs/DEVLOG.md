@@ -16,9 +16,38 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 | 13 (baseline) | 29.9 | 143 / 795 | ~75% busy, ~630 MHz | ~250% of a core, 82 to 93 °C | 28% silence |
 | 13, limit 120 | ~42 | 143 / 782 | 99%, 680 MHz | ~315%, 85 °C | 28% silence |
 | 13, 1440p | ~16 | 143 / 830 | 99%, 680 MHz | ~270%, 66 °C | 29% silence |
+| 14 | 30.0 | 145 / 833 | 78%, 621 MHz | 247%, 71 to 94 °C (sound thread stopped) | no gaps, but no sound either |
+| 15 | 29.9 | 91 / 837 | 76%, 629 MHz | 288%, 75 to 82 °C | no gaps |
+| 16 | 29.9 | 90 / 833 | 75%, 624 MHz | 279%, 76 to 84 °C | no gaps |
 
-The last two are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
+The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
+
+## Build 17
+
+The owner's report on builds 14 and 15: one crash, one run without sound, one with late sound, and
+punches that sounded odd.
+
+- **The crash and the missing sound were the same run** (build 14). The game's sound thread
+  (Job Thread 4, 25 to 35% of a core in every other run) stopped working after about 20 seconds,
+  and 2.5 minutes later the game called an address that was not one. Probable cause: the game's
+  memory barriers were left out when it was recompiled. x86 does not need them, ARM does. They are
+  in now. **This needs a new game pack.** Not proven until enough runs go well.
+- **Sound decoder:** two threads could decode the same sound and overwrite each other's work.
+  Found by reading the code; it may have had a part in the missing sound.
+- **Late sound:** Android's music path took 80 ms at a time, with up to 128 ms queued in front of it
+  since build 14. Now the low-latency mode, as in Black Mesa Tennis, with 21 ms callbacks and at
+  most 64 ms queued. To watch: crackling, which is why upstream had left that mode.
+- **Punches:** the game's bass channel was dropped in the stereo mix. It is in now, and the echo
+  channels are at a quarter, which the owner chose for Black Mesa Tennis.
+- Test row C is the sound of build 16, to compare.
+- The sound's level, bass and silence are in the log and in `tools/log_summary.py`, so a run
+  without sound shows.
+- **Select** now switches the camera, as the README said. It had only ever worked on Windows.
+- The last Windows parts of `project/` are gone.
+- **Results of 14 to 16:** no gaps in the sound. Uploads before the pass: 143 to 91 passes a frame,
+  but the GPU's work (busy x clock) stayed the same within 2%. The CPU went up by about 25 points;
+  7 of them are the sound thread, which now makes all the sound. Quitting build 16 was clean.
 
 ## Build 16
 

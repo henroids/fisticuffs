@@ -13,10 +13,13 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 16):** steps 1 and 2 are done for the Thor: it runs at a steady 30 FPS in the
-ring, 143 passes a frame, GPU ~75% busy at ~630 MHz, CPU ~2.5 cores; without the limit about
-42 FPS with the GPU full. Step 4 (F15) and F2 are
-since build 15, waiting for the owner's test (launcher: Advanced > "Upload test"). Every round
+**Status (build 17):** steps 1 and 2 are done for the Thor: a steady 30 FPS in the ring, GPU
+~75% busy at ~625 MHz, CPU ~2.8 cores; without the limit about 42 FPS with the GPU full.
+Step 4 (F15, build 15) took passes from 143 to 91 a frame, but not the GPU's work: tile
+loads and stores are not the bottleneck here. Test A and B (Advanced > "Test") have not been played;
+if A shows nothing either, look at what the GPU does per pass (step 6). Build 17 has ARM memory
+barriers in the recompiled code (crash, lost sound) and low-latency sound; both wait for
+the owner's test, **with a new game pack**. Every round
 is in `docs/DEVLOG.md`; keep it, the tables in
 `README.md` and this file current with every build. `tools/log_summary.py` makes the numbers.
 
@@ -141,10 +144,7 @@ Turnip builds the owner has: https://github.com/StevenMXZ/Adreno-Tools-Drivers/r
 ### 4.2 Build (Linux / WSL)
 
 See `docs/BUILDING.md`. The Windows files of FNC Reborn were removed in build 15 (if an
-upstream merge brings changes to them, delete them again). Still to go, with the next change
-that needs a new game pack anyway: the Windows parts of `project/`
-(`fnc_settings_menu.cpp`, `res/`, the x86 levels in `CMakeLists.txt`) and the comment about
-`setup.ps1` in `config/fnc_manifest.toml`.
+upstream merge brings changes to them, delete them again). Those of `project/` went in build 17.
 
 ```sh
 scripts/setup-linux.sh /path/to/extracted-game   # SDK (patched, linux-amd64), codegen, Linux build
@@ -201,8 +201,7 @@ scripts/build-android.sh app                     # app without the game → dist
 - **Audio gaps on the Thor (build 14):** `[apu] audio stats` showed 134 of 187.5 frames/s
   played and ~266 silent frames per 5 s in every run, menus included, at a steady 30 fps.
   Cause: Android takes two device buffers (16 frames) almost at once, the queue held 8.
-  `fisticuffs/audio-queue.patch` sizes it from the buffer (24 by default, ~85 ms more
-  delay). Healthy: ~187 frames/s, 0 silent. Worth reporting upstream.
+  `fisticuffs/audio-queue.patch` sizes it from the buffer (24 then; 12 since build 17, with a smaller one). Healthy: ~187 frames/s, 0 silent. Worth reporting upstream.
 - **Leaving the game (build 13):** Back or Select + Start opens "Quit to the menu?"
   (`GameActivity.askToQuit`), as in Black Mesa Tennis. The SDK ends the process on quit, so
   `GameActivity` runs in its own process, `:game`: static fields are not shared with the

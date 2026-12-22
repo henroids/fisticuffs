@@ -1,0 +1,17 @@
+# Two threads can decode the same sound: the game's own when it starts one, and the
+# decoder's. The second waited for the first and then went on although there was nothing
+# left to do, writing old positions over what the game had set meanwhile.
+--- a/src/audio/xma_context.cpp
++++ b/src/audio/xma_context.cpp
+@@ -98,6 +98,11 @@
+   }
+ 
+   std::lock_guard<std::mutex> lock(lock_);
++  // Again, now that no other thread can change it: while this one waited, another
++  // decoded the context, or the game disabled it and is rewriting it.
++  if (!is_allocated() || !is_enabled()) {
++    return false;
++  }
+   set_is_enabled(false);
+ 
+   auto context_ptr = memory()->TranslateVirtual(guest_ptr());

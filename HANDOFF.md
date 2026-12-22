@@ -456,6 +456,12 @@ logs. Report FPS and load per variant with device/driver/settings.
    busiest thread).
 9. **FNC-specific skips** (F10-F12 style) found by the census, only behind a "drawn /
    skipped" switch and with the owner's OK on screenshots.
+   - **Owner's request (2026-12-22): a "Referee: shown / hidden" setting**, because he blocks the
+     view. As Crowd control in Sunflower Seeds: skip the drawing, leave the game's own referee
+     running (count, breaks, stoppages). That one goes by vertex shader; the referee may share
+     the boxers' shaders, and then has to be told apart by his textures or mesh. First find him: a
+     Test build that hides one candidate at a time, with a button to go to the next, and logs
+     which one is hidden. His shadow is drawn separately. Off by default.
 10. **Re-measure upstream's switches on our devices:** bound render areas (Thor and
     Duo), early submission (0/128), frames in flight (1/2/3), Turnip mode.
 11. **Optional, big:** the 30 FPS decoupling research (section 1) or an own renderer (5.4),

@@ -19,7 +19,7 @@ Step 4 (F15, build 15) took passes from 143 to 91 a frame, but not the GPU's wor
 loads and stores are not the bottleneck here. Test A (no unchanged check) changed nothing either,
 so the defaults stay. Next for the load: what
 the GPU does per pass (step 6). Build 17 has ARM memory
-barriers in the recompiled code (crash, lost sound), fine in the first three
+barriers in the recompiled code (crash, lost sound), fine in the first four
 runs with the new game pack, and low-latency sound, which the owner likes. Build 19 has
 the owner's "Referee: Hidden" (`hide-referee.patch`), not seen working yet. Build 22 pauses the game in the
 background (`pause-in-background.patch`), untested. Owner's request, open: unlock all fighters and venues;
@@ -446,8 +446,8 @@ logs. Report FPS and load per variant with device/driver/settings.
 3. **F19 persistent pipeline cache.** Easy, and expected to remove scene-change stutter
    on the system driver. Check with the log line upstream already writes (what the
    pipeline storage loaded).
-4. *(In build 15.)* **F15 uploads before the pass.** Expect passes/frame to drop from ~135 well below
-   100. Biggest expected GPU win; compare with upstream's skip-unchanged on and off.
+4. *(Done, build 15.)* **F15 uploads before the pass.** 143 to 91 passes a frame, but no less GPU
+   work; upstream's skip-unchanged on or off made no difference.
 5. **Presenter check (F2/F8/F14).** Count game frames vs screen paints per second; Table
    Tennis found only half the frames were shown.
 6. **Census** (render-target setups, resolves by kind and who reads them, EDRAM

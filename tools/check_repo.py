@@ -3,7 +3,7 @@
 
 Stops at: unused Java members, imports and classes; resources, scripts and tools that
 nothing uses; broken links and paths in the docs; a build without an entry in
-docs/DEVLOG.md; leftover markers; shell scripts that shellcheck complains about.
+docs/DEVLOG.md or the README table; leftover markers; shell scripts that shellcheck complains about.
 """
 import re
 import shutil
@@ -85,6 +85,8 @@ for f, t in text.items():
 build = text[Path("FISTICUFFS_BUILD")].strip()
 if not re.search(rf"^## Build {build}\b", text.get(Path("docs/DEVLOG.md"), ""), re.M):
     problems.append(f"docs/DEVLOG.md: no entry for build {build}")
+if not re.search(rf"^\| (\d+, )?{build} \|", text.get(Path("README.md"), ""), re.M):
+    problems.append(f"README.md: build {build} is not in the table of what each build changed")
 
 # --- Leftovers.
 for f, t in text.items():

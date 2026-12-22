@@ -26,6 +26,11 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 32
+
+- **Credits.** The app's About section and the README name bjarnimaron, whose FNCReborn-TU2 title update 2
+  and the unlocked fighters rest on. The README's results are those of build 29.
+
 ## Build 31
 
 - **Title update 2** (new game pack needed). The game's code is now recompiled from the disc's program

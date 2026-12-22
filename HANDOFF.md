@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 31), Thor:** a steady 30 FPS in the ring, GPU ~75% busy at ~625 MHz, CPU ~2.6
+**Status (build 32), Thor:** a steady 30 FPS in the ring, GPU ~75% busy at ~625 MHz, CPU ~2.6
 cores; about 42 FPS without the limit. Steps 1, 2 and 4 of the plan are done.
 
 | Topic | Where it stands |
@@ -76,7 +76,8 @@ renderer branch `1262a42`).
   - Don't reproduce commercial artwork (cover/box art) in the app or docs.
 - **Licence:** upstream is **Apache-2.0**, based on FNC Reborn by Whompay (Apache-2.0).
   Keep `LICENSE` and `NOTICE`, credit **"FNC Reborn by Whompay"** and **"FNC Reborn
-  Android by zorcerer"**, and add a line to NOTICE for this fork's changes.
+  Android by zorcerer"** and **"FNCReborn-TU2 by bjarnimaron"** (README, NOTICE and the app's
+  About section), and add a line to NOTICE for this fork's changes.
   black-mesa-tennis is GPL-3.0, but its SDK fixes (`patch_sdk_vulkan_fixes.py`) were
   written for the owner in that project, so they can be re-implemented here under
   Apache-2.0. Don't copy anything that came from the MCLA Android port (GPL-3.0) or
@@ -477,6 +478,7 @@ logs. Report FPS and load per variant with device/driver/settings.
 | This fork | https://github.com/henroids/fisticuffs | Apache-2.0 (inherits) |
 | Upstream Android port | https://github.com/zorcerer/fncreborn-android | Apache-2.0 |
 | FNC Reborn (Windows) | https://github.com/whompay/FNCReborn | Apache-2.0 |
+| FNCReborn-TU2 (Windows, title update 2) | https://github.com/bjarnimaron/FNCReborn-TU2 | Apache-2.0; used here, see NOTICE |
 | ReXGlue SDK v0.10.0 | https://github.com/rexglue/rexglue-sdk (commit `c94f5eb`) | BSD |
 | Buku313's Android SDK fork | https://github.com/Buku313/rexglue-skate3-android | BSD |
 | Table Tennis Android port | https://github.com/henroids/black-mesa-tennis | GPL-3.0 (owner's own fixes may be re-implemented here) |

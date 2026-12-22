@@ -284,7 +284,8 @@ public class LauncherActivity extends Activity {
 
         Ui.section(this, settings, "About");
         TextView about = Ui.text(this, "Fisticuffs build " + versionName() + ". Based on FNC Reborn "
-                + "by Whompay and FNC Reborn Android by zorcerer.", 14, Ui.MUTED);
+                + "by Whompay and FNC Reborn Android by zorcerer. Title update 2 and the unlocked "
+                + "fighters: thanks to FNCReborn-TU2 by bjarnimaron.", 14, Ui.MUTED);
         about.setLineSpacing(0, 1.15f);
         settings.addView(about);
 

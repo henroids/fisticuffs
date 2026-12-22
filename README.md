@@ -18,8 +18,9 @@
 > [!NOTE]
 > **I'm not a programmer. Claude, Anthropic's AI, writes this fork's changes**, on top of two
 > projects it depends on completely: [FNC Reborn by Whompay](https://github.com/whompay/FNCReborn)
-> and [FNC Reborn Android by zorcerer](https://github.com/zorcerer/fncreborn-android). See
-> [How this was made](#how-this-was-made).
+> and [FNC Reborn Android by zorcerer](https://github.com/zorcerer/fncreborn-android). Title update 2
+> works thanks to [FNCReborn-TU2 by bjarnimaron](https://github.com/bjarnimaron/FNCReborn-TU2). See
+> [How this was made](#how-this-was-made) and [Credits](#credits-and-license).
 
 ## Contents
 - [What it adds](#what-it-adds)
@@ -41,6 +42,8 @@ On top of the port it is based on:
 | | |
 |---|---|
 | **Sound** | No gaps on the Thor (28% of it was missing), much less delay, and punches that can sound fleshier |
+| **Smoothness** | Effects are kept between games, so they no longer cause a stutter the first time they show up in each fight |
+| **Fighters** | Title update 2, and the fighters of the story can be picked from the start (build 31, being tested) |
 | **Referee** | Can be hidden, so he never stands in front of the fight |
 | **Stability** | A probable fix for a crash after a few minutes and for lost sound (not seen again so far), and a fix for a crash when quitting |
 | **Pause** | The game stands still while another app covers it |
@@ -61,7 +64,7 @@ Vulkan. Numbers come from the app's own logs.
 
 | Device | Chip (GPU) | GPU driver | Settings | Result |
 |---|---|---|---|---|
-| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 19 | **30 FPS** in the ring. Graphics chip ~75% busy at ~625 MHz, CPU ~2.8 cores |
+| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 29 | **30 FPS** in the ring. Graphics chip ~73% busy at ~620 MHz, CPU ~2.8 cores |
 
 Before this fork, zorcerer reported 30 FPS in the ring on the Retroid Pocket 6 (same chip) and
 15 to 20 FPS in fights on mid-range Adreno 7-series devices. Mali GPUs are much slower.
@@ -80,17 +83,20 @@ In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs
 
 The same scene (a fight in the ring, 30 FPS limit, 720p) on the Thor, averages from the logs:
 
-| | Build 13 (first run) | Build 18 with the newest game pack |
+| | Build 13 (first run) | Build 29 |
 |---|---|---|
 | Frame rate | 29.9 | 29.9 |
+| Effects made in the middle of the game | more than 100 in every game | **none** from the second game on |
 | Sound missing | 28% | **0%** |
-| Sound queued before it plays | 43 ms, and running dry | up to 64 ms, never empty |
-| Render passes a frame | 143 | **91** |
-| Graphics chip | 75% busy at 634 MHz | 75% busy at 623 MHz |
-| CPU | 258% of a core | 262% of a core, with all of the sound being made |
+| Sound queued before it plays | 43 ms, and running dry | up to 43 ms; a rare gap while loading |
+| Render passes a frame | 143 | **90** |
+| Graphics chip | 75% busy at 634 MHz | 73% busy at 617 MHz |
+| CPU | 258% of a core | 278% of a core, with all of the sound being made |
 
-So far the gains are in sound and stability. The graphics chip works as hard as it did: that is the
-next thing to improve.
+So far the gains are in sound, stutters and stability. The graphics chip works nearly as hard as it
+did. The profiler of build 30 shows why: of 25 ms per picture, about 10 go to imitating the console's
+video memory (5.2 ms of copies, 4.6 ms of moves between buffers) and not to drawing. That is next,
+also to make weaker handhelds such as the Retroid Pocket Duo possible.
 
 ### What each build changed
 
@@ -114,6 +120,7 @@ next thing to improve.
 | 29 | **Fewer stutters**: effects are kept between games instead of made again in the middle of a round | Works: no new effects in the second game. "Fight was fine" |
 | 30 | The profiler measures the graphics chip per effect, to get ready for weaker devices | About 40% of its time goes to imitating the console's video memory, not to drawing |
 | 31 | **Title update 2** and **unlocked story fighters** (new game pack) | Waiting for a test |
+| 32 | Credits in the app: bjarnimaron, for title update 2 | |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -280,6 +287,7 @@ don't attach ISOs, game packs or other game files.
 
 - **Whompay** made FNC Reborn, the Windows port with the game's fixes, and **zorcerer** made it
   run on Android. Most of the code here is theirs.
+- **bjarnimaron** worked out title update 2 and how the game locks its fighters, in FNCReborn-TU2.
 - **Claude** wrote what this fork adds: the split into app and game pack, updates and logs, the
   scoreboard launcher, the build scripts and the performance work.
 - **I** set the direction, made the gloves of the logo, test every build on my own devices, report what I see
@@ -292,11 +300,11 @@ The code wasn't reviewed by an experienced developer; read it with that in mind.
 | Path | What it is |
 |---|---|
 | `android/` | The app: launcher, disc installer, settings, updates, logs |
-| `project/` | The game's side: hooks into the recompiled code, camera, performance log |
+| `project/` | The game's side: hooks into the recompiled code, camera, unlocked fighters, performance log |
 | `config/` | What the recompiler has to know about the game |
 | `patches/` | Changes to the SDK: upstream's, and this fork's in `patches/fisticuffs/`; `patches/series` is the order |
 | `scripts/` | `build.sh` makes the game pack; `build-android.sh` is shared with the app's build on GitHub |
-| `tools/` | Disc extractor, logo sizes, and `check_repo.py`, which keeps the repository clean |
+| `tools/` | Disc extractor, title update reader, logo sizes, and `check_repo.py`, which keeps the repository clean |
 | `docs/` | [Building](docs/BUILDING.md), [how the port works](docs/HOW_IT_WORKS.md), [development log](docs/DEVLOG.md) |
 | `HANDOFF.md` | Developer notes: rules, findings, plan |
 
@@ -306,13 +314,18 @@ FNC Reborn Android is a work based on **FNC Reborn by Whompay** and, like it,
 is released under the [Apache License 2.0](LICENSE). The [NOTICE](NOTICE) file
 lists what this project added and changed; keep it if you share or build on
 this project, and credit both **FNC Reborn by Whompay** and **FNC Reborn
-Android by zorcerer**. The SDK and the libraries downloaded during the build
+Android by zorcerer**. Code from **FNCReborn-TU2 by bjarnimaron**, under the same
+license, is listed there too. The SDK and the libraries downloaded during the build
 are covered by their own licenses; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). "Fight Night" and "Fight
 Night Champion" are trademarks of their owner and are used here only to name
 the game this project works with.
 
-- **FNC Reborn by Whompay**: the port this project is based on.
+- **[FNC Reborn](https://github.com/whompay/FNCReborn) by Whompay**: the port this project is based on.
+- **[FNC Reborn Android](https://github.com/zorcerer/fncreborn-android) by zorcerer**: the Android port
+  this is a fork of.
+- **[FNCReborn-TU2](https://github.com/bjarnimaron/FNCReborn-TU2) by bjarnimaron**: the list of functions
+  and the addresses for title update 2, and the way to unlock fighters.
 - [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) by Tom Clay and
   contributors.
 - [rexglue-skate3-android](https://github.com/Buku313/rexglue-skate3-android)
@@ -326,4 +339,4 @@ the game this project works with.
 - EA Canada, for the game.
 
 Fisticuffs is a fan project, not affiliated with or endorsed by Electronic Arts, Microsoft,
-Whompay or zorcerer.
+Whompay, zorcerer or bjarnimaron.

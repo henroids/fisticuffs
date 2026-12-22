@@ -34,8 +34,8 @@ Copyright 2026 henroids
 Fisticuffs is a work based on FNC Reborn Android by zorcerer and FNC Reborn by
 Whompay and is distributed under the same license (Apache License, Version 2.0).
 It adds scripts/build.sh, scripts/stage-sdk.sh, scripts/use_version.sh,
-patches/series, patches/fisticuffs/ and the app's RunArchive.java and
-LogExporter.java. It modifies the Linux and Android build scripts, the Android
+patches/series, patches/fisticuffs/, tools/logo/, the app's RunArchive.java and
+LogExporter.java, and its own icon, which replaces the boxing glove icon above. It modifies the Linux and Android build scripts, the Android
 app (its name, application ID and storage folder, GameActivity.java,
 LauncherActivity.java, Storage.java, build.gradle), project/src/fnc_perf_log.cpp
 and the documentation.

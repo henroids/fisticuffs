@@ -107,10 +107,11 @@ next thing to improve.
 | 22 | The game pauses while another app covers it | Waiting for a test. Before, Android closed the game after about 2.5 minutes |
 | 23 | A search for how the game locks its story fighters | Found the checks it uses. One freeze when skipping the break between rounds |
 | 24 | A report instead of a freeze; watches the lock checks | Never released (a server was down). It is in 25 |
-| 25 | **Punch sound**: original, less boom or fleshy. Scoreboard look for the numbers over the game | Waiting for a test |
+| 25 | **Punch sound**: original, less boom or fleshy. Scoreboard look for the numbers over the game | "I like the fleshy punches. Sounds better." |
 | 26 | Frame rate, CPU, GPU, temperature, fan and RAM over the game | Works, the fan too. The texts were off-centre |
 | 27 | Those texts centred; a search for the table of unlocked fighters | Black screen when coming back from another app. Two of three tables found |
 | 28 | The picture comes back after another app was in front; about 40 ms less sound delay | Waiting for a test |
+| 29 | **Fewer stutters**: effects are kept between games instead of made again in the middle of a round | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -248,7 +249,8 @@ The top row of the first page has the ones used most: **Frame rate**, **Upscalin
 | **Texture readback** | Careful · fast · full · off | Leave on careful. Fast makes fighters and ropes vanish for a moment, off breaks clothing and skin |
 | **Performance hints** | On · off | Asks Android for higher clocks when frames run late |
 | **Frame generation** | Off · 2x · 3x | Frames made up between the real ones, with your own copy of Lossless Scaling's `Lossless.dll`. Adds input lag |
-| **Occlusion queries**, **shader storage**, **bound render areas**, **GPU submission** | | For testing. Leave them as they are |
+| **Shader storage** | On · off | Prepares the effects of earlier games at the start, for fewer stutters |
+| **Occlusion queries**, **bound render areas**, **GPU submission** | | For testing. Leave them as they are |
 | **Profiler**, **record game audio** | Off · on | For finding problems. Costs some speed or space |
 
 All settings are also in `Fisticuffs/FNCReborn.toml`.

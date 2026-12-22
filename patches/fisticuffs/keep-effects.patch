@@ -1,0 +1,116 @@
+# Fewer stutters: what the graphics chip needs for each effect (shaders and pipelines) is
+# kept between games and prepared at the start. It was made again in every game: in build 27,
+# 128 of the 137 were the same as in the games before, some in the middle of a round, and
+# the picture waits for each. The SDK can store them, but on Android it read its own files
+# from the end. New with it: [FNC-SLOW], a line for every picture that took 50 ms or more.
+--- a/src/graphics/graphics_system.cpp
++++ b/src/graphics/graphics_system.cpp
+@@ -35,18 +35,9 @@
+     .allowed({"none", "fxaa", "fxaa_extreme"})
+     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+ 
+-// The Android port rewrites its pipeline and shader storage files at every
+-// submission end, and its own logs show the files loading zero pipelines on the
+-// next launch, so the writes buy nothing there yet. Desktop keeps them.
+-#if REX_PLATFORM_ANDROID
+-REXCVAR_DEFINE_BOOL(store_shaders, false, "GPU",
+-                    "Store shaders persistently and load them when loading games to avoid "
+-                    "runtime spikes and freezes when playing the game not for the first time.");
+-#else
+ REXCVAR_DEFINE_BOOL(store_shaders, true, "GPU",
+                     "Store shaders persistently and load them when loading games to avoid "
+                     "runtime spikes and freezes when playing the game not for the first time.");
+-#endif
+ 
+ namespace {
+ 
+--- a/src/graphics/vulkan/pipeline_cache.cpp
++++ b/src/graphics/vulkan/pipeline_cache.cpp
+@@ -61,6 +61,9 @@
+ 
+ namespace rex::graphics::vulkan {
+ 
++// For the [FNC-SLOW] line in command_processor.cpp.
++std::atomic<uint32_t> g_pipelines_created{0};
++
+ namespace {
+ 
+ constexpr std::string_view kPlaceholderPixelShaderSource = R"(#version 460
+@@ -427,6 +430,9 @@
+         rex::path_to_utf8(pipeline_storage_file_path));
+     return;
+   }
++  // Android opens files to append with the position at the end, so nothing was ever
++  // read back and the file was emptied at every start.
++  rex::filesystem::Seek(pipeline_storage_file_, 0, SEEK_SET);
+   pipeline_storage_file_flush_needed_ = false;
+   // 'XEPS'.
+   const uint32_t pipeline_storage_magic = 0x53504558;
+@@ -513,6 +519,7 @@
+     return;
+   }
+   ++shader_storage_index_;
++  rex::filesystem::Seek(shader_storage_file_, 0, SEEK_SET);
+   shader_storage_file_flush_needed_ = false;
+   struct {
+     uint32_t magic;
+@@ -3032,6 +3039,9 @@
+                 creation_arguments.vertex_shader->shader().ucode_data_hash());
+   }
+ 
++  g_pipelines_created.fetch_add(fragment_shader_override == VK_NULL_HANDLE,
++                                std::memory_order_relaxed);
++
+   const PipelineDescription& description = creation_arguments.pipeline->first;
+   if (!ArePipelineRequirementsMet(description)) {
+     assert_always(
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -123,8 +123,37 @@
+ 
+ namespace rex::graphics::vulkan {
+ 
++extern std::atomic<uint32_t> g_pipelines_created;  // pipeline_cache.cpp
++
+ namespace {
+ 
++// Logs pictures that came late, with what the GPU thread had to do for them that is not
++// done for every picture.
++class SlowFrameLog {
++ public:
++  void FrameDone() {
++    const auto now = std::chrono::steady_clock::now();
++    const uint32_t pipelines = g_pipelines_created.load(std::memory_order_relaxed);
++    const uint64_t readbacks =
++        fncperf::g_counters[fncperf::kReadbackSync].load(std::memory_order_relaxed);
++    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_).count();
++    if (last_ != std::chrono::steady_clock::time_point() && ms >= 50 && logged_ < 400) {
++      ++logged_;
++      REXGPU_INFO("[FNC-SLOW] {} ms for a picture: {} new effects, {} waits for the GPU", ms,
++                  pipelines - pipelines_, readbacks - readbacks_);
++    }
++    pipelines_ = pipelines;
++    readbacks_ = readbacks;
++  }
++  void NextFrame() { last_ = std::chrono::steady_clock::now(); }
++
++ private:
++  std::chrono::steady_clock::time_point last_;
++  uint32_t pipelines_ = 0, logged_ = 0;
++  uint64_t readbacks_ = 0;
++};
++SlowFrameLog g_slow_frames;  // only used by the GPU thread
++
+ // glslang default built-in resource limits.
+ constexpr TBuiltInResource kGlslangDefaultTBuiltInResource = {
+     /* .maxLights = */ 32,
+@@ -2979,7 +3008,9 @@
+   // End the frame even if did not present for any reason (the image refresher
+   // was not called), to prevent leaking per-frame resources.
+   EndSubmission(true);
++  g_slow_frames.FrameDone();
+   rex::chrono::WaitWhileAppPaused();
++  g_slow_frames.NextFrame();
+ }
+ 
+ bool VulkanCommandProcessor::PushBufferMemoryBarrier(

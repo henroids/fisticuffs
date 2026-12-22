@@ -26,6 +26,22 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 29
+
+- **Stutters** (owner, build 27, a 2-minute fight). The log has a few pictures lost in four moments:
+  - 21:59:49 to 21:59:53: the search for the unlock tables, which made Android hand out 1.4 GB. Our own
+    doing. Build 28 leaves unused memory alone, and the search now has the lowest priority.
+  - 22:00:05, 22:00:10 and 22:01:18: effects that had not been seen yet in that game. What the graphics
+    chip needs for them is made at that moment (71 ms for one), and the picture waits.
+- **Effects are kept between games.** 128 of the 137 in that game were the same as in the two games
+  before it. The SDK can store them, but upstream had turned that off on Android because nothing was
+  ever loaded. The likely cause: Android opens a file "to append" with the position at its end, so
+  the SDK read nothing, took the file for empty and cleared it. The log line "Created ... graphics
+  pipelines from Vulkan storage" tells whether it works. The first game with this build still has to
+  collect them. Setting: Advanced > Shader storage.
+- **`[FNC-SLOW]`** in the log: every picture that took 50 ms or more, with the number of new effects.
+- The owner likes "Punch sound: Fleshy".
+
 ## Build 28
 
 - **Black screen after the Bluetooth menu** (build 27). The pause itself worked: game and sound

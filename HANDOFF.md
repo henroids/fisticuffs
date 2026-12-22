@@ -13,17 +13,18 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 28), Thor:** a steady 30 FPS in the ring, GPU ~75% busy at ~625 MHz, CPU ~2.6
+**Status (build 29), Thor:** a steady 30 FPS in the ring, GPU ~75% busy at ~625 MHz, CPU ~2.6
 cores; about 42 FPS without the limit. Steps 1, 2 and 4 of the plan are done.
 
 | Topic | Where it stands |
 |---|---|
-| Sound | No gaps; the owner finds it close to the original but still late (build 27). Build 28 has smaller buffers: look for silent frames in "audio stats". The Thor refuses Android's low-latency mode. "Punch sound: Fleshy" waits for his ears |
+| Sound | No gaps; the owner finds it close to the original but still late (build 27). Build 28 has smaller buffers: look for silent frames in "audio stats". The Thor refuses Android's low-latency mode. He likes "Punch sound: Fleshy" |
 | Crash and lost sound (build 14) | Memory barriers compiled in since the pack of build 17. Not seen again in seven runs, the longest with five minutes of fighting; the freeze below may or may not be related |
 | Freeze when skipping the break between rounds (build 23) | `rwfilesys` writes to address 0 right after the replay files are deleted. Cause unknown: read `[FNC-FAULT]` when it happens again |
 | Referee: Hidden | Works |
 | Pause in the background | Works; the screen stayed black afterwards (build 27), fixed in 28, not tested |
 | Story fighters unlocked (owner's request) | Tables `unlockables` (UNLOCKCONDITION_ID, IsDLC, UNLOCKED, UNLOCKED_DEFAULT) and `boxer_unlockable`, described in XML with 4-letter short names, rows in EA "DB" databases. `unlock-trace.patch` logs both (`[FNC-LOCK]`): remove it when used. Users of `unlockables`.UNLOCKED: 82D64B60 82D64C30 82D64E08 82D68420 82D68718 82D688C0 82D78A70 82D897D0 82D8B098 82D8C960. Only unlock rows that are not DLC, but story fighters were sold too, so check what IsDLC says for them; what was sold comes from his own packages |
+| Stutters (build 27) | Our own memory search, and effects made during play. Build 29 keeps effects between games (`keep-effects.patch`): check "graphics pipelines from Vulkan storage" and `[FNC-SLOW]` in the second game with it |
 | Less load | F15 (build 15) cut passes from 143 to 91 without making the GPU's work less, and the unchanged check makes no difference. Next: what the GPU does per pass (step 6) |
 
 Every round
@@ -245,7 +246,7 @@ Then by `build-android.sh`: `android` → `audio-pacing` → `touch-pad` →
 | `vulkan-bounded-transfers`, `vulkan-transfer-area` | Optional bounding of transfer/clear passes; profiling of their areas |
 | `early-submission` | Experimental `fnc_submit_every_draws` (launcher: 0 or 128); a fight frame has 800-1,000 draws |
 | `android-idle-waits` | SDL main thread stops spinning (was a big core at 100%); GPU thread blocks after 16 spins instead of 500; pipeline-storage load is logged |
-| `android-perf-defaults` | Host occlusion queries off; **shader/pipeline storage writes off** ("loads zero pipelines on the next launch" on Android) |
+| `android-perf-defaults` | Host occlusion queries off; **shader/pipeline storage writes off** ("loads zero pipelines on the next launch" on Android); on again with our `keep-effects.patch` |
 | `optional-vertex-stores` | Runs without `vertexPipelineStoresAndAtomics` (stock Mali) by skipping memexport vertex draws |
 | `audio-pacing` | Game audio frames handed back one per 5.33 ms (fixed crackling and slow cutscenes) |
 | `android` | Android platform, button remapping, audio options (stereo, buffer, stats, dump) |
@@ -445,8 +446,8 @@ logs. Report FPS and load per variant with device/driver/settings.
    - Turn on `vulkan_gpu_timing` and the counters.
    - Note: passes/frame, draws/frame, resolves and readbacks by kind, GPU-command-thread
      CPU %, GPU busy × clock, temperatures.
-3. **F19 persistent pipeline cache.** Easy, and expected to remove scene-change stutter
-   on the system driver. Check with the log line upstream already writes (what the
+3. *(Build 29, as the SDK's own shader storage.)* **F19 persistent pipeline cache.** Expected to
+   remove scene-change stutter. Check with the log line upstream already writes (what the
    pipeline storage loaded).
 4. *(Done, build 15.)* **F15 uploads before the pass.** 143 to 91 passes a frame, but no less GPU
    work; upstream's skip-unchanged on or off made no difference.

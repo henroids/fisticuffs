@@ -320,9 +320,9 @@ public class LauncherActivity extends Activity {
         occlusionButton = Ui.row(this, advanced, "Occlusion queries", v -> toggleFlag(
                 GameSettings.OCCLUSION_QUERIES));
         shaderStorageButton = Ui.row(this, advanced, "Shader storage", v -> toggleFlag(
-                GameSettings.SHADER_STORAGE));
+                GameSettings.SHADER_STORAGE, true));
         boundAreaButton = Ui.row(this, advanced, "Bound render areas",
-                v -> toggleFlag(GameSettings.BOUND_DRAW_AREA));
+                v -> toggleFlag(GameSettings.BOUND_DRAW_AREA, true));
         submissionButton = Ui.row(this, advanced, "GPU submission",
                 v -> cycle(GameSettings.SUBMIT_EVERY_DRAWS, SUBMIT_EVERY_DRAWS));
         readbackButton = Ui.row(this, advanced, "Texture readback", v -> cycleReadback());
@@ -655,8 +655,13 @@ public class LauncherActivity extends Activity {
     }
 
     private void toggleFlag(String key) {
+        toggleFlag(key, false);
+    }
+
+    /** @param fallback what the setting is while it was never changed */
+    private void toggleFlag(String key, boolean fallback) {
         try {
-            GameSettings.setFlag(this, key, !GameSettings.getFlag(this, key, false));
+            GameSettings.setFlag(this, key, !GameSettings.getFlag(this, key, fallback));
             message = "";
         } catch (IOException e) {
             message = e.getMessage() != null ? e.getMessage() : e.toString();
@@ -816,8 +821,8 @@ public class LauncherActivity extends Activity {
                 GameSettings.getFlag(this, GameSettings.OCCLUSION_QUERIES, false) ? "On" : "Off",
                 "Off lets predicated draws run without waiting for GPU sample counts.");
         shaderStorageButton.set(
-                GameSettings.getFlag(this, GameSettings.SHADER_STORAGE, false) ? "On" : "Off",
-                "Off stops rewriting shader and pipeline cache files while playing.");
+                GameSettings.getFlag(this, GameSettings.SHADER_STORAGE, true) ? "On" : "Off",
+                "Prepares the effects of earlier games at the start, for fewer stutters");
         boundAreaButton.set(
                 GameSettings.getFlag(this, GameSettings.BOUND_DRAW_AREA, true) ? "On" : "Off",
                 "Passes load and store only the area they draw to");

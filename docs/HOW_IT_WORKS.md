@@ -130,6 +130,7 @@ table of it.
 | `audio stats` | Every 5 seconds: silence inserted, sound queued, and how loud each channel was |
 | `[FNC-FAULT]` | The game functions a crash happened in |
 | `[FNC-PAUSE]` | The game was paused because another app covered it |
+| `[FNC-SLOW]` | A picture that took 50 ms or more, and how many effects were new in it |
 | `[FNC-REF]` | The referee is being hidden |
 | `[FNC-LOCK]` | The game's tables of unlocked fighters (temporary) |
 | `[FNC-DLC]` | What happened to each DLC package |
@@ -158,6 +159,8 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
   functions it happened in, instead of being tried again forever.
 - **Pause in the background** (`pause-in-background.patch`). While another app covers the game, its
   clock stops and its threads wait. Afterwards the picture goes to the window's new surface.
+- **Kept effects** (`keep-effects.patch`). Shaders and pipelines are stored and prepared at the next
+  start. On Android the SDK read its own files from the end and found nothing.
 - **Hidden referee** (`hide-referee.patch`). Leaves out the draws of his vertex shaders, and those of
   his shadows, which use the same vertices. The game still runs him.
 - **Uploads before the pass** (`uploads-before-pass.patch`). Memory a draw needs is copied in front

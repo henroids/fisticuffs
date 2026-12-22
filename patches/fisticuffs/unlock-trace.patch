@@ -32,13 +32,14 @@
    // We start suspended so the caller can inspect/attach before resume.
 --- /dev/null
 +++ b/src/system/fnc_unlock_trace.cpp
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,203 @@
 +// Fisticuffs, temporary: where does the game keep which fighters are unlocked? Its tables
 +// have a description (XML, with a short name of 4 letters for each table and column) and
 +// their rows in databases ("DB", as in EA's other sports games). This logs both for the
 +// tables of unlocked things. Changes nothing. Goes with the build that uses the answer.
 +
 +#include <sys/mman.h>
++#include <sys/resource.h>
 +#include <sys/uio.h>
 +#include <unistd.h>
 +
@@ -220,6 +221,7 @@
 +}
 +
 +void Search() {
++  setpriority(PRIO_PROCESS, 0, 19);  // of this thread: the game goes first
 +  for (int seconds : {45, 45, 60, 90}) {
 +    std::this_thread::sleep_for(std::chrono::seconds(seconds));
 +    SearchMemory();

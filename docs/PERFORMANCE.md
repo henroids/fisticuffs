@@ -1,0 +1,120 @@
+# Performance: where the time goes, and what was done about it
+
+What this fork changed to make the game run faster, or cooler at the same speed: how each change
+works, what it gained, and what is left. The order of events is in the [development log](DEVLOG.md).
+
+All numbers are from the app's own logs, in a fight in the ring, at the game's own 720p.
+
+## Results
+
+| | Build 32 | 33, 34 | 35 | 36 |
+|---|---|---|---|---|
+| **Retroid Pocket Duo**, frame rate | 16 | 19.5 | 24.3 | **25.6** |
+| graphics time per picture | 59 ms | 48 ms | 38 ms | 36 ms |
+| **AYN Thor**, frame rate (limit: 30) | 30 | | 30 | 30 |
+| graphics time per picture | 25 ms | | 21 ms | 20 ms |
+| graphics chip busy | 73% | | 69% | 67% |
+
+Drivers: Turnip Duo v5.1 on the Duo, Turnip Gen8 V39 on the Thor. The profiler was on, which costs a
+little. 30 pictures a second leave 33 ms for each.
+
+## The problem: the console's video memory
+
+The Xbox 360 draws into 10 MB of special memory (EDRAM). Two things follow from it:
+
+- **Copies.** The game cannot show or read what is in there. Every finished picture is copied to main
+  memory first: 18 times per frame in a fight, for the scene (in three strips, because it does not
+  fit), its depth, shadows and other effects.
+- **Moves.** The same memory can be used as a picture of another size or kind at any time, at no cost. On
+  a phone those are different images, and what is in one has to be moved to the other: 59 times per
+  frame.
+
+Neither draws anything. On the Duo they took 40 of the 59 ms; on the Thor 10 of 25.
+
+## Copies
+
+The usual way of one such copy, all four steps on the graphics chip or waiting for it:
+
+1. The picture goes into a buffer laid out like the EDRAM.
+2. From there into the console's main memory, in the console's tiled order.
+3. That is copied to the memory the game's own code can read.
+4. When something draws with it, it is put in normal order and into a texture.
+
+### Which pictures does the game read itself?
+
+Step 3 matters for clothing, skin and faces, which the game puts together with the graphics chip and
+then reads. Leaving it out for all pictures that come every frame, as an older option does, makes
+fighters and ropes vanish for a moment. So it is measured (`CopyTracker`, `copy_tracker.h`):
+
+1. A picture that is written every frame in the same way for 30 frames gets its memory closed to the game.
+2. If the game reads it, the read is caught, the memory opens, and the picture is copied back from
+   then on.
+3. After 120 frames without a read, only the graphics chip uses it. Step 3 is left out.
+4. **Any change starts this over**: another number of copies per frame, another size, another source.
+   Build 33 did not have this rule. A texture that the game built once while loading then came from old
+   bytes, and a fighter's face was orange from a distance.
+
+### Straight into the texture
+
+If only the graphics chip reads a picture, steps 1, 2 and 4 can go too. The picture goes from where it
+was drawn into the texture that shows it (`VulkanRenderTargetCache::CopyToTexture`):
+
+- **Colour:** one image copy. The console swaps red and blue on the way; the texture is read through a
+  view that does the same.
+- **Depth:** a small compute shader (`copy_depth.cs.glsl`), because the pixel format differs. It gives
+  the same numbers as the long way, checked with 40 million values.
+- **Strips:** a third of the scene goes to its place in the whole picture.
+
+Conditions: no conversion of the pixels, one source for all of it, and a texture of the same layout.
+**Safety net:** if a draw reads the memory of such a picture after all, the picture takes the long way
+from then on. At worst one frame is wrong.
+
+## Clears
+
+To clear a picture, the game treats it as one with four samples per pixel and a quarter of the pixels,
+and draws a rectangle over it. The console clears four times as fast that way. Here, it was the most
+expensive way: move the contents to the four-sample image, paint over them, and move the result back.
+
+- **Build 37** draws such a clear with one sample per pixel and twice the width and height. In the
+  EDRAM that is the same, and no move is needed (`OneSampleRectangle` in `command_processor.cpp`). Only for
+  one rectangle of whole pixels, with the same colour and depth everywhere, and only while the game
+  draws nothing else with four samples. Checked with 200,000 random rectangles.
+- **Build 36** leaves out of a move what the next draw surely replaces (`draw_overwrite.h`). For that the
+  vertex shader is run on the processor, to know where the rectangle is. No test and no blending may
+  hold it back.
+
+## Smaller things
+
+| Build | Change | Gain |
+|---|---|---|
+| 15 | Memory uploads go in front of a pass instead of cutting it in two | 143 → 91 passes per frame |
+| 29 | What the chip needs for each effect is kept between games | no stutters from new effects |
+
+## What did not help
+
+- **Upscaling:** FSR and bilinear take the same time on the Duo.
+- **Another driver:** on the Duo, Turnip Duo v5.1 is ahead of Turnip Gen8 V39 and of Qualcomm's by about
+  one picture a second.
+
+More of that, from the Table Tennis port with the same engine, is in [HANDOFF.md](../HANDOFF.md).
+
+## What is left
+
+- Four copies a frame: two 512x512 pictures for each fighter. The game writes depth there and reads
+  it as colour, so its bytes are needed.
+- The moves that are not about clears.
+- The processor: about 3 of 8 cores, partly spent waiting in loops.
+
+## Look for yourself
+
+Settings > Advanced > **Profiler**, play a round, and look into `FNCReborn.log`:
+
+| Lines | What they say |
+|---|---|
+| `[FNC-GPU]` | Time on the graphics chip per kind of work, and for a whole picture |
+| `[FNC-COPY]` | The way of every picture, and why it is not the short one; how many per frame |
+| `[FNC-MOVE]` | Every kind of move, and what was left out or why not; how many per frame |
+| `[FNC-PERF]` | Frame rate, passes, draws, load, clocks and temperatures every 10 seconds |
+
+`tools/log_summary.py` makes a table from the zip that "Export logs" saves. **Direct picture copies**
+under Advanced switches all of the above off, except the smaller things, to compare.

@@ -41,6 +41,5 @@ fisticuffs/hide-referee.patch
 fisticuffs/pause-in-background.patch
 fisticuffs/keep-effects.patch
 fisticuffs/gpu-time.patch
-fisticuffs/direct-copies.patch
-fisticuffs/skip-overwritten-moves.patch
+fisticuffs/fewer-copies-and-moves.patch
 fisticuffs/fault-report.patch

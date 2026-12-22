@@ -26,6 +26,22 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 37
+
+- **Results of build 36:** Retroid Pocket Duo 24.3 to 25.6 FPS in the ring, 38 to 36 ms of graphics time per
+  picture; its processor is at 85 to 90 °C now, about 10 more than in build 32. Thor: 69 to 67% busy, 20 ms.
+  The owner: "the builds look fine. i didn't notice anything off".
+- **What the log showed:** every move into a buffer with four samples per pixel is for one of the game's
+  clears. Leaving out what the clear replaces helped little: the game clears in two parts, so a strip
+  still had to be moved, and afterwards everything moved back.
+- **Now** such a clear is drawn with one sample per pixel and twice the width and height, which is the
+  same memory. Nothing has to move for it. Compared with the engine's own viewport code for 200,000
+  random rectangles: the same place each time, except 15 that are off the screen in both.
+- **Tidied up:** the changes of builds 33 to 37 to the engine are one patch with one explanation
+  (`fewer-copies-and-moves.patch`), formatted like the engine's own code. The log text of a picture is
+  only put together when it is written, and no longer for every copy.
+- **New: [docs/PERFORMANCE.md](PERFORMANCE.md)**, how all of it works, what it gained and what is left.
+
 ## Build 36
 
 - **Results of build 35.** 14 of the 18 pictures of a frame go directly now. Graphics time per picture:
@@ -42,7 +58,7 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - **Moves before a clear.** The next biggest cost are the moves between picture buffers, about 11 ms on
   the Duo. About half goes into buffers with four samples per pixel, where the game clears a picture
   the fast way of the console. What the clearing replaces is now left out of the move
-  (`skip-overwritten-moves.patch`). Only if the draw surely replaces it: a rectangle, no test, no
+  (`draw_overwrite.h`). Only if the draw surely replaces it: a rectangle, no test, no
   blending. `[FNC-MOVE]` lists what was left out, and for the rest why not.
 - The run of Dec 23 that ended without a closing line (build 32) was closed from outside the app,
   according to Android.
@@ -78,7 +94,7 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 
 ## Build 33
 
-- **Less work for the graphics chip: direct picture copies** (`direct-copies.patch`). In a fight the
+- **Less work for the graphics chip: direct picture copies** (`copy_tracker.h`). In a fight the
   game copies 18 finished pictures a frame out of the console's video memory. Each took four steps,
   one of them back to the processor. Now, for each picture written every frame:
   - The engine finds out whether the game's own code reads it, by closing that memory to the game. If

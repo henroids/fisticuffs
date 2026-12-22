@@ -64,8 +64,8 @@ Vulkan. Numbers come from the app's own logs.
 
 | Device | Chip (GPU) | GPU driver | Settings | Result |
 |---|---|---|---|---|
-| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 35 | **30 FPS** in the ring. Graphics chip ~69% busy at ~617 MHz, CPU ~2.8 cores |
-| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | All defaults (30 FPS, 720p), build 35, profiler on | **About 24 FPS** in the ring (16 before build 33). 38 ms of graphics work per picture; 30 FPS needs 33 or less |
+| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 36 | **30 FPS** in the ring. Graphics chip ~67% busy at ~617 MHz, CPU ~2.8 cores |
+| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | All defaults (30 FPS, 720p), build 36, profiler on | **About 25.6 FPS** in the ring (16 before build 33). 36 ms of graphics work per picture; 30 FPS needs 33 or less |
 
 Before this fork, zorcerer reported 30 FPS in the ring on the Retroid Pocket 6 (same chip) and
 15 to 20 FPS in fights on mid-range Adreno 7-series devices. Mali GPUs are much slower.
@@ -94,10 +94,16 @@ The same scene (a fight in the ring, 30 FPS limit, 720p) on the Thor, averages f
 | Graphics chip | 75% busy at 634 MHz | 73% busy at 617 MHz |
 | CPU | 258% of a core | 278% of a core, with all of the sound being made |
 
-So far the gains are in sound, stutters and stability. The graphics chip works nearly as hard as it
-did. The profiler of build 30 shows why: of 25 ms per picture, about 10 go to imitating the console's
-video memory (5.2 ms of copies, 4.6 ms of moves between buffers) and not to drawing. Build 33 starts
-on the copies, also to make weaker handhelds such as the Retroid Pocket Duo possible.
+Up to build 32 the gains were in sound, stutters and stability. Builds 33 to 36 are about speed, to
+make weaker handhelds possible. The Retroid Pocket Duo in the ring, with Turnip Duo v5.1:
+
+| | Build 32 | Build 34 | Build 35 | Build 36 |
+|---|---|---|---|---|
+| Frame rate | 16 | 19.5 | 24.3 | **25.6** |
+| Graphics work per picture | 59 ms | 48 ms | 38 ms | **36 ms** |
+
+Most of the work was not drawing, but imitating the console's video memory. How that was found and what
+was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 
 ### What each build changed
 
@@ -125,7 +131,8 @@ on the copies, also to make weaker handhelds such as the Retroid Pocket Duo poss
 | 33 | **Direct picture copies**: finished pictures go straight to where they are shown, for less work for the graphics chip | Retroid Pocket Duo: 16 → **19 FPS** in the ring. But one fighter's face turned orange from a distance |
 | 34 | A fix for the orange face: textures the game builds while loading are always copied back | Works: "the face is fixed". 19.5 FPS on the Duo |
 | 35 | **Direct copies for the other 16 pictures** of a frame: strips and depth | **Works.** Duo: 19.5 → **24 FPS** in the ring. Thor: 30 FPS with the graphics chip at 69% instead of 73% |
-| 36 | Pictures that are about to be cleared are no longer moved first | Waiting for a test |
+| 36 | Pictures that are about to be cleared are no longer moved first | Works, "i didn't notice anything off". Duo: 24.3 → **25.6 FPS** |
+| 37 | The game's clears are drawn the direct way, without moving pictures there and back; the speed-up code tidied and explained | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -311,7 +318,7 @@ The code wasn't reviewed by an experienced developer; read it with that in mind.
 | `patches/` | Changes to the SDK: upstream's, and this fork's in `patches/fisticuffs/`; `patches/series` is the order |
 | `scripts/` | `build.sh` makes the game pack; `build-android.sh` is shared with the app's build on GitHub |
 | `tools/` | Disc extractor, title update reader, logo sizes, and `check_repo.py`, which keeps the repository clean |
-| `docs/` | [Building](docs/BUILDING.md), [how the port works](docs/HOW_IT_WORKS.md), [development log](docs/DEVLOG.md) |
+| `docs/` | [Building](docs/BUILDING.md), [how the port works](docs/HOW_IT_WORKS.md), [performance](docs/PERFORMANCE.md), [development log](docs/DEVLOG.md) |
 | `HANDOFF.md` | Developer notes: rules, findings, plan |
 
 ## Credits and license

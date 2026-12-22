@@ -38,6 +38,9 @@ step "Building the SDK"
     -DCMAKE_C_COMPILER="${CC:-clang}" -DCMAKE_CXX_COMPILER="${CXX:-clang++}" \
     -DCMAKE_C_FLAGS="$SDK_ARCH_FLAGS" -DCMAKE_CXX_FLAGS="$SDK_ARCH_FLAGS" \
     -DREXGLUE_ENABLE_FSR1=ON)
+# An Ubuntu update can replace the system headers these were made from by ones with an
+# older date. The build tool then keeps them, and the compiler refuses them.
+find "$SDK_SRC/out/build/linux-amd64" -name '*.pch' -delete
 cmake --build "$SDK_SRC/out/build/linux-amd64" --target install --config Release -j "$JOBS"
 
 if [ ! -e "$BUILD/generated/sources.cmake" ]; then

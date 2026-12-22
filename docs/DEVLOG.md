@@ -46,6 +46,8 @@ punches that sounded odd.
   without sound shows.
 - **Select** now switches the camera, as the README said. It had only ever worked on Windows.
 - The last Windows parts of `project/` are gone.
+- **Build script:** the first try at the new game pack stopped on headers that an Ubuntu update had
+  replaced since the last one. The script now makes its prepared headers again each time.
 - **Results of 14 to 16:** no gaps in the sound. Uploads before the pass: 143 to 91 passes a frame,
   but the GPU's work (busy x clock) stayed the same within 2%. The CPU went up by about 25 points;
   7 of them are the sound thread, which now makes all the sound. Quitting build 16 was clean, twice.

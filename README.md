@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="Fisticuffs icon: a pixel-art boxing glove"></p>
+<p align="center"><img src="docs/icon.png" width="128" alt="Fisticuffs icon: a boxing glove in amber scoreboard bulbs"></p>
 
 # Fisticuffs
 

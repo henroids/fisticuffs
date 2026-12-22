@@ -1,3 +1,8 @@
+# Less delay and clearer hits. Android's low-latency mode with 21 ms callbacks, instead of
+# its music path with 43 ms ones that came in pairs every 80 ms. The game's bass channel is
+# mixed in (it was left out) and the echo channels are turned down to a quarter, which the
+# owner chose for Black Mesa Tennis (its F13). "audio stats" says how loud the sound was.
+# Switches: audio_low_latency, audio_device_sample_frames, audio_clear_hits.
 # fnc_sound_test (temporary, launcher: "Punch sound test") compares mixes: the owner hears
 # that punches do not sound like the original.
 --- a/src/audio/sdl/sdl_audio_driver.cpp

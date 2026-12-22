@@ -35,7 +35,8 @@ Whompay and is distributed under the same license (Apache License, Version 2.0).
 It adds scripts/build.sh, scripts/stage-sdk.sh, scripts/use_version.sh,
 scripts/pack-ids.sh, scripts/make-signing-key.sh, .github/workflows/release-
 app.yml, patches/series, patches/fisticuffs/, tools/logo/, tools/check_repo.py,
-docs/DEVLOG.md, the app's RunArchive.java, LogExporter.java, BulbBoard.java,
+tools/title_update.py, tools/find_moved.py,
+project/src/fnc_unlock.cpp, docs/DEVLOG.md, the app's RunArchive.java, LogExporter.java, BulbBoard.java,
 GamePack.java, Updater.java and LogUpload.java, and its own icon, which replaces
 the boxing glove icon above. It modifies the Linux and Android build scripts,
 the Android app (its name, application ID and storage folder, GameActivity.java,
@@ -43,6 +44,15 @@ LauncherActivity.java, ControlsActivity.java, Ui.java, Storage.java,
 build.gradle), project/CMakeLists.txt, project/src (fnc_app.h, fnc_perf_log.cpp,
 fnc_fps_overlay.cpp, fnc_profiler_posix.cpp, player_camera.cpp) and the documentation. It leaves out
 the Windows installer, scripts, tools and code of FNC Reborn.
+
+FNC Reborn - TU2 + DLC
+https://github.com/bjarnimaron/FNCReborn-TU2
+
+By bjarnimaron. A work based on FNC Reborn by Whompay under the same license (Apache License,
+Version 2.0). Fisticuffs uses its list of functions for title update 2
+(config/fnc_manifest.toml), its addresses in project/src/fnc_hooks.cpp and
+project/src/player_camera.cpp, and, changed, parts of its fnc_dlc_unlock.cpp in
+project/src/fnc_unlock.cpp.
 
 "Fight Night" and "Fight Night Champion" are trademarks of their owner. FNC
 Reborn is not affiliated with or endorsed by the rights holders, and this notice

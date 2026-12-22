@@ -112,13 +112,16 @@ next thing to improve.
 | 27 | Those texts centred; a search for the table of unlocked fighters | Black screen when coming back from another app. Two of three tables found |
 | 28 | The picture comes back after another app was in front; about 40 ms less sound delay | Sound good in a fight. The picture after another app: waiting for a test |
 | 29 | **Fewer stutters**: effects are kept between games instead of made again in the middle of a round | Works: no new effects in the second game. "Fight was fine" |
-| 30 | The profiler measures the graphics chip per effect, to get ready for weaker devices; notes on how the game unlocks fighters | Waiting for a log |
+| 30 | The profiler measures the graphics chip per effect, to get ready for weaker devices | Waiting for a log |
+| 31 | **Title update 2** and **unlocked story fighters** (new game pack) | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
 ## What you need
 
 - **The game:** your own Fight Night Champion (USA, Europe) disc for Xbox 360, as an `.iso`.
+- **Title update 2** for it, your own: a file named `TU_12K228L_000000C000000.00000000000G3`, or a
+  `.zip` with it. Put it in your Windows Downloads folder before you build.
 - **A device:** Android 13 or newer, ARM64, with Vulkan; an Adreno 6xx or newer GPU. A controller,
   built in or connected, is best.
 - **A GPU driver:** on Snapdragon 8 Gen 2, a Turnip package such as Gen8 V39 from
@@ -258,8 +261,7 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 ## Known issues
 
-- Story fighters are locked until Champion Mode unlocks them. A setting for that is being looked into;
-  fighters that were sold need your own DLC packages.
+- Fighters that were sold need your own DLC packages.
 - The game can stop when the break between rounds is skipped. Seen once, as a freeze; since build 25 the
   app closes instead and writes down where it happened.
 - Above 30 FPS, knockouts happen more often than they should.

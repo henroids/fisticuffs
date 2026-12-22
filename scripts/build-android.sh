@@ -87,7 +87,9 @@ if [ "$PART" = pack ]; then
     "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded \
         -o "$BUILD/pack/libmain.so" "$BUILD/game-android-arm64/libmain.so"
     printf 'build=%s\n%s\n' "$(tr -d '[:space:]' < "$ROOT/FISTICUFFS_BUILD")" "$ids" > "$BUILD/pack/pack.txt"
-    (cd "$BUILD/pack" && zip -q -X "$ROOT/dist/Fisticuffs-game.zip" pack.txt libmain.so)
+    # The library is made from the disc's program with this update; the app needs it, too.
+    cp "$ROOT/dist/game/default.xexp" "$BUILD/pack/"
+    (cd "$BUILD/pack" && zip -q -X "$ROOT/dist/Fisticuffs-game.zip" pack.txt libmain.so default.xexp)
     echo "Done: $ROOT/dist/Fisticuffs-game.zip"
     exit 0
 fi

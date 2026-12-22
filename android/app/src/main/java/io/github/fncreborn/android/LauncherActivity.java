@@ -1178,6 +1178,7 @@ public class LauncherActivity extends Activity {
     private void startGame() {
         try {
             Storage.prepare(this);
+            GamePack.applyUpdate(this);
             // The profiler switch covers the GPU timer as well, also in a
             // settings file written before there was one.
             if (GameSettings.getFlag(this, GameSettings.PROFILE, false)

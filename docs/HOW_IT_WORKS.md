@@ -133,8 +133,18 @@ table of it.
 | `[FNC-SLOW]` | A picture that took 50 ms or more, and how many effects were new in it |
 | `[FNC-GPU]` | Profiler: the graphics chip's time per frame, by effect (vertex and pixel shader) |
 | `[FNC-REF]` | The referee is being hidden |
-| `[FNC-LOCK]` | The game's tables of unlocked fighters (temporary) |
+| `[FNC-UNLOCK]` | Which locked fighters are from the story, and unlocked |
 | `[FNC-DLC]` | What happened to each DLC package |
+
+## Title update 2
+
+The game pack is made from the disc's program with title update 2, and holds the update
+(`default.xexp`) as well, because the program that is loaded has to be the one that was recompiled.
+`GamePack.applyUpdate` puts it next to `default.xex` before each start.
+
+`fnc_unlock.cpp` answers the game's checks for locked fighters: one in the game's table
+`boxer_unlockable`, so one that is earned by playing, is unlocked. The setting is
+`fnc_unlock_story` in the settings file.
 
 ## This fork's SDK patches
 
@@ -154,8 +164,6 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Select button** (`back-button-count.patch`). The camera switch works on Android.
 - **Quitting** (`quit-finished-threads.patch`). Threads that have already ended are no longer asked to,
   which made Android abort the app.
-- **Unlock tables** (`unlock-trace.patch`, temporary). Looks for the game's tables of
-  unlocked fighters.
 - **Fault report** (`fault-report.patch`). A bad memory access ends the app and logs the game
   functions it happened in, instead of being tried again forever.
 - **Pause in the background** (`pause-in-background.patch`). While another app covers the game, its

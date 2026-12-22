@@ -4,6 +4,7 @@
 
 # Game data must never be committed
 *.xex
+*.xexp
 *.big
 *.big.orig
 *.viv

@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 30), Thor:** a steady 30 FPS in the ring, GPU ~75% busy at ~625 MHz, CPU ~2.6
+**Status (build 31), Thor:** a steady 30 FPS in the ring, GPU ~75% busy at ~625 MHz, CPU ~2.6
 cores; about 42 FPS without the limit. Steps 1, 2 and 4 of the plan are done.
 
 | Topic | Where it stands |
@@ -23,7 +23,8 @@ cores; about 42 FPS without the limit. Steps 1, 2 and 4 of the plan are done.
 | Freeze when skipping the break between rounds (build 23) | `rwfilesys` writes to address 0 right after the replay files are deleted. Cause unknown: read `[FNC-FAULT]` when it happens again |
 | Referee: Hidden | Works |
 | Pause in the background | Works; the screen stayed black afterwards (build 27), fixed in 28, not tested |
-| Story fighters unlocked (owner's request) | Tables `unlockables` (UNLOCKCONDITION_ID, IsDLC, UNLOCKED, UNLOCKED_DEFAULT) and `boxer_unlockable`, described in XML with 4-letter short names, rows in EA "DB" databases. `unlock-trace.patch` logs both (`[FNC-LOCK]`): remove it when used. Users of `unlockables`.UNLOCKED: 82D64B60 82D64C30 82D64E08 82D68420 82D68718 82D688C0 82D78A70 82D897D0 82D8B098 82D8C960. Only unlock rows that are not DLC, but story fighters were sold too, so check what IsDLC says for them; what was sold comes from his own packages. **Map to follow:** [FNCReborn-TU2](https://github.com/bjarnimaron/FNCReborn-TU2) (Apache-2.0, credit it in NOTICE when used), there "fnc_dlc_unlock.cpp" and "TU2_AND_DLC.md". Its addresses are for title update 2, ours is the disc version: find ours with the function notes of build 30. TU2: `82D0F410(field, boxer)`, field 24 = locked; `82DA0C38(boxer)` = is unlocked; `82D98E08(venue)`; `82D6BD70(license)` applies one license. Hooks go in `project/src`, so this needs a new game pack |
+| Title update 2 (build 31) | Codegen from default.xex + default.xexp; manifest and hook addresses from [FNCReborn-TU2](https://github.com/bjarnimaron/FNCReborn-TU2), credited in NOTICE. **To do when its first log is in:** put the two addresses of `[FNC-MOVED]` into `fnc_hooks.cpp`, and remove `tools/find_moved.py` and its step in `build.sh` |
+| Story fighters unlocked (owner's request) | `fnc_unlock.cpp`: fighters in `boxer_unlockable`. Read `[FNC-UNLOCK]`. What was sold comes from his own packages; the Legends Pack also needs its commentary files unpacked (see that project's notes) |
 | Stutters (build 27) | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
 | Less load | F15 (build 15) cut passes from 143 to 91 without making the GPU's work less, and the unchanged check makes no difference. Next (owner: wants it on his Retroid Pocket Duo and weaker): read `[FNC-GPU]` (time per shader pair) and `[FNC-PROF]` from a fight with Advanced > Profiler on, build 30 |
 
@@ -163,7 +164,8 @@ scripts/build-android.sh app                     # app without the game → dist
 
 - **Game files:** the folder with `default.xex` and `databigs`, extracted from the ISO
   with `tools/xiso_extract` (C++, handles XISO and full XGD dumps). Only one disc
-  version works: **Fight Night Champion (USA, Europe), disc**. `default.xex` must have
+  version works: **Fight Night Champion (USA, Europe), disc**. The PC build also takes `default.xexp` from title update 2 (SHA-1
+  `f0b4ee711583f7d34c00f246eb71838a4bfc2783`). `default.xex` must have
   SHA-1 `498796af783f0d598bbda166b6bc8d518edf8428` (16,887,808 bytes). The ISO's
   SHA-256 depends on the dump method. **Check the owner's disc first.**
 - **Needs:** clang **19+** (the SDK uses `std::expected`; Ubuntu 24.04's default clang

@@ -6,6 +6,9 @@
 #   bash scripts/build.sh "/mnt/c/Games/Fight Night Champion.iso"    # first time
 #   bash scripts/build.sh                                            # every time after
 #
+# It also needs your title update 2: TU_12K228L_000000C000000.00000000000G3 or a .zip with
+# it, in your Windows Downloads folder or in dist/. Only the first time.
+#
 # For Ubuntu 24.04. The first run installs the build tools (asks for your password),
 # ACCEPTS the Android SDK licences for you (https://developer.android.com/studio/terms),
 # downloads about 10 GB into build/ and takes a few hours. Later runs only redo what
@@ -17,6 +20,7 @@ BUILD="$ROOT/build"
 GAME="$ROOT/dist/game"
 LOG="$BUILD/build-log.txt"
 XEX_SHA1="498796af783f0d598bbda166b6bc8d518edf8428"   # Fight Night Champion (USA, Europe), disc
+XEXP_SHA1="f0b4ee711583f7d34c00f246eb71838a4bfc2783"  # default.xexp of title update 2
 ISO="${1:-}"
 
 mkdir -p "$BUILD" "$ROOT/dist"
@@ -49,7 +53,7 @@ echo "Fisticuffs build $(cat "$ROOT/FISTICUFFS_BUILD") ($(git -C "$ROOT" log -1 
 step "1/5 Build tools"
 # The X11 and Wayland headers are for the SDK's own Linux build, which provides the
 # recompiler. clang must be 19 or newer; Ubuntu 24.04's plain "clang" is 18.
-packages=(git curl zip unzip rsync cmake ninja-build clang-19 pkg-config openjdk-17-jdk-headless
+packages=(git python3 curl zip unzip rsync cmake ninja-build clang-19 pkg-config openjdk-17-jdk-headless
     libx11-dev libx11-xcb-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev
     libxtst-dev libxkbcommon-dev libwayland-dev)
 missing=()
@@ -92,6 +96,14 @@ fi
 [ "$(sha1sum < "$GAME/default.xex" | cut -d' ' -f1)" = "$XEX_SHA1" ] ||
     fail "$GAME/default.xex is not the supported version; delete $GAME and give your disc image again"
 echo "default.xex is the supported version"
+if [ ! -f "$GAME/default.xexp" ] ||
+        [ "$(sha1sum < "$GAME/default.xexp" | cut -d' ' -f1)" != "$XEXP_SHA1" ]; then
+    places=("$ROOT/dist")
+    folder="$(downloads)" && places+=("$folder")
+    python3 "$ROOT/tools/title_update.py" "$GAME/default.xexp" "${places[@]}" ||
+        fail "Put your title update 2 (TU_12K228L_000000C000000.00000000000G3, or the .zip with it) in your Windows Downloads folder and run this again."
+fi
+echo "default.xexp is title update 2"
 
 step "3/5 Recompiled game code"
 "$ROOT/scripts/stage-sdk.sh"
@@ -103,8 +115,18 @@ sources="$(cd "$BUILD/rexglue-sdk" && {
 } | sha1sum | cut -d' ' -f1)"
 if [ ! -f "$BUILD/generated/sources.cmake" ] ||
         [ "$(cat "$BUILD/.generated-from" 2> /dev/null)" != "$sources" ]; then
+    # The code of the disc version is kept once, to find what the update moved.
+    if [ ! -d "$BUILD/generated-disc" ] &&
+            grep -rqs --include='*.cpp' 'DEFINE_REX_FUNC(sub_82CE41A8)' "$BUILD/generated"; then
+        mv "$BUILD/generated" "$BUILD/generated-disc"
+    fi
     rm -rf "$BUILD/generated" "$BUILD/.generated-from"
     "$ROOT/scripts/setup-linux.sh"
+    [ -d "$BUILD/generated-disc" ] ||
+        fail "This build needs the code of the disc version once. Tell Claude."
+    python3 "$ROOT/tools/find_moved.py" "$BUILD/generated-disc" "$BUILD/generated" \
+        "$BUILD/generated/moved_functions.h" FNC_GPU_WAIT=sub_82CE41A8 \
+        FNC_NEW_SURFACE=sub_82CD9B08 || fail "The update moved something that was not found again"
     echo "$sources" > "$BUILD/.generated-from"
 else
     echo "Up to date"

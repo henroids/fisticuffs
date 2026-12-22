@@ -17,10 +17,12 @@ import java.util.zip.ZipInputStream;
  * imported once and kept in private storage, where app updates leave it alone.
  * pack.txt names what it was built against (scripts/pack-ids.sh): "abi" has to
  * be the app's, or the engine and the game code would disagree about memory
- * layouts; "source" only differs when a newer pack could be built.
+ * layouts; "source" only differs when a newer pack could be built. Packs from build 31
+ * on are made from the disc's program with title update 2 and bring that update along.
  */
 final class GamePack {
-    private static final String LIBRARY = "libmain.so", INFO = "pack.txt";
+    private static final String LIBRARY = "libmain.so", INFO = "pack.txt",
+            UPDATE = "default.xexp";
     private static final long MAX_BYTES = 1L << 30;
 
     enum State { MISSING, INCOMPATIBLE, OLD, CURRENT }
@@ -75,9 +77,9 @@ final class GamePack {
             byte[] buffer = new byte[1 << 16];
             try (ZipInputStream in = new ZipInputStream(zip)) {
                 for (ZipEntry entry; (entry = in.getNextEntry()) != null; ) {
-                    // Only these two names, so nothing lands anywhere else.
+                    // Only these names, so nothing lands anywhere else.
                     String name = entry.getName();
-                    if (!name.equals(LIBRARY) && !name.equals(INFO)) {
+                    if (!name.equals(LIBRARY) && !name.equals(INFO) && !name.equals(UPDATE)) {
                         continue;
                     }
                     try (FileOutputStream out = new FileOutputStream(new File(staging, name))) {
@@ -109,6 +111,65 @@ final class GamePack {
             }
         } finally {
             delete(staging);
+        }
+    }
+
+    /**
+     * Gives the game the title update its pack was made with, or takes it away for an older
+     * pack: the program that is loaded has to be the one that was recompiled. The first time
+     * with an update, the saves are copied, as the game may not go back to them without it.
+     */
+    static void applyUpdate(Context context) throws IOException {
+        File update = new File(folder(context), UPDATE);
+        File target = new File(Storage.gameFolder(context), UPDATE);
+        if (!update.isFile()) {
+            if (target.isFile() && !target.delete()) {
+                throw new IOException("Could not remove the title update.");
+            }
+            return;
+        }
+        if (target.isFile() && target.length() == update.length()
+                && target.lastModified() >= update.lastModified()) {
+            return;
+        }
+        File backup = new File(Storage.home(context), "saves-before-title-update-2");
+        File saves = new File(Storage.home(context), "user");
+        if (!backup.exists() && saves.isDirectory()) {
+            copySaves(saves, backup);
+        }
+        File part = new File(target.getPath() + ".part");
+        copy(update, part);
+        if (!part.renameTo(target)) {
+            throw new IOException("Could not install the title update.");
+        }
+    }
+
+    /** Everything in the save folder but the game's caches and the DLC (00000002). */
+    private static void copySaves(File from, File to) throws IOException {
+        File[] files = from.listFiles();
+        if (files == null || (!to.isDirectory() && !to.mkdirs())) {
+            throw new IOException("Could not copy the saves to " + to + ".");
+        }
+        for (File file : files) {
+            String name = file.getName();
+            if (name.startsWith("cache") || name.equals("scratch") || name.equals("00000002")) {
+                continue;
+            }
+            if (file.isDirectory()) {
+                copySaves(file, new File(to, name));
+            } else {
+                copy(file, new File(to, name));
+            }
+        }
+    }
+
+    private static void copy(File from, File to) throws IOException {
+        byte[] buffer = new byte[1 << 16];
+        try (InputStream in = new FileInputStream(from);
+                FileOutputStream out = new FileOutputStream(to)) {
+            for (int count; (count = in.read(buffer)) > 0; ) {
+                out.write(buffer, 0, count);
+            }
         }
     }
 

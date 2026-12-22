@@ -26,6 +26,22 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 31
+
+- **Title update 2** (new game pack needed). The game's code is now recompiled from the disc's program
+  with the owner's own title update 2 applied, as in
+  [FNCReborn-TU2](https://github.com/bjarnimaron/FNCReborn-TU2) by bjarnimaron. Its list of functions and
+  its addresses are used here. The pack brings the update along, and the app puts it next to the
+  game's program. With an older pack the app takes it away again.
+- **Story fighters are unlocked.** That project shows where the game asks whether a fighter is locked.
+  Here only fighters in the game's own table `boxer_unlockable`, which are earned by playing, are
+  answered with "unlocked". The log lists them, and those that stay locked (`[FNC-UNLOCK]`).
+- Two functions of ours (waiting for the GPU, and no 4x antialiasing) are not in that project. The PC
+  build compares the recompiled code before and after the update to find them (`tools/find_moved.py`),
+  so this once it needs a PC that has built an earlier pack.
+- The saves are copied to `Fisticuffs/saves-before-title-update-2` before the first start with the update.
+- The search for the unlock tables (builds 23 to 30) is gone.
+
 ## Build 30
 
 - **Effects are kept** (build 29, second game): "Created 161 graphics pipelines from Vulkan storage",

@@ -138,10 +138,10 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 40 | **The ring is drawn once** instead of three times; sound threads go first, so that sound is late less often | The ring was still drawn three times (fixed in 41). The faster clears now work in fights: Duo from 24.9 to **27.5 FPS**. Thor "sounds fine, and runs fine"; commentary on the Duo crackles |
 | 41 | **Commentary:** a sound is no longer used before it is decoded. **Start of a fight:** the short way for pictures starts after 9 frames instead of 150. The ring should now really be drawn once | Drawn once: Thor from 19.1 to **15.4 ms** per picture, and a fight starts at 28 FPS on the Duo instead of 20. **But the top third of the picture was blue**, and the commentary still crackles on the Duo |
 | 42 | **The blue is fixed:** all parts of a picture are copied the same way. The thread that decodes the sound goes first | **The Duo reaches 30 FPS in the ring**, 26.5 ms per picture instead of 33.9. Thor 14.5 ms. Commentary on the Duo: 0 to 4 breaks in 5 seconds instead of 13 to 154. The owner: "Blue was gone", and the sound "is better" |
-| 43 | **Less work for the processor:** only the pictures in use are checked again when one changes, and the game finds a free handle at once. The test code for the strips is gone | On the Duo with another driver (V39) 28 to 30 FPS; the slow search is gone from the profile |
+| 43 | **Less work for the processor:** only the pictures in use are checked again when one changes, and the game finds a free handle at once. The test code for the strips is gone | On the Duo with another driver (V39) 28 to 30 FPS; the slow search is gone from the profile, but the processor is as busy as before |
 | 44 | **A test for the red lights** on the Retroid Pocket Duo: turns off single steps of the graphics driver | Found: with the shader steps off (tests 1 to 3) the red is gone, with the drawing steps off (test 4) it isn't |
-| 45 | **Several drivers:** they stay in the app until you delete them, and **Driver** switches between them. **The build number** is on the home screen; tap it to check for updates | Waiting for a test |
-| 46 | **The red lights are fixed** on the Retroid Pocket Duo: three steps of its driver that lose part of a color are off there by themselves | Waiting for a test |
+| 45 | **Several drivers:** they stay in the app until you delete them, and **Driver** switches between them. **The build number** is on the home screen; tap it to check for updates | A full match on the Duo "looked good all the way to the end" |
+| 46 | **The red lights are fixed** on the Retroid Pocket Duo: three steps of its driver that lose part of a color are off there by themselves | The same switches in a full match on build 45: red gone, **29.9 FPS**, 28.2 ms per picture (26.6 without them) |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -303,7 +303,7 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 Seen on the two test devices, or not finished:
 
-- **The star-shaped light flares are red on the Retroid Pocket Duo** up to build 45, not on the Thor. Turnip loses the red part of a color there. Build 46 turns off the steps that do it, not tested yet as a whole round.
+- **The star-shaped light flares are red on the Retroid Pocket Duo** up to build 45, not on the Thor. Turnip loses the red part of a color there. Build 46 turns off the steps that do it.
 - **The commentary still breaks off now and then on the Retroid Pocket Duo**, for about 5 ms, 0 to 4 times in 5 seconds (build 42).
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.

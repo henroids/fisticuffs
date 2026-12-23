@@ -32,10 +32,15 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
   47 ms, **test 2 28 to 29 FPS and 29 ms**, test 3 21 FPS and 40 ms. The owner also found test 2 the smoothest. So the driver's
   shader translation loses the number. Test 2 changes how constants get into a shader, test 3 how carefully instructions wait for each other;
   that both cure it hints at a value that is used before it has arrived.
-- **On by itself on the Adreno 722:** the switches of test 2 (`nopreamble`, `nouboopt`, `nodescprefetch` in `IR3_SHADER_DEBUG`). What they cost in the
-  ring isn't measured yet. *Red lights fix* under Advanced > Diagnostics narrows it down: A `noearlypreamble`, B `nodescprefetch`,
+- **On by itself on the Adreno 722:** the switches of test 2 (`nopreamble`, `nouboopt`, `nodescprefetch` in `IR3_SHADER_DEBUG`). **In the ring** they cost
+  1.6 ms: a full match with build 45 and test 2, 12 minutes, had 29.9 FPS (lowest 28.5) and 28.2 ms, against 26.6 ms in build 42. The owner:
+  "looked good all the way to the end", and test 2 was the smoothest and "most accurate too". *Red lights fix* under Advanced > Diagnostics narrows it down: A `noearlypreamble`, B `nodescprefetch`,
   C `nopreamble`, D `nouboopt`. Other chips get no switches.
 - Each set of switches has a shader cache of its own, because the driver would go on using the shaders it has.
+
+- **Builds 43 to 45 against 42 in the ring, Duo:** no gain for the processor to be seen. The game's busiest thread 62% instead of 61%, the drawing thread
+  43% instead of 42%. The search for a free handle was gone from its profile, but the thread is as busy as before.
+- **Commentary:** mostly 0 breaks in 5 seconds, at most 22 once.
 
 ## Build 45
 

@@ -38,4 +38,4 @@ Night Champion; the gain in another game can differ. Updated with every build th
 | 13 | The thread that decodes sounds goes first | `sound-first.patch` | Breaks in the commentary on the Duo: 13 to 154 in 5 s before, 0 to 4 after; the frame rate rose too (build 42) | Yes |
 | 14 | Only the textures in use are checked again | `textures-in-use.patch` | Not tested yet (build 43) | If it helps here |
 | 15 | A free handle is found at once | `free-handles.patch` | Not tested yet (build 43); was 3 to 5% of the busiest thread | If its profile shows `AddHandle` |
-| 16 | Turnip on the Adreno 722 without three of its shader steps | `GpuDriver.SHADER_FIXES` | Cures red lights on the Duo (builds 44 to 46); the cost isn't measured yet | Worth a try with Turnip on the Duo, where it crashed there |
+| 16 | Turnip on the Adreno 722 without three of its shader steps | `GpuDriver.SHADER_FIXES` | Cures red lights on the Duo, for 1.6 ms per picture (builds 44 to 46) | Worth a try with Turnip on the Duo, where it crashed there |

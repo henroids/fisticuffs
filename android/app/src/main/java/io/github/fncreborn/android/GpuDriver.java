@@ -206,52 +206,25 @@ final class GpuDriver {
     }
 
     /**
-     * On an Adreno 722 Turnip's shaders lose a number now and then, which made light flares
-     * red. The switches (IR3_SHADER_DEBUG) that keep it from happening, all of which are on
-     * by themselves there, and then what they are made of, to find the one that is needed.
+     * For IR3_SHADER_DEBUG, "" for nothing. On an Adreno 722, the Retroid Pocket Duo's, Turnip's
+     * shaders lose a number when their first part runs early, which made light flares red.
+     * Without that step they are right, and as fast. Other chips don't need it.
      */
-    private static final String[][] SHADER_FIXES = {
-        {"nopreamble,nouboopt,nodescprefetch", "Automatic"},
-        {"noearlypreamble", "Only A"},
-        {"nodescprefetch", "Only B"},
-        {"nopreamble", "Only C"},
-        {"nouboopt", "Only D"},
-        {"", "Off"},
-    };
-
-    private static int shaderFix(Context context) {
-        return Math.min(settings(context).getInt("shader_fix", 0), SHADER_FIXES.length - 1);
-    }
-
-    static void nextShaderFix(Context context) {
-        settings(context).edit()
-                .putInt("shader_fix", (shaderFix(context) + 1) % SHADER_FIXES.length).apply();
-    }
-
-    static String shaderFixName(Context context) {
-        return SHADER_FIXES[shaderFix(context)][1];
-    }
-
-    static boolean needsShaderFix(Context context) {
-        return GpuInfo.name(context).matches(".*\\b722\\b.*");
-    }
-
-    /** For IR3_SHADER_DEBUG, "" for nothing. */
     static String shaderDebug(Context context) {
-        return needsShaderFix(context) ? SHADER_FIXES[shaderFix(context)][0] : "";
+        return GpuInfo.name(context).matches(".*\\b722\\b.*") ? "noearlypreamble" : "";
     }
 
-    /** Where Turnip keeps its compiled shaders: a folder for each set of switches. */
+    /** Where Turnip keeps its compiled shaders: a folder of its own for each set of switches. */
     static File shaderCache(Context context) {
-        File[] caches = context.getCacheDir().listFiles(
-                (folder, name) -> name.startsWith("mesa_shader_cache_test"));
-        // Of the tests of builds 44 and 45.
-        for (File old : caches != null ? caches : new File[0]) {
-            deleteRecursively(old);
-        }
         String switches = shaderDebug(context);
-        return new File(context.getCacheDir(), "mesa_shader_cache"
-                + (switches.isEmpty() ? "" : "_" + switches.replace(',', '_')));
+        String name = "mesa_shader_cache" + (switches.isEmpty() ? "" : "_" + switches);
+        // Those of other switches, from builds 44 to 46.
+        File[] others = context.getCacheDir().listFiles((folder, other) ->
+                other.startsWith("mesa_shader_cache") && !other.equals(name));
+        for (File other : others != null ? others : new File[0]) {
+            deleteRecursively(other);
+        }
+        return new File(context.getCacheDir(), name);
     }
 
     private static JSONObject readMeta(File folder) {

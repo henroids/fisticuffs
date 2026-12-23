@@ -476,9 +476,8 @@ logs. Report FPS and load per variant with device/driver/settings.
 
 **Next:** the logs of build 43. Compare the processor use of `GPU Commands` (41 to 44% on the Duo in build 42) and `FGGameSim` (61 to 63%), and
 watch for wrong or old textures. Then more of the SDK's 0.12 to 0.15 changes (`b20cd66`, `1a8d419`, see docs/RESEARCH.md).
-**Red light flares on the Duo:** Turnip's shader compiler loses a number on the Adreno 722 (DEVLOG, builds 43 to 46). Build 46 turns off three of its steps there
-(`GpuDriver.SHADER_FIXES`). They cure it and cost 1.6 ms in the ring (28.2 ms, still 30 FPS). Open: which single one of A to D is enough. Then keep
-only that one and remove the row from the launcher.
+**The owner's rule for all changes:** a fix that one device needs and that hurts another goes on that device only (as `GpuDriver.shaderDebug`, Adreno 722). What helps, or
+doesn't hurt, is the default everywhere. So measure each change on both. **Open:** the Thor's logs of builds 43 to 47.
 **For the owner's Table Tennis port:** keep docs/FOR_BLACK_MESA_TENNIS.md up to date with every result. He wants to carry the
 settings and changes that helped over when Fisticuffs is done; don't change that repository before he says so.
 **Sound:** build 42 raised the thread that decodes, and the Duo reached 30 FPS. The commentary there breaks off 0 to 4 times in 5 s instead

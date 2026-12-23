@@ -130,7 +130,6 @@ public class LauncherActivity extends Activity {
     private Ui.Row audioBufferButton;
     private Ui.Row audioDriverButton;
     private Ui.Row turnipButton;
-    private Ui.Row shaderFixButton;
     private Ui.Pages pages;
     private TextView notice;
     private View homeButton;
@@ -356,10 +355,6 @@ public class LauncherActivity extends Activity {
         });
 
         Ui.section(this, advanced, "Diagnostics");
-        shaderFixButton = Ui.row(this, advanced, "Red lights fix", v -> {
-            GpuDriver.nextShaderFix(this);
-            refresh();
-        });
         audioDumpButton = Ui.row(this, advanced, "Record game audio",
                 v -> cycle(GameSettings.AUDIO_DUMP_SECONDS, AUDIO_DUMP_SECONDS));
         profileButton = Ui.row(this, advanced, "Profiler", v -> {
@@ -842,9 +837,6 @@ public class LauncherActivity extends Activity {
                 audioBuffer == AUDIO_BUFFERS[0] ? "Default"
                         : "More delay, for sound that crackles");
         turnipButton.set(TURNIP_MODES[turnipMode()][1], "Only for a Mesa Turnip driver");
-        shaderFixButton.setVisibility(GpuDriver.needsShaderFix(this) ? View.VISIBLE : View.GONE);
-        shaderFixButton.set(GpuDriver.shaderFixName(this),
-                "For Turnip on this graphics chip. A to D are for testing");
         int dump = GameSettings.get(this, GameSettings.AUDIO_DUMP_SECONDS, 0);
         audioDumpButton.set(dump > 0 ? "First " + dump + " s" : "Off",
                 dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
@@ -858,7 +850,7 @@ public class LauncherActivity extends Activity {
                 queuedFramesButton, submissionButton, readbackButton, fpsButton, hintsButton,
                 touchButton, touchVibrationButton, audioDriverButton, frameGenerationButton,
                 frameGenerationModeButton, frameGenerationFlowButton,
-                audioBufferButton, turnipButton, shaderFixButton, audioDumpButton,
+                audioBufferButton, turnipButton, audioDumpButton,
                 profileButton}) {
             row.setEnabled(!installing);
         }

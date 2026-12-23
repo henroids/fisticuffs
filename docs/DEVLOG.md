@@ -26,6 +26,15 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 47
+
+- **One switch is enough:** `noearlypreamble`. The owner tried A to D on the Duo: "a was the best one". In the ring, all at 29.9 FPS: A 26.6 ms,
+  C (`nopreamble`) 27.2, D (`nouboopt`) 26.4, B wasn't played that far; all three together 28.2, none (build 42) 26.6. So A costs nothing.
+  The driver runs the first part of a shader, where constants are worked out, ahead of the rest; a number from there got lost.
+- **Only on the Adreno 722**, by itself. The row under Diagnostics is gone.
+- **The owner's rule for all changes:** what helps the Duo but hurts the Thor goes on the Duo only; what helps or doesn't hurt is the default. So
+  far nothing hurts the Thor: 24.1 ms per picture in build 30, 14.6 in build 42, always 30 FPS.
+
 ## Build 46
 
 - **The red lights test** (Duo, Turnip Duo v5.1): red gone in tests 1, 2 and 3, still there in 4. The speed as a fight starts: test 1 14 to 18 FPS and

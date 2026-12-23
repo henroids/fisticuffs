@@ -142,6 +142,7 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 44 | **A test for the red lights** on the Retroid Pocket Duo: turns off single steps of the graphics driver | Found: with the shader steps off (tests 1 to 3) the red is gone, with the drawing steps off (test 4) it isn't |
 | 45 | **Several drivers:** they stay in the app until you delete them, and **Driver** switches between them. **The build number** is on the home screen; tap it to check for updates | A full match on the Duo "looked good all the way to the end" |
 | 46 | **The red lights are fixed** on the Retroid Pocket Duo: three steps of its driver that lose part of a color are off there by themselves | The same switches in a full match on build 45: red gone, **29.9 FPS**, 28.2 ms per picture (26.6 without them) |
+| 47 | **The red lights fix for free:** one step of the driver is enough, and it costs no speed. Only on the Retroid Pocket Duo's chip | Tried as a single step in build 46: 29.9 FPS and 26.6 ms, the same as without a fix |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -286,7 +287,6 @@ The build number next to the title checks for updates when you tap it.
 |---|---|---|
 | **Driver** | System, or one of the packages you added | Use Turnip. On the Duo the system driver was the slowest of three; it is untested on the Thor |
 | **Turnip rendering** | Automatic · GMEM · sysmem | How Turnip draws. Leave on automatic: sysmem was no faster on the Duo, and GMEM is untested |
-| **Red lights fix** | Automatic · Only A to D · off | Only shown on the Adreno 722. Turns off the steps of a Turnip driver that made lights red. A to D are single ones, for testing |
 | **MSAA** ° | Off · on | The game's own edge smoothing. Costs graphics power |
 | **Texture readback** ° | Careful · fast · full · off | Leave on careful. The others are reported to make fighters, ropes, clothing or skin go wrong, or to be slow |
 | **Direct picture copies** | On · off | Less work for the graphics chip. Switch off if something looks wrong |
@@ -303,7 +303,6 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 Seen on the two test devices, or not finished:
 
-- **The star-shaped light flares are red on the Retroid Pocket Duo** up to build 45, not on the Thor. Turnip loses the red part of a color there. Build 46 turns off the steps that do it.
 - **The commentary still breaks off now and then on the Retroid Pocket Duo**, for about 5 ms, 0 to 4 times in 5 seconds (build 42).
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.

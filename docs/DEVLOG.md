@@ -26,9 +26,21 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 43
+
+- **Build 42 confirmed** by the owner: "Blue was gone. Sounds is better."
+- **Only the textures in use are checked again** (`textures-in-use.patch`). When one texture changed, all bindings were dropped
+  and looked up again. From the SDK's v0.15 (`510311a`), with one addition: if a texture changes from the short way of copying
+  to the one through memory, red and blue in its view change too, and every binding gets the new view.
+- **A free handle at once** (`free-handles.patch`). The search passed all taken handles each time, 3 to 5% of the game's busiest
+  thread on the Duo. Simulated with 300,000 steps: the same handles, 9 times fewer places looked at.
+- **Out:** `strip-count.patch`, the count that led to drawing the scene once.
+- **Open: red light flares on the Duo.** Gold in a console recording, and not red on the Thor. The owner remembers them red
+  for a while, so it is probably older than the latest builds. Next test: the Duo with Turnip Gen8 V39 instead of Duo v5.1.
+
 ## Build 42
 
-- **Results.** From the logs of both devices; the owner has not said yet how it looks and sounds.
+- **Results.** From the logs of both devices.
   - **The Duo reaches 30 FPS in the ring**: 29.6 to 30.1 after the first seconds, with 25.3 to 27.8 ms of graphics work
     (about 26.5 FPS and 33.9 ms in build 41). At the start of the fight 28.4 FPS at the lowest.
   - **Thor:** 30 FPS and about 14.5 ms (15.4 in build 41).

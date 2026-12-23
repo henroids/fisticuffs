@@ -44,10 +44,11 @@ fisticuffs/fewer-copies-and-moves.patch
 fisticuffs/fault-report.patch
 fisticuffs/pass-after-move.patch
 fisticuffs/less-processor-work.patch
-fisticuffs/strip-count.patch
 fisticuffs/clean-sound.patch
 fisticuffs/scene-once.patch
 fisticuffs/whole-voices.patch
 fisticuffs/quick-copies.patch
 fisticuffs/strips-together.patch
 fisticuffs/sound-first.patch
+fisticuffs/textures-in-use.patch
+fisticuffs/free-handles.patch

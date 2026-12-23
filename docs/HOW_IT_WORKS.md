@@ -194,6 +194,8 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Strips together** (`strips-together.patch`). All strips of a picture are copied the same way, or red and blue
   are swapped in some of them.
 - **Sound first** (`sound-first.patch`). The thread that decodes the game's sounds gets Android's priority for audio.
+- **Textures in use** (`textures-in-use.patch`). When a texture changes, a draw checks only those it uses.
+- **Free handles** (`free-handles.patch`). The search for a free handle begins at the lowest free one.
 - **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same
   target. It used to go on in the move's, which lacks the other targets.
 - **Less processor work** (`less-processor-work.patch`). Fewer locks, registers copied in runs, and a calmer

@@ -474,10 +474,10 @@ logs. Report FPS and load per variant with device/driver/settings.
 11. **Optional, big:** the 30 FPS decoupling research (section 1) or an own renderer (5.4),
     both only with the owner's go-ahead.
 
-**Next:** build 42 holds by the logs: 30 FPS on both devices, all strips the same way, hardly a break in the commentary. Once the owner says it looks and
-sounds right, take out `strip-count.patch` and go on with the smaller fixes. Look
-at the strips' edges (rows 256 and 512), shadows and faces. If it holds: remove `strip-count.patch`. Then more of the SDK's 0.12
-to 0.15 changes (`510311a`, `b20cd66`, `1a8d419`, see docs/RESEARCH.md).
+**Next:** the logs of build 43. Compare the processor use of `GPU Commands` (41 to 44% on the Duo in build 42) and `FGGameSim` (61 to 63%), and
+watch for wrong or old textures. Then more of the SDK's 0.12 to 0.15 changes (`b20cd66`, `1a8d419`, see docs/RESEARCH.md).
+**Red light flares on the Duo:** gold on the console, not red on the Thor. First test: Turnip Gen8 V39 on the Duo. If they are gold there, it is
+the driver Duo v5.1. If still red, log how those lights are drawn (shaders, texture formats, blending) on both devices.
 **For the owner's Table Tennis port:** keep docs/FOR_BLACK_MESA_TENNIS.md up to date with every result. He wants to carry the
 settings and changes that helped over when Fisticuffs is done; don't change that repository before he says so.
 **Sound:** build 42 raised the thread that decodes, and the Duo reached 30 FPS. The commentary there breaks off 0 to 4 times in 5 s instead

@@ -137,7 +137,8 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 39 | **Sound:** no more crackle on loud hits, and no click when sound comes late | Works: nothing cut off any more. "I think it sounds better" |
 | 40 | **The ring is drawn once** instead of three times; sound threads go first, so that sound is late less often | The ring was still drawn three times (fixed in 41). The faster clears now work in fights: Duo from 24.9 to **27.5 FPS**. Thor "sounds fine, and runs fine"; commentary on the Duo crackles |
 | 41 | **Commentary:** a sound is no longer used before it is decoded. **Start of a fight:** the short way for pictures starts after 9 frames instead of 150. The ring should now really be drawn once | Drawn once: Thor from 19.1 to **15.4 ms** per picture, and a fight starts at 28 FPS on the Duo instead of 20. **But the top third of the picture was blue**, and the commentary still crackles on the Duo |
-| 42 | **The blue is fixed:** all parts of a picture are copied the same way. The thread that decodes the sound goes first | **The Duo reaches 30 FPS in the ring**, 26.5 ms per picture instead of 33.9. Thor 14.5 ms. Commentary on the Duo: 0 to 4 breaks in 5 seconds instead of 13 to 154. By the logs; how it looks and sounds is not confirmed yet |
+| 42 | **The blue is fixed:** all parts of a picture are copied the same way. The thread that decodes the sound goes first | **The Duo reaches 30 FPS in the ring**, 26.5 ms per picture instead of 33.9. Thor 14.5 ms. Commentary on the Duo: 0 to 4 breaks in 5 seconds instead of 13 to 154. The owner: "Blue was gone", and the sound "is better" |
+| 43 | **Less work for the processor:** only the pictures in use are checked again when one changes, and the game finds a free handle at once. The test code for the strips is gone | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -296,9 +297,8 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 Seen on the two test devices, or not finished:
 
-- **The Retroid Pocket Duo doesn't reach 30 FPS in the ring yet**, see [Status](#status).
-- **The commentary crackles on the Retroid Pocket Duo** up to build 41, not on the Thor. In build 42 the log shows nearly none of it; not confirmed by ear yet.
-- **The top third of the picture is blue in build 41.** Fixed in 42 by the log; not confirmed by eye yet.
+- **The star-shaped light flares are red on the Retroid Pocket Duo**, not on the Thor. In a console recording they look gold. The Duo's driver is suspected, not proven.
+- **The commentary still breaks off now and then on the Retroid Pocket Duo**, for about 5 ms, 0 to 4 times in 5 seconds (build 42).
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.
 - **A picture is shown twice about every 24 seconds** on the Thor, according to its log.

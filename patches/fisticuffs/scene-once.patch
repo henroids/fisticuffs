@@ -12,10 +12,10 @@
 # Setting: vulkan_scene_once. In the log: [FNC-STRIP].
 --- a/include/rex/graphics/command_processor.h
 +++ b/include/rex/graphics/command_processor.h
-@@ -266,6 +266,8 @@
+@@ -264,6 +264,8 @@
+ 
+   uint64_t bin_select_ = 0xFFFFFFFFull;
    uint64_t bin_mask_ = 0xFFFFFFFFull;
-   // How often the game asked where on the screen a draw is, since the last report.
-   uint32_t screen_extents_ = 0;
 +  // Whether every draw is to be reported as in the first strip only.
 +  bool scene_drawn_once_ = false;
  
@@ -355,10 +355,10 @@
  #include <rex/graphics/registers.h>
  #include <rex/graphics/util/draw.h>
 +#include <rex/graphics/util/scene_strips.h>
- #include <rex/graphics/util/strip_count.h>
  #include <rex/graphics/vulkan/copy_tracker.h>
  #include <rex/graphics/vulkan/deferred_command_buffer.h>
-@@ -172,7 +173,7 @@
+ #include <rex/graphics/vulkan/graphics_system.h>
+@@ -171,7 +172,7 @@
    // Fisticuffs: null when direct copies are switched off.
    CopyTracker* copy_tracker() const { return copy_tracker_.get(); }
    DrawOverwrite& draw_overwrite() const { return *draw_overwrite_; }
@@ -367,7 +367,7 @@
                   const VkExtent3D& extent, bool average);
    uint64_t GetCompletedFrame() const { return frame_completed_; }
  
-@@ -278,6 +279,9 @@
+@@ -277,6 +278,9 @@
  
    bool IssueDraw(xenos::PrimitiveType prim_type, uint32_t index_count,
                   IndexBufferInfo* index_buffer_info, bool major_mode_explicit) override;
@@ -377,7 +377,7 @@
    bool IssueCopy() override;
  
   private:
-@@ -438,7 +442,7 @@
+@@ -437,7 +441,7 @@
    bool CanEndSubmissionImmediately() const;
  
    void ClearTransientDescriptorPools();
@@ -386,10 +386,10 @@
    bool IssueDraw_MemexportReadbackFullPath(uint32_t total_size);
    bool IssueDraw_MemexportReadbackFastPath(uint32_t total_size);
  
-@@ -644,6 +648,7 @@
+@@ -642,6 +646,7 @@
+   // By the pitch of the targets: the last frame that drew more than clears with four samples.
    std::unordered_map<uint32_t, uint64_t> four_samples_frames_;
    uint32_t one_sample_rectangles_ = 0;
-   StripCount strip_count_;
 +  SceneStrips scene_strips_;
    PFN_vkCmdCopyImage copy_image_ = nullptr;
    PFN_vkCmdResolveImage resolve_image_ = nullptr;
@@ -445,7 +445,7 @@
    VkDescriptorSetLayout copy_depth_dest_layout_ = VK_NULL_HANDLE;
 --- a/src/graphics/command_processor.cpp
 +++ b/src/graphics/command_processor.cpp
-@@ -1320,11 +1320,13 @@
+@@ -1319,11 +1319,13 @@
    // This callback tells the driver the xy coordinates affected by a previous
    // drawcall.
    // https://www.google.com/patents/US20060055701
@@ -668,10 +668,10 @@
 +  if (frame_current_ % 300 == 0) {
 +    REXGPU_INFO("[FNC-STRIP] {}", scene_strips_.Report(300));
 +  }
-   strip_count_.EndFrame();
-   if (REXCVAR_GET(vulkan_gpu_timing) && frame_current_ % 300 == 0) {
-     REXGPU_INFO("[FNC-STRIP] {}", strip_count_.Report(300, std::exchange(screen_extents_, 0)));
-@@ -3927,6 +3937,39 @@
+   if (render_target_cache_ && frame_current_ % 300 == 0) {
+     render_target_cache_->LogMoves(300);
+     if (one_sample_rectangles_) {
+@@ -3923,6 +3933,39 @@
  // Fisticuffs: turns a rectangle drawn with four samples per pixel into one with
  // a single sample and twice the width and height, for as long as it lives. In
  // the console's video memory both are the same.
@@ -711,7 +711,7 @@
  class OneSampleRectangle {
   public:
    explicit OneSampleRectangle(RegisterFile& regs) : regs_(regs) {}
-@@ -4009,6 +4052,79 @@
+@@ -4005,6 +4048,79 @@
  bool VulkanCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type, uint32_t index_count,
                                         IndexBufferInfo* index_buffer_info,
                                         bool major_mode_explicit) {
@@ -791,7 +791,7 @@
  #if XE_GPU_FINE_GRAINED_DRAW_SCOPES
    SCOPE_profile_cpu_f("gpu");
  #endif  // XE_GPU_FINE_GRAINED_DRAW_SCOPES
-@@ -4128,7 +4244,7 @@
+@@ -4118,7 +4234,7 @@
    OneSampleRectangle one_sample_rectangle(*register_file_);
    if (is_rasterization_done && memexport_ranges_.empty() &&
        regs.Get<reg::RB_SURFACE_INFO>().msaa_samples == xenos::MsaaSamples::k4X &&
@@ -800,7 +800,7 @@
      const uint32_t pitch = regs.Get<reg::RB_SURFACE_INFO>().surface_pitch;
      const char* const why_not = draw_overwrite_->IsPlainRectangle(*vertex_shader, pixel_shader);
      if (why_not) {
-@@ -4865,11 +4981,12 @@
+@@ -4855,11 +4971,12 @@
    return true;
  }
  
@@ -817,7 +817,7 @@
  }
  
  bool VulkanCommandProcessor::IssueCopy() {
-@@ -4882,24 +4999,32 @@
+@@ -4872,24 +4989,32 @@
      return false;
    }
  

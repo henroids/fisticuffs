@@ -1,0 +1,163 @@
+# When one texture changed, every binding was dropped and looked up again, for the next draw and
+# all after it. In the ring that happens with every copy. Now a draw checks only the textures
+# it uses, and keeps the ones that are still right. From ReXGlue SDK v0.15 (510311a, Rien G,
+# BSD-3), fitted to v0.10. New here: when loading a texture changes which way round its view
+# shows red and blue, all bindings get the view again.
+--- a/include/rex/graphics/pipeline/texture/cache.h
++++ b/include/rex/graphics/pipeline/texture/cache.h
+@@ -547,6 +547,9 @@
+   // implementation to update the internal dependencies of the binding.
+   virtual void UpdateTextureBindingsImpl(uint32_t /*fetch_constant_mask*/) {}
+ 
++  // Fisticuffs: set when loading a texture changed which view of it is right.
++  bool texture_views_changed_ = false;
++
+  private:
+   struct PendingTextureLoad {
+     Texture* texture = nullptr;
+@@ -561,6 +564,8 @@
+                           PendingSharedMemoryRange* pending_ranges_out,
+                           size_t& pending_range_count_out);
+   bool CommitPreparedTextureLoad(const PendingTextureLoad& pending_load);
++  // Whether the binding shows an outdated texture, or lacks one it needs.
++  bool IsTextureBindingOutdated(const TextureBinding& binding) const;
+ 
+   void UpdateTexturesTotalHostMemoryUsage(uint64_t add, uint64_t subtract);
+ 
+@@ -625,6 +630,8 @@
+   // Bit vector with bits reset on fetch constant writes to avoid parsing fetch
+   // constants again and again.
+   uint32_t texture_bindings_in_sync_ = 0;
++  // Bindings to check for outdated textures when a draw uses them next.
++  uint32_t texture_bindings_outdated_check_ = 0;
+ };
+ 
+ }  // namespace rex::graphics
+--- a/src/graphics/pipeline/texture/cache.cpp
++++ b/src/graphics/pipeline/texture/cache.cpp
+@@ -457,9 +457,11 @@
+   if (texture_became_outdated_.exchange(false, std::memory_order_acquire)) {
+     // A texture has become outdated - make sure whether textures are outdated
+     // is rechecked in this draw and in subsequent ones to reload the new data
+-    // if needed.
+-    ResetTextureBindings();
++    // if needed. Only the ones a draw uses, when it does.
++    texture_bindings_outdated_check_ = UINT32_MAX;
+   }
++  const uint32_t outdated_check = used_texture_mask & texture_bindings_outdated_check_;
++  texture_bindings_outdated_check_ &= ~used_texture_mask;
+ 
+   // Update the texture keys and the textures.
+   uint32_t bindings_changed = 0;
+@@ -485,8 +487,15 @@
+       pending_shared_memory_ranges.push_back(pending_ranges[i]);
+     }
+   };
+-  uint32_t textures_remaining = used_texture_mask & ~texture_bindings_in_sync_;
+   uint32_t index = 0;
++  uint32_t in_sync_check = outdated_check & texture_bindings_in_sync_;
++  while (rex::bit_scan_forward(in_sync_check, &index)) {
++    in_sync_check &= ~(UINT32_C(1) << index);
++    if (IsTextureBindingOutdated(texture_bindings_[index])) {
++      texture_bindings_in_sync_ &= ~(UINT32_C(1) << index);
++    }
++  }
++  uint32_t textures_remaining = used_texture_mask & ~texture_bindings_in_sync_;
+   while (rex::bit_scan_forward(textures_remaining, &index)) {
+     uint32_t index_bit = UINT32_C(1) << index;
+     textures_remaining &= ~index_bit;
+@@ -494,6 +503,7 @@
+     xenos::xe_gpu_texture_fetch_t fetch = regs.GetTextureFetch(index);
+     TextureKey old_key = binding.key;
+     uint8_t old_swizzled_signs = binding.swizzled_signs;
++    const bool outdated = (outdated_check & index_bit) && IsTextureBindingOutdated(binding);
+     BindingInfoFromFetchConstant(fetch, binding.key, &binding.swizzled_signs);
+     texture_bindings_in_sync_ |= index_bit;
+     if (!binding.key.is_valid) {
+@@ -514,7 +524,8 @@
+     bool any_sign_was_signed = texture_util::IsAnySignSigned(old_swizzled_signs);
+     bool any_sign_is_not_signed = texture_util::IsAnySignNotSigned(binding.swizzled_signs);
+     bool any_sign_is_signed = texture_util::IsAnySignSigned(binding.swizzled_signs);
+-    if (key_changed || binding.host_swizzle != old_host_swizzle ||
++    const bool find_textures = key_changed || outdated;
++    if (find_textures || binding.host_swizzle != old_host_swizzle ||
+         any_sign_is_not_signed != any_sign_was_not_signed ||
+         any_sign_is_signed != any_sign_was_signed) {
+       bindings_changed |= index_bit;
+@@ -528,7 +539,7 @@
+       // prevents repeated attempts to load the texture if it has failed to
+       // load).
+       if (any_sign_is_not_signed) {
+-        if (key_changed || !any_sign_was_not_signed) {
++        if (find_textures || !any_sign_was_not_signed) {
+           binding.texture = FindOrCreateTexture(binding.key);
+           load_unsigned_data = true;
+         }
+@@ -536,7 +547,7 @@
+         binding.texture = nullptr;
+       }
+       if (any_sign_is_signed) {
+-        if (key_changed || !any_sign_was_signed) {
++        if (find_textures || !any_sign_was_signed) {
+           TextureKey signed_key = binding.key;
+           signed_key.signed_separate = 1;
+           binding.texture_signed = FindOrCreateTexture(signed_key);
+@@ -548,7 +559,7 @@
+     } else {
+       // Same resource for both unsigned and signed, but descriptor formats may
+       // be different.
+-      if (key_changed) {
++      if (find_textures) {
+         binding.texture = FindOrCreateTexture(binding.key);
+         load_unsigned_data = true;
+       }
+@@ -589,6 +600,10 @@
+       }
+     }
+   }
++  if (std::exchange(texture_views_changed_, false)) {
++    // Another binding can show the same texture.
++    bindings_changed |= texture_bindings_in_sync_;
++  }
+   if (bindings_changed) {
+     UpdateTextureBindingsImpl(bindings_changed);
+   }
+@@ -1010,6 +1025,23 @@
+   }
+ }
+ 
++bool TextureCache::IsTextureBindingOutdated(const TextureBinding& binding) const {
++  if (!binding.key.is_valid) {
++    return false;
++  }
++  bool needs_texture = true;
++  bool needs_texture_signed = false;
++  if (IsSignedVersionSeparateForFormat(binding.key)) {
++    needs_texture = texture_util::IsAnySignNotSigned(binding.swizzled_signs);
++    needs_texture_signed = texture_util::IsAnySignSigned(binding.swizzled_signs);
++  }
++  const auto is_outdated = [](const Texture* texture) {
++    return !texture || texture->outdated_mask();
++  };
++  return (needs_texture && is_outdated(binding.texture)) ||
++         (needs_texture_signed && is_outdated(binding.texture_signed));
++}
++
+ void TextureCache::UpdateTexturesTotalHostMemoryUsage(uint64_t add, uint64_t subtract) {
+   textures_total_host_memory_usage_ = textures_total_host_memory_usage_ - subtract + add;
+   COUNT_profile_set(
+--- a/src/graphics/vulkan/texture_cache.cpp
++++ b/src/graphics/vulkan/texture_cache.cpp
+@@ -1233,10 +1233,8 @@
+ bool VulkanTextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture, bool load_base,
+                                                                bool load_mips) {
+   VulkanTexture& vulkan_texture = static_cast<VulkanTexture&>(texture);
+-  // Loaded from guest memory, where red and blue are in place. Only outdated
+-  // textures are loaded, and one becoming outdated has reset the bindings, so
+-  // the view is chosen again after this.
+-  vulkan_texture.red_blue_swapped = false;
++  // Loaded from guest memory, where red and blue are in place.
++  texture_views_changed_ |= std::exchange(vulkan_texture.red_blue_swapped, false);
+   vulkan_texture.overwritten_by = 0;
+   if (load_base && !only_in_texture_.empty()) {
+     // If a part of it was copied directly just now, its memory is old.

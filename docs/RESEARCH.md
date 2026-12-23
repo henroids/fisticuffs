@@ -30,7 +30,7 @@ first. No gains are given with them. The ones that fit what our logs show:
 | `b20cd66` | Descriptors are used again when nothing changed | 800 draws a frame |
 | `d3c0c71` | Registers are written in one go | The graphics thread is among our busiest |
 | `695e887` | No lock when all the memory a draw needs is up to date | The same |
-| `510311a` | Only the textures in use are checked again | The same |
+| `510311a` | Only the textures in use are checked again | The same. **In since build 43** |
 | `1a8d419`, `ccc231e` | A lock goes straight to the thread that waits for it | Our four job threads spend about a quarter of their time in the system's wait and wake calls |
 | `ecf5692` | Workers wait instead of spinning | Partly done here |
 

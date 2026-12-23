@@ -138,7 +138,8 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 40 | **The ring is drawn once** instead of three times; sound threads go first, so that sound is late less often | The ring was still drawn three times (fixed in 41). The faster clears now work in fights: Duo from 24.9 to **27.5 FPS**. Thor "sounds fine, and runs fine"; commentary on the Duo crackles |
 | 41 | **Commentary:** a sound is no longer used before it is decoded. **Start of a fight:** the short way for pictures starts after 9 frames instead of 150. The ring should now really be drawn once | Drawn once: Thor from 19.1 to **15.4 ms** per picture, and a fight starts at 28 FPS on the Duo instead of 20. **But the top third of the picture was blue**, and the commentary still crackles on the Duo |
 | 42 | **The blue is fixed:** all parts of a picture are copied the same way. The thread that decodes the sound goes first | **The Duo reaches 30 FPS in the ring**, 26.5 ms per picture instead of 33.9. Thor 14.5 ms. Commentary on the Duo: 0 to 4 breaks in 5 seconds instead of 13 to 154. The owner: "Blue was gone", and the sound "is better" |
-| 43 | **Less work for the processor:** only the pictures in use are checked again when one changes, and the game finds a free handle at once. The test code for the strips is gone | Waiting for a test |
+| 43 | **Less work for the processor:** only the pictures in use are checked again when one changes, and the game finds a free handle at once. The test code for the strips is gone | On the Duo with another driver (V39) 28 to 30 FPS; the slow search is gone from the profile |
+| 44 | **A test for the red lights** on the Retroid Pocket Duo: turns off single steps of the graphics driver | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -281,6 +282,7 @@ said to do is from there. The top row of the first page has the ones used most: 
 |---|---|---|
 | **GPU driver** | System, or a package you install | Use Turnip. On the Duo the system driver was the slowest of three; it is untested on the Thor |
 | **Turnip rendering** | Automatic · GMEM · sysmem | How Turnip draws. Leave on automatic: sysmem was no faster on the Duo, and GMEM is untested |
+| **Red lights test** | Off · Test 1 to 4 | Turns off steps of a Turnip driver, to find out why lights are red on the Duo. Slow |
 | **MSAA** ° | Off · on | The game's own edge smoothing. Costs graphics power |
 | **Texture readback** ° | Careful · fast · full · off | Leave on careful. The others are reported to make fighters, ropes, clothing or skin go wrong, or to be slow |
 | **Direct picture copies** | On · off | Less work for the graphics chip. Switch off if something looks wrong |
@@ -297,7 +299,7 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 Seen on the two test devices, or not finished:
 
-- **The star-shaped light flares are red on the Retroid Pocket Duo**, not on the Thor. The red is a band over the real flare, cut off at the borders of the tiles the graphics chip draws in, with both Turnip drivers tried. Next test: **Turnip rendering** on direct (sysmem), which draws without tiles.
+- **The star-shaped light flares are red on the Retroid Pocket Duo**, not on the Thor. Only the red part of their color is wrong, too strong or missing, and it changes from piece to piece. The same with both Turnip drivers and with and without tiles. Build 44 has a test for it.
 - **The commentary still breaks off now and then on the Retroid Pocket Duo**, for about 5 ms, 0 to 4 times in 5 seconds (build 42).
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.

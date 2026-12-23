@@ -476,9 +476,10 @@ logs. Report FPS and load per variant with device/driver/settings.
 
 **Next:** the logs of build 43. Compare the processor use of `GPU Commands` (41 to 44% on the Duo in build 42) and `FGGameSim` (61 to 63%), and
 watch for wrong or old textures. Then more of the SDK's 0.12 to 0.15 changes (`b20cd66`, `1a8d419`, see docs/RESEARCH.md).
-**Red light flares on the Duo:** a red band over the real beam, cut off at the borders of 448x240 tiles, with Duo v5.1 and Gen8 V39. Waiting for the
-owner's test with Turnip rendering on direct (sysmem). If that cures it at the same speed, make it the default on the Adreno 722. If not,
-log how those lights are drawn (shaders, texture formats, blending) on both devices.
+**Red light flares on the Duo:** only the red part of the color is garbage, another in each piece; the same with Duo v5.1, Gen8 V39 and sysmem (DEVLOG,
+builds 43 and 44). Seen in the tale of the tape already. Waiting for the *Red lights test*: if test 1 cures it, 2 to 4 say which group,
+then find the one switch and set it on the Adreno 722 if it costs little. If test 1 doesn't, log those draws (shaders, constants, textures). Remove the
+test then (`GpuDriver.DRIVER_TESTS`).
 **For the owner's Table Tennis port:** keep docs/FOR_BLACK_MESA_TENNIS.md up to date with every result. He wants to carry the
 settings and changes that helped over when Fisticuffs is done; don't change that repository before he says so.
 **Sound:** build 42 raised the thread that decodes, and the Duo reached 30 FPS. The commentary there breaks off 0 to 4 times in 5 s instead

@@ -125,6 +125,14 @@ public class GameActivity extends SDLActivity {
         return false;
     }
 
+    private static void setOrUnset(String name, String value) throws ErrnoException {
+        if (value.isEmpty()) {
+            Os.unsetenv(name);
+        } else {
+            Os.setenv(name, value, true);
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // The native side reads FNC_HOME to find the game files, saves and
@@ -154,21 +162,18 @@ public class GameActivity extends SDLActivity {
             // SDL reads its audio driver from the environment when the game
             // opens audio. Unset, it picks AAudio.
             String audio = audioDriver(this);
-            if (audio.isEmpty()) {
-                Os.unsetenv("SDL_AUDIO_DRIVER");
-            } else {
-                Os.setenv("SDL_AUDIO_DRIVER", audio, true);
-            }
+            setOrUnset("SDL_AUDIO_DRIVER", audio);
             // Mesa drivers (Turnip, PanVK) keep compiled shaders on disk only
             // when given a folder: Android has no default one for them. The
             // system drivers ignore these.
-            File shaderCache = new File(getCacheDir(), "mesa_shader_cache");
+            // A driver test needs shaders of its own.
+            int test = GpuDriver.driverTest(this);
+            File shaderCache = new File(getCacheDir(),
+                    test == 0 ? "mesa_shader_cache" : "mesa_shader_cache_test" + test);
             Os.setenv("MESA_SHADER_CACHE_DIR", shaderCache.getAbsolutePath(), true);
             Os.setenv("MESA_SHADER_CACHE_MAX_SIZE", "512M", true);
-            String turnip = GpuDriver.turnipMode(this);
-            if (!turnip.isEmpty()) {
-                Os.setenv("TU_DEBUG", turnip, true);
-            }
+            setOrUnset("TU_DEBUG", GpuDriver.turnipDebug(this));
+            setOrUnset("IR3_SHADER_DEBUG", GpuDriver.shaderDebug(this));
         } catch (ErrnoException e) {
             Log.e("FNCReborn", "Could not pass settings to the game", e);
         }

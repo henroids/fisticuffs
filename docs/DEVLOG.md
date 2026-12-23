@@ -26,6 +26,19 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 44
+
+- **Turnip rendering on direct (sysmem), Duo v5.1:** "Stil red", already in the tale of the tape before the fight. So it isn't the drawing
+  in tiles. In one picture the discs of the flares are red, a second later their beams.
+- **Enlarged**, green and blue shade as they should across every piece, and only red is wrong: full in the red pieces, missing in the teal
+  ones. So one number in the shader is garbage, and another one in every piece, or tile. Our translated shaders start
+  with all registers at zero, so it probably gets lost in the driver or the chip. The Adreno 722 counts as first generation
+  of its family in Mesa, the Thor's 740 as second.
+- **Red lights test** (Advanced > Diagnostics). Turns off steps of the Turnip driver by its own switches, with a shader cache for each test:
+  1 all of the following; 2 how constants get into a shader (`nopreamble`, `nouboopt`, `nodescprefetch`); 3 how it orders and
+  packs instructions (`fullsync`, `fullnop`, `expandrpt`, `noaliastex`); 4 how it draws (`syncdraw`, `flushall`, `nolrz`, `noubwc`).
+  Comes out again once we know.
+
 ## Build 43
 
 - **Build 42 confirmed** by the owner: "Blue was gone. Sounds is better."

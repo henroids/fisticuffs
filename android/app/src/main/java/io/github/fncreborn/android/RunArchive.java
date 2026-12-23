@@ -141,6 +141,7 @@ final class RunArchive {
         String turnip = GpuDriver.turnipMode(context);
         String audio = GameActivity.audioDriver(context);
         return "turnip=" + (turnip.isEmpty() ? "automatic" : turnip)
+                + ", driver_test=" + GpuDriver.driverTest(context)
                 + ", performance_hints=" + FramePerformance.enabled(context)
                 + ", fps_counter=" + GameActivity.fpsCounter(context)
                 + ", audio=" + (audio.isEmpty() ? "aaudio" : audio)

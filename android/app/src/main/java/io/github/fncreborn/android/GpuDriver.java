@@ -121,6 +121,43 @@ final class GpuDriver {
                 .putString("turnip_debug", mode).apply();
     }
 
+    /**
+     * What a test turns off in a Mesa Turnip driver: first in how it turns shaders into
+     * code for the chip (IR3_SHADER_DEBUG), then in how it draws (TU_DEBUG). To find out
+     * why lights are red on an Adreno 722; to be removed once we know. The first turns off
+     * everything that the others do.
+     */
+    private static final String[][] DRIVER_TESTS = {
+        {"", ""},
+        {"nopreamble,nouboopt,nodescprefetch,fullsync,fullnop,expandrpt,noaliastex",
+            "syncdraw,flushall,nolrz,noubwc"},
+        {"nopreamble,nouboopt,nodescprefetch", ""},
+        {"fullsync,fullnop,expandrpt,noaliastex", ""},
+        {"", "syncdraw,flushall,nolrz,noubwc"},
+    };
+
+    /** The number of the test, 0 for none. */
+    static int driverTest(Context context) {
+        return context.getSharedPreferences("gpu", Context.MODE_PRIVATE).getInt("driver_test", 0);
+    }
+
+    static void nextDriverTest(Context context) {
+        context.getSharedPreferences("gpu", Context.MODE_PRIVATE).edit()
+                .putInt("driver_test", (driverTest(context) + 1) % DRIVER_TESTS.length).apply();
+    }
+
+    /** For IR3_SHADER_DEBUG, "" for nothing. */
+    static String shaderDebug(Context context) {
+        return DRIVER_TESTS[driverTest(context)][0];
+    }
+
+    /** For TU_DEBUG, "" for nothing. */
+    static String turnipDebug(Context context) {
+        String mode = turnipMode(context);
+        String test = DRIVER_TESTS[driverTest(context)][1];
+        return mode + (mode.isEmpty() || test.isEmpty() ? "" : ",") + test;
+    }
+
     /** Goes back to the system driver. */
     static void remove(Context context) {
         deleteRecursively(folder(context));

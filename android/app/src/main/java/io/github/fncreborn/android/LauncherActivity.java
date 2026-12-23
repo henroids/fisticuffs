@@ -129,6 +129,7 @@ public class LauncherActivity extends Activity {
     private Ui.Row audioBufferButton;
     private Ui.Row audioDriverButton;
     private Ui.Row turnipButton;
+    private Ui.Row driverTestButton;
     private Ui.Pages pages;
     private TextView notice;
     private View homeButton;
@@ -357,6 +358,10 @@ public class LauncherActivity extends Activity {
         });
 
         Ui.section(this, advanced, "Diagnostics");
+        driverTestButton = Ui.row(this, advanced, "Red lights test", v -> {
+            GpuDriver.nextDriverTest(this);
+            refresh();
+        });
         audioDumpButton = Ui.row(this, advanced, "Record game audio",
                 v -> cycle(GameSettings.AUDIO_DUMP_SECONDS, AUDIO_DUMP_SECONDS));
         profileButton = Ui.row(this, advanced, "Profiler", v -> {
@@ -838,6 +843,10 @@ public class LauncherActivity extends Activity {
                 audioBuffer == AUDIO_BUFFERS[0] ? "Default"
                         : "More delay, for sound that crackles");
         turnipButton.set(TURNIP_MODES[turnipMode()][1], "Only for a Mesa Turnip driver");
+        int driverTest = GpuDriver.driverTest(this);
+        driverTestButton.set(driverTest == 0 ? "Off" : "Test " + driverTest,
+                driverTest == 0 ? "Only for a Mesa Turnip driver"
+                        : "Slow. Turn it off again to play");
         int dump = GameSettings.get(this, GameSettings.AUDIO_DUMP_SECONDS, 0);
         audioDumpButton.set(dump > 0 ? "First " + dump + " s" : "Off",
                 dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
@@ -850,7 +859,8 @@ public class LauncherActivity extends Activity {
                 queuedFramesButton, submissionButton, readbackButton, fpsButton, hintsButton,
                 touchButton, touchVibrationButton, audioDriverButton, frameGenerationButton,
                 frameGenerationModeButton, frameGenerationFlowButton,
-                audioBufferButton, turnipButton, audioDumpButton, profileButton}) {
+                audioBufferButton, turnipButton, driverTestButton, audioDumpButton,
+                profileButton}) {
             row.setEnabled(!installing);
         }
         boolean lossless = FrameGeneration.hasDll(this);

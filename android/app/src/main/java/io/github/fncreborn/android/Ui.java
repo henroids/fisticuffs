@@ -124,16 +124,12 @@ final class Ui {
 
         /** A word on the right of the strip that does something. */
         TextView stripButton(Context context, String label, View.OnClickListener action) {
-            TextView view = pixel(context, label, 11, ON_STRIP);
-            view.setGravity(Gravity.CENTER);
+            TextView view = word(context, label, action);
             view.setPadding(dp(context, 12), 0, dp(context, 12), 0);
-            view.setFocusable(true);
-            view.setClickable(true);
             view.setBackground(states(shape(context, MINT, 0, 0), shape(context, STRIP, 0, 0)));
             view.setTextColor(new ColorStateList(new int[][] {
                     {android.R.attr.state_pressed}, {android.R.attr.state_focused}, {},
             }, new int[] {BACKGROUND, BACKGROUND, ON_STRIP}));
-            view.setOnClickListener(action);
             strip.addView(view, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
             return view;
@@ -256,6 +252,33 @@ final class Ui {
         view.setTextColor(color);
         view.setTypeface(textFont);
         return view;
+    }
+
+    /** A small word that does something. */
+    private static TextView word(Context context, String label, View.OnClickListener action) {
+        TextView view = pixel(context, label, 11, TEXT);
+        view.setGravity(Gravity.CENTER);
+        view.setSingleLine(true);
+        view.setFocusable(true);
+        view.setClickable(true);
+        view.setOnClickListener(action);
+        return view;
+    }
+
+    /** A title with a small button at its right. */
+    static TextView titleWithButton(Context context, LinearLayout parent, String title,
+            String label, View.OnClickListener action) {
+        LinearLayout line = new LinearLayout(context);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.addView(title(context, title, 24),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView button = word(context, label, action);
+        button.setPadding(dp(context, 10), 0, dp(context, 10), 0);
+        button.setMinHeight(dp(context, 40));
+        button.setBackground(panel(context, SURFACE));
+        line.addView(button);
+        parent.addView(line, matchWidth());
+        return button;
     }
 
     static TextView title(Context context, String value, float sizeSp) {

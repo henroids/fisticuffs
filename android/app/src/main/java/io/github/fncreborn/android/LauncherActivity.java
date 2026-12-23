@@ -23,6 +23,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.channels.FileChannel;
+import java.util.List;
 
 /**
  * First screen: lets the user grant file access, install the game from their
@@ -85,8 +86,8 @@ public class LauncherActivity extends Activity {
     private Button installButton;
     private Button startButton;
     private Button cancelButton;
-    private Button driverButton;
-    private Button systemDriverButton;
+    private Ui.Row driverRow;
+    private TextView versionButton;
     private TextView losslessStatus;
     private Button losslessRemoveButton;
     private Ui.Row frameGenerationButton;
@@ -175,7 +176,7 @@ public class LauncherActivity extends Activity {
         frameRateCell = new Ui.Cell(this, cells, "Frame rate",
                 v -> cycle(GameSettings.FRAME_RATE, FRAME_RATES));
         upscalerCell = new Ui.Cell(this, cells, "Upscaling", v -> cycleUpscaler());
-        driverCell = new Ui.Cell(this, cells, "Driver", v -> show(ADVANCED));
+        driverCell = new Ui.Cell(this, cells, "Driver", v -> chooseDriver());
         fpsCell = new Ui.Cell(this, cells, "Show FPS", v -> cycleFpsCounter());
         refereeCell = new Ui.Cell(this, cells, "Referee",
                 v -> toggleFlag(GameSettings.HIDE_REFEREE));
@@ -193,7 +194,10 @@ public class LauncherActivity extends Activity {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         mainParams.leftMargin = Ui.dp(this, 18);
         card.addView(main, mainParams);
-        main.addView(Ui.title(this, "Fight Night Champion", 24));
+        versionButton = Ui.titleWithButton(this, main, "Fight Night Champion",
+                "Build " + BuildConfig.BUILD, v -> checkForUpdate(true));
+        versionButton.setContentDescription(
+                "Build " + BuildConfig.BUILD + ", check for updates");
         status = Ui.text(this, "", 14, Ui.MUTED);
         status.setLineSpacing(0, 1.15f);
         main.addView(status);
@@ -293,13 +297,7 @@ public class LauncherActivity extends Activity {
         settings.addView(about);
 
         Ui.section(this, advanced, "GPU driver");
-        driverButton = Ui.button(this, advanced, "Install GPU driver (.zip)", false,
-                v -> pickFile(REQUEST_PICK_DRIVER));
-        systemDriverButton = Ui.button(this, advanced, "Use the system GPU driver", false, v -> {
-            GpuDriver.remove(this);
-            message = "";
-            refresh();
-        });
+        driverRow = Ui.row(this, advanced, "Driver", v -> chooseDriver());
         turnipButton = Ui.row(this, advanced, "Turnip rendering", v -> {
             GpuDriver.setTurnipMode(this,
                     TURNIP_MODES[(turnipMode() + 1) % TURNIP_MODES.length][0]);
@@ -784,6 +782,7 @@ public class LauncherActivity extends Activity {
         frameRateCell.set(String.valueOf(frameRate));
         upscalerCell.set(UPSCALERS[upscaler()][1].split(" ")[0]);
         driverCell.set(shortDriver(driver));
+        driverRow.set(driver != null ? driver : "System driver", "Add, switch or delete drivers");
         upscalerButton.set(UPSCALERS[upscaler()][1],
                 "From the game's own 1280 x 720 to your screen");
         boolean hideReferee = GameSettings.getFlag(this, GameSettings.HIDE_REFEREE, false);
@@ -852,7 +851,8 @@ public class LauncherActivity extends Activity {
                 dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
         profileButton.set(GameSettings.getFlag(this, GameSettings.PROFILE, false) ? "On" : "Off",
                 "Writes timings to FNCReborn.log");
-        for (View row : new View[] {updateRow, packRow, frameRateCell, upscalerCell, frameRateButton, refereeButton, refereeCell, punchSoundButton,
+        for (View row : new View[] {updateRow, versionButton, packRow, driverRow, driverCell, frameRateCell,
+                upscalerCell, frameRateButton, refereeButton, refereeCell, punchSoundButton,
                 msaaButton,
                 occlusionButton, shaderStorageButton, boundAreaButton, directCopiesButton,
                 sceneOnceButton, upscalerButton,
@@ -917,8 +917,6 @@ public class LauncherActivity extends Activity {
         dlcRow.set(dlc.isEmpty() ? "None" : dlc.size() + " installed", "Your own Xbox 360 DLC packages");
         dlcRemoveButton.setVisibility(!dlc.isEmpty() || dlcQueue[0] > 0 || dlcQueue[1] > 0
                 ? View.VISIBLE : View.GONE);
-        driverButton.setVisibility(!installing ? View.VISIBLE : View.GONE);
-        systemDriverButton.setVisibility(!installing && driver != null ? View.VISIBLE : View.GONE);
         // Nothing focused yet, or what was focused is gone.
         if (home && ready && getCurrentFocus() == null) {
             startButton.requestFocus();
@@ -1136,6 +1134,55 @@ public class LauncherActivity extends Activity {
             }
         }
         return 0;
+    }
+
+    /** All drivers in a list: tap one to use it. They stay until they are deleted. */
+    private void chooseDriver() {
+        List<File> drivers = GpuDriver.installed(this);
+        File current = GpuDriver.current(this);
+        String[] names = new String[drivers.size() + 1];
+        names[0] = "System driver";
+        int selected = 0;
+        for (int i = 0; i < drivers.size(); i++) {
+            names[i + 1] = GpuDriver.displayName(drivers.get(i));
+            if (drivers.get(i).equals(current)) {
+                selected = i + 1;
+            }
+        }
+        android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle("GPU driver")
+                .setSingleChoiceItems(names, selected, (d, which) -> {
+                    GpuDriver.use(this, which == 0 ? null : drivers.get(which - 1));
+                    message = "";
+                    d.dismiss();
+                    refresh();
+                })
+                .setPositiveButton("Add (.zip)", (d, which) -> pickFile(REQUEST_PICK_DRIVER))
+                .setNegativeButton("Close", null);
+        if (!drivers.isEmpty()) {
+            dialog.setNeutralButton("Delete...", (d, which) -> deleteDriver(drivers));
+        }
+        dialog.show();
+    }
+
+    private void deleteDriver(List<File> drivers) {
+        String[] names = new String[drivers.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = GpuDriver.displayName(drivers.get(i));
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Delete which driver?")
+                .setItems(names, (list, which) -> new android.app.AlertDialog.Builder(this)
+                        .setMessage("Delete " + names[which] + "?")
+                        .setPositiveButton("Delete", (d, button) -> {
+                            GpuDriver.delete(drivers.get(which));
+                            message = "";
+                            refresh();
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show())
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void installDriver(Uri zip) {

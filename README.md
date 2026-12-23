@@ -140,6 +140,7 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 42 | **The blue is fixed:** all parts of a picture are copied the same way. The thread that decodes the sound goes first | **The Duo reaches 30 FPS in the ring**, 26.5 ms per picture instead of 33.9. Thor 14.5 ms. Commentary on the Duo: 0 to 4 breaks in 5 seconds instead of 13 to 154. The owner: "Blue was gone", and the sound "is better" |
 | 43 | **Less work for the processor:** only the pictures in use are checked again when one changes, and the game finds a free handle at once. The test code for the strips is gone | On the Duo with another driver (V39) 28 to 30 FPS; the slow search is gone from the profile |
 | 44 | **A test for the red lights** on the Retroid Pocket Duo: turns off single steps of the graphics driver | Waiting for a test |
+| 45 | **Several drivers:** they stay in the app until you delete them, and **Driver** switches between them. **The build number** is on the home screen; tap it to check for updates | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -201,7 +202,8 @@ fails, `fisticuffs-build-log.txt` is there instead. Details: [docs/BUILDING.md](
 3. Tap **Select game pack (.zip)** and pick `Fisticuffs-game.zip`.
 4. Tap **Select disc image (.iso)** and pick your ISO. About 5.5 GB is copied into the app's
    private storage.
-5. Tap **Driver**, then **Install GPU driver (.zip)**, and pick the Turnip package.
+5. Tap **Driver**, then **Add (.zip)**, and pick the Turnip package. Drivers stay in the app until you delete them; tap
+   **Driver** again to switch between them.
 6. Tap **Play**.
 
 The app says so before an update that needs a new game pack: run
@@ -260,6 +262,7 @@ the folder with `.not-installed` added to their name.
 Settings with a **°** came with FNC Reborn Android and have not been tried in this fork. What they are
 said to do is from there. The top row of the first page has the ones used most: **Frame rate**, **Upscaling**, **Driver**,
 **Show FPS** and **Referee**. A change counts from the next start of the game.
+The build number next to the title checks for updates when you tap it.
 
 ### Settings
 
@@ -280,7 +283,7 @@ said to do is from there. The top row of the first page has the ones used most: 
 
 | Setting | Options (default first) | What it does |
 |---|---|---|
-| **GPU driver** | System, or a package you install | Use Turnip. On the Duo the system driver was the slowest of three; it is untested on the Thor |
+| **Driver** | System, or one of the packages you added | Use Turnip. On the Duo the system driver was the slowest of three; it is untested on the Thor |
 | **Turnip rendering** | Automatic · GMEM · sysmem | How Turnip draws. Leave on automatic: sysmem was no faster on the Duo, and GMEM is untested |
 | **Red lights test** | Off · Test 1 to 4 | Turns off steps of a Turnip driver, to find out why lights are red on the Duo. Slow |
 | **MSAA** ° | Off · on | The game's own edge smoothing. Costs graphics power |

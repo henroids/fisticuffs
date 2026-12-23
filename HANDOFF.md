@@ -270,7 +270,7 @@ Then by `build-android.sh`: `android` → `audio-pacing` → `touch-pad` →
   - **Texture cache:** soft 1024 MB, hard 2048 MB.
   - **Logging:** `fnc_perf_log = 10`.
 - **Launcher, Advanced tab:**
-  - GPU driver import (.zip) and **Turnip rendering**: automatic / gmem / sysmem (`TU_DEBUG`).
+  - GPU drivers (.zip), kept until deleted, chosen from a list (`GpuDriver`), and **Turnip rendering**: automatic / gmem / sysmem (`TU_DEBUG`).
   - MSAA (`fnc_msaa`, off by default: single-sample surfaces, no MSAA pass).
   - Occlusion queries, Shader storage, Bound render areas, GPU submission.
   - **Texture readback** (careful = default / fast / full). Fast makes the fighters and

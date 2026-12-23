@@ -26,6 +26,14 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 45
+
+- **Several drivers**, asked for by the owner. Each package has its own folder in `gpu_drivers`, and `GpuDriver.use` picks one. The list opens from
+  **Driver** on the home screen and under Advanced: tap to switch, add a .zip, or delete. The driver of an older build is
+  taken over and stays in use; the same package again replaces itself. Tested here with made-up packages.
+- **The build number on the home screen**, next to the title. Tapping it checks for updates; the update button appears right above.
+- The owner on the red flares: the red discs and beams before the fight "have also been there since the begining".
+
 ## Build 44
 
 - **Turnip rendering on direct (sysmem), Duo v5.1:** "Stil red", already in the tale of the tape before the fight. So it isn't the drawing

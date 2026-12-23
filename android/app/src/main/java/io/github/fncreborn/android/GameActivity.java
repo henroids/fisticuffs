@@ -151,9 +151,9 @@ public class GameActivity extends SDLActivity {
             // A custom Vulkan driver installed from the launcher: the runtime
             // hands these to libadrenotools when it opens Vulkan.
             File driver = GpuDriver.library(this);
+            setOrUnset("REX_VULKAN_DRIVER_DIR", driver != null ? driver.getParent() + "/" : "");
+            setOrUnset("REX_VULKAN_DRIVER_NAME", driver != null ? driver.getName() : "");
             if (driver != null) {
-                Os.setenv("REX_VULKAN_DRIVER_DIR", driver.getParent() + "/", true);
-                Os.setenv("REX_VULKAN_DRIVER_NAME", driver.getName(), true);
                 Os.setenv("REX_VULKAN_DRIVER_HOOK_DIR",
                         getApplicationInfo().nativeLibraryDir + "/", true);
                 Os.setenv("REX_VULKAN_DRIVER_TMP_DIR", getCodeCacheDir().getAbsolutePath() + "/",

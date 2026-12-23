@@ -477,8 +477,9 @@ logs. Report FPS and load per variant with device/driver/settings.
 **Next:** builds 43 to 47 hold: 30 FPS on both, the Thor with less processor load, no wrong textures reported. Build 48 (`table-lock.patch`) waits for logs: compare the app's load on the Duo with 3.3 cores, on the Thor with 2.3, and `syscall` in the job threads' profile. Go on with more of the SDK's 0.12 to 0.15 changes (`b20cd66`, `1a8d419`, see docs/RESEARCH.md).
 **The owner's rule for all changes:** a fix that one device needs and that hurts another goes on that device only (as `GpuDriver.shaderDebug`, Adreno 722). What helps, or
 doesn't hurt, is the default everywhere. So measure each change on both. Checked up to build 46 on both.
-**For the owner's Table Tennis port:** keep docs/FOR_BLACK_MESA_TENNIS.md up to date with every result. He wants to carry the
-settings and changes that helped over when Fisticuffs is done; don't change that repository before he says so.
+**For the owner's Table Tennis port:** keep docs/FOR_BLACK_MESA_TENNIS.md up to date, but only with what raises the frame rate on weaker
+devices or lowers the processor's or graphics chip's load; he calls the rest superfluous. It moves over when the small fixes here are done;
+don't change that repository before he says so. **Next small fix here, after build 48's logs:** its row 1 (protect memory in larger steps; 8.5% of the graphics thread here).
 **Sound:** build 42 raised the thread that decodes, and the Duo reached 30 FPS. The commentary there breaks off 0 to 4 times in 5 s instead
 of 13 to 154. Which of the two did it is open. If it comes back, compare the holes in `audio stats` with the frame rate.
 **Pinned by the owner:** an own renderer (5.4), after the smaller fixes.

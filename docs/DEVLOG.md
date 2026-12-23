@@ -37,6 +37,11 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - Tested with the engine's own memory code, writes, memory taken and freed, and files read in between: 1.2 million requests, none outdated; 350 uploads a frame
   become 65, or 80 with memory taken every 100 frames. A write hidden on purpose was found.
 - In the log: `[FNC-WATCH]` with how many frames were refreshed.
+- **On both devices it works** (in the ring, 13 and 6 minutes): about 415 pieces a frame became 92, nearly no frame needs the full refresh, no write was missed.
+  The graphics thread on the Duo went from 41 to **32% of a core**; comparing memory (`memcmp`) went from 9 to 1% of its time on the Thor. App load: Thor 226 to 221%, Duo
+  329 to 316%. 29.9 and 29.8 FPS.
+- **Open:** in that session the Duo's commentary broke off 1423 times (125 in the longer fight before), lowest 28.2 FPS. Threads this change doesn't touch waited for a core more often too, and
+  `sched_yield` rose in all of them, as if another app was busy; the fight began right after the update was installed. The Thor's sound was fine (81, before 60). Needs a second fight.
 
 ## Build 49
 

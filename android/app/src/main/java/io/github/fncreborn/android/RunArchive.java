@@ -139,9 +139,10 @@ final class RunArchive {
     /** The settings the launcher keeps itself, outside FNCReborn.toml. */
     static String launcherSettings(Context context) {
         String turnip = GpuDriver.turnipMode(context);
+        String switches = GpuDriver.shaderDebug(context).replace(',', '+');
         String audio = GameActivity.audioDriver(context);
         return "turnip=" + (turnip.isEmpty() ? "automatic" : turnip)
-                + ", driver_test=" + GpuDriver.driverTest(context)
+                + ", shader_switches=" + (switches.isEmpty() ? "none" : switches)
                 + ", performance_hints=" + FramePerformance.enabled(context)
                 + ", fps_counter=" + GameActivity.fpsCounter(context)
                 + ", audio=" + (audio.isEmpty() ? "aaudio" : audio)

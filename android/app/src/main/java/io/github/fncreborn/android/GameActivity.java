@@ -166,13 +166,10 @@ public class GameActivity extends SDLActivity {
             // Mesa drivers (Turnip, PanVK) keep compiled shaders on disk only
             // when given a folder: Android has no default one for them. The
             // system drivers ignore these.
-            // A driver test needs shaders of its own.
-            int test = GpuDriver.driverTest(this);
-            File shaderCache = new File(getCacheDir(),
-                    test == 0 ? "mesa_shader_cache" : "mesa_shader_cache_test" + test);
+            File shaderCache = GpuDriver.shaderCache(this);
             Os.setenv("MESA_SHADER_CACHE_DIR", shaderCache.getAbsolutePath(), true);
             Os.setenv("MESA_SHADER_CACHE_MAX_SIZE", "512M", true);
-            setOrUnset("TU_DEBUG", GpuDriver.turnipDebug(this));
+            setOrUnset("TU_DEBUG", GpuDriver.turnipMode(this));
             setOrUnset("IR3_SHADER_DEBUG", GpuDriver.shaderDebug(this));
         } catch (ErrnoException e) {
             Log.e("FNCReborn", "Could not pass settings to the game", e);

@@ -206,40 +206,52 @@ final class GpuDriver {
     }
 
     /**
-     * What a test turns off in a Mesa Turnip driver: first in how it turns shaders into
-     * code for the chip (IR3_SHADER_DEBUG), then in how it draws (TU_DEBUG). To find out
-     * why lights are red on an Adreno 722; to be removed once we know. The first turns off
-     * everything that the others do.
+     * On an Adreno 722 Turnip's shaders lose a number now and then, which made light flares
+     * red. The switches (IR3_SHADER_DEBUG) that keep it from happening, all of which are on
+     * by themselves there, and then what they are made of, to find the one that is needed.
      */
-    private static final String[][] DRIVER_TESTS = {
-        {"", ""},
-        {"nopreamble,nouboopt,nodescprefetch,fullsync,fullnop,expandrpt,noaliastex",
-            "syncdraw,flushall,nolrz,noubwc"},
-        {"nopreamble,nouboopt,nodescprefetch", ""},
-        {"fullsync,fullnop,expandrpt,noaliastex", ""},
-        {"", "syncdraw,flushall,nolrz,noubwc"},
+    private static final String[][] SHADER_FIXES = {
+        {"nopreamble,nouboopt,nodescprefetch", "Automatic"},
+        {"noearlypreamble", "Only A"},
+        {"nodescprefetch", "Only B"},
+        {"nopreamble", "Only C"},
+        {"nouboopt", "Only D"},
+        {"", "Off"},
     };
 
-    /** The number of the test, 0 for none. */
-    static int driverTest(Context context) {
-        return settings(context).getInt("driver_test", 0);
+    private static int shaderFix(Context context) {
+        return Math.min(settings(context).getInt("shader_fix", 0), SHADER_FIXES.length - 1);
     }
 
-    static void nextDriverTest(Context context) {
+    static void nextShaderFix(Context context) {
         settings(context).edit()
-                .putInt("driver_test", (driverTest(context) + 1) % DRIVER_TESTS.length).apply();
+                .putInt("shader_fix", (shaderFix(context) + 1) % SHADER_FIXES.length).apply();
+    }
+
+    static String shaderFixName(Context context) {
+        return SHADER_FIXES[shaderFix(context)][1];
+    }
+
+    static boolean needsShaderFix(Context context) {
+        return GpuInfo.name(context).matches(".*\\b722\\b.*");
     }
 
     /** For IR3_SHADER_DEBUG, "" for nothing. */
     static String shaderDebug(Context context) {
-        return DRIVER_TESTS[driverTest(context)][0];
+        return needsShaderFix(context) ? SHADER_FIXES[shaderFix(context)][0] : "";
     }
 
-    /** For TU_DEBUG, "" for nothing. */
-    static String turnipDebug(Context context) {
-        String mode = turnipMode(context);
-        String test = DRIVER_TESTS[driverTest(context)][1];
-        return mode + (mode.isEmpty() || test.isEmpty() ? "" : ",") + test;
+    /** Where Turnip keeps its compiled shaders: a folder for each set of switches. */
+    static File shaderCache(Context context) {
+        File[] caches = context.getCacheDir().listFiles(
+                (folder, name) -> name.startsWith("mesa_shader_cache_test"));
+        // Of the tests of builds 44 and 45.
+        for (File old : caches != null ? caches : new File[0]) {
+            deleteRecursively(old);
+        }
+        String switches = shaderDebug(context);
+        return new File(context.getCacheDir(), "mesa_shader_cache"
+                + (switches.isEmpty() ? "" : "_" + switches.replace(',', '_')));
     }
 
     private static JSONObject readMeta(File folder) {

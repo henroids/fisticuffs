@@ -26,6 +26,17 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 46
+
+- **The red lights test** (Duo, Turnip Duo v5.1): red gone in tests 1, 2 and 3, still there in 4. The speed as a fight starts: test 1 14 to 18 FPS and
+  47 ms, **test 2 28 to 29 FPS and 29 ms**, test 3 21 FPS and 40 ms. The owner also found test 2 the smoothest. So the driver's
+  shader translation loses the number. Test 2 changes how constants get into a shader, test 3 how carefully instructions wait for each other;
+  that both cure it hints at a value that is used before it has arrived.
+- **On by itself on the Adreno 722:** the switches of test 2 (`nopreamble`, `nouboopt`, `nodescprefetch` in `IR3_SHADER_DEBUG`). What they cost in the
+  ring isn't measured yet. *Red lights fix* under Advanced > Diagnostics narrows it down: A `noearlypreamble`, B `nodescprefetch`,
+  C `nopreamble`, D `nouboopt`. Other chips get no switches.
+- Each set of switches has a shader cache of its own, because the driver would go on using the shaders it has.
+
 ## Build 45
 
 - **Several drivers**, asked for by the owner. Each package has its own folder in `gpu_drivers`, and `GpuDriver.use` picks one. The list opens from

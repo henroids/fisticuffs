@@ -41,7 +41,9 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
   - **What the screenshots show:** the red isn't the flare's color. It is an even red band over one of its two beams, and it is cut
     off at rows 240 and 480 and columns 448 and 896 of 1280x720: the chip's tiles of 448x240. Where a tile is right, the beam is a faint teal.
     So this comes with drawing in tiles. Next test: Turnip rendering on direct (sysmem), no slower on the Duo in build 37.
-- **Build 43 on the Duo:** one run of a minute, without a full round. Too short to compare.
+- **Build 43 on the Duo**, nearly 10 minutes with Turnip Gen8 V39 on automatic: 28 to 30 FPS in the ring, about 29.5 ms of graphics work. Build 42
+  with Duo v5.1 had 26.5 ms, so V39 is slower there too. The search for a free handle is gone from the profile. Whether the processor
+  does less can't be told, because the driver changed as well. The commentary broke off up to 29 times in 5 seconds, mostly 0 to 6.
 
 ## Build 42
 

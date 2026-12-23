@@ -36,6 +36,6 @@ Night Champion; the gain in another game can differ. Updated with every build th
 | 11 | A short look at screen-wide copies | `quick-copies.patch` | First ten seconds in the ring: 20 to 27.8 FPS on the Duo. Needs row 12 (build 41 was blue without it) | Only if it watches copies too |
 | 12 | All strips of a picture are copied the same way | `strips-together.patch` | Duo 33.9 to 26.5 ms and 30 FPS (build 42) | Only together with direct copies in strips |
 | 13 | The thread that decodes sounds goes first | `sound-first.patch` | Breaks in the commentary on the Duo: 13 to 154 in 5 s before, 0 to 4 after; the frame rate rose too (build 42) | Yes |
-| 14 | Only the textures in use are checked again | `textures-in-use.patch` | Not tested yet (build 43) | If it helps here |
-| 15 | A free handle is found at once | `free-handles.patch` | Not tested yet (build 43); was 3 to 5% of the busiest thread | If its profile shows `AddHandle` |
+| 14 | Only the textures in use are checked again | `textures-in-use.patch` | With row 15: Thor 2.6 to 2.3 cores, Duo no change (builds 42 and 46) | Yes |
+| 15 | A free handle is found at once | `free-handles.patch` | See row 14; was 3 to 5% of the busiest thread | If its profile shows `AddHandle` |
 | 16 | Turnip on the Adreno 722 without early preambles | `GpuDriver.shaderDebug` (`IR3_SHADER_DEBUG=noearlypreamble`) | Cures red lights on the Duo at no cost (builds 44 to 47) | Worth a try with Turnip on the Duo, where it crashed there. Not for the Thor |

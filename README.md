@@ -64,8 +64,8 @@ Vulkan. Numbers come from the app's own logs.
 
 | Device | Chip (GPU) | GPU driver | Settings | Result |
 |---|---|---|---|---|
-| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 36 | **30 FPS** in the ring. Graphics chip ~67% busy at ~617 MHz, CPU ~2.8 cores |
-| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | 30 FPS, 720p, 21 ms sound buffer, build 42, profiler on | **30 FPS** in the ring (16 before build 33). 26.5 ms of graphics work per picture; 30 FPS needs 33 or less |
+| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 46, profiler on | **30 FPS** in the ring, never below 29.9. 14.5 ms of graphics work per picture, CPU ~2.3 cores |
+| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | 30 FPS, 720p, 21 ms sound buffer, build 46, profiler on | **30 FPS** in the ring (16 before build 33). 26.6 ms of graphics work per picture; 30 FPS needs 33 or less |
 
 These two are the only devices it has been tried on. Others with an Adreno graphics chip may work; on
 Mali and other chips it is untested.
@@ -138,7 +138,7 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 40 | **The ring is drawn once** instead of three times; sound threads go first, so that sound is late less often | The ring was still drawn three times (fixed in 41). The faster clears now work in fights: Duo from 24.9 to **27.5 FPS**. Thor "sounds fine, and runs fine"; commentary on the Duo crackles |
 | 41 | **Commentary:** a sound is no longer used before it is decoded. **Start of a fight:** the short way for pictures starts after 9 frames instead of 150. The ring should now really be drawn once | Drawn once: Thor from 19.1 to **15.4 ms** per picture, and a fight starts at 28 FPS on the Duo instead of 20. **But the top third of the picture was blue**, and the commentary still crackles on the Duo |
 | 42 | **The blue is fixed:** all parts of a picture are copied the same way. The thread that decodes the sound goes first | **The Duo reaches 30 FPS in the ring**, 26.5 ms per picture instead of 33.9. Thor 14.5 ms. Commentary on the Duo: 0 to 4 breaks in 5 seconds instead of 13 to 154. The owner: "Blue was gone", and the sound "is better" |
-| 43 | **Less work for the processor:** only the pictures in use are checked again when one changes, and the game finds a free handle at once. The test code for the strips is gone | On the Duo with another driver (V39) 28 to 30 FPS; the slow search is gone from the profile, but the processor is as busy as before |
+| 43 | **Less work for the processor:** only the pictures in use are checked again when one changes, and the game finds a free handle at once. The test code for the strips is gone | On the Duo with another driver (V39) 28 to 30 FPS; the slow search is gone from the profile, but the processor is as busy as before. On the Thor the app needs 2.3 cores instead of 2.6 (build 46 against 42) |
 | 44 | **A test for the red lights** on the Retroid Pocket Duo: turns off single steps of the graphics driver | Found: with the shader steps off (tests 1 to 3) the red is gone, with the drawing steps off (test 4) it isn't |
 | 45 | **Several drivers:** they stay in the app until you delete them, and **Driver** switches between them. **The build number** is on the home screen; tap it to check for updates | A full match on the Duo "looked good all the way to the end" |
 | 46 | **The red lights are fixed** on the Retroid Pocket Duo: three steps of its driver that lose part of a color are off there by themselves | The same switches in a full match on build 45: red gone, **29.9 FPS**, 28.2 ms per picture (26.6 without them) |

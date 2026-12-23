@@ -35,6 +35,10 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - **The owner's rule for all changes:** what helps the Duo but hurts the Thor goes on the Duo only; what helps or doesn't hurt is the default. So
   far nothing hurts the Thor: 24.1 ms per picture in build 30, 14.6 in build 42, always 30 FPS.
 
+- **The Thor with build 46** (12 minutes, Turnip Gen8 V39), against build 42 in the ring: 29.9 FPS and never below, 14.5 ms (14.6), and **the whole app uses 2.3
+  cores instead of 2.6**. The processor was 5 °C cooler, the graphics chip 7 °C, but the room isn't known. On the Duo the app's load is the same,
+  3.3 cores. So builds 43 to 46 hurt neither and helped the Thor.
+
 ## Build 46
 
 - **The red lights test** (Duo, Turnip Duo v5.1): red gone in tests 1, 2 and 3, still there in 4. The speed as a fight starts: test 1 14 to 18 FPS and

@@ -37,7 +37,6 @@ final class GameSettings {
     static final String PUNCH_SOUND = "fnc_punch_sound";
     static final String AUDIO_BUFFER = "audio_device_sample_frames";
     static final String GPU_TIMING = "vulkan_gpu_timing";
-    static final String REFRESH_MEMORY = "clear_memory_page_state";
 
     private GameSettings() {}
 

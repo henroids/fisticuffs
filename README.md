@@ -145,8 +145,9 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 47 | **The red lights fix for free:** one step of the driver is enough, and it costs no speed. Only on the Retroid Pocket Duo's chip | Tried as a single step in build 46: 29.9 FPS and 26.6 ms, the same as without a fix |
 | 48 | **Less waiting in line:** the game's threads no longer queue behind the graphics thread to look something up | Less waiting in the profile, but no lower load that lasted: Duo 3.1 cores in a short fight, 3.3 in the next. Thor 2.3 as before |
 | 49 | **Watching memory in larger steps:** the graphics thread makes fewer system calls | No effect on either device: something else made the steps. Build 50 is about that |
-| 50 | **Memory is only looked through again when needed**, not after every picture | 415 pieces per picture became **92** on both. Graphics thread on the Retroid Pocket Duo: 41 to **32% of a core**. But there the commentary crackled and a head turned orange |
-| 51 | **Build 50's way is only a test now**, off by default, because of an orange head and crackling commentary on the Retroid Pocket Duo | Not tried yet |
+| 50 | An experiment: memory is only looked through again when needed | 415 pieces per picture became 92, but a head turned orange. Taken out again |
+| 51 | The experiment only as a test | The head is right again. The Retroid Pocket Duo was slow and its commentary crackled with the test off, too |
+| 52 | **The experiment is gone.** The engine is build 48's | Not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

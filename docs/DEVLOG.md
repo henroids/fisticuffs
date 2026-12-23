@@ -26,6 +26,19 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 52
+
+- **The memory experiment of builds 49 to 51 is out** (`refresh-when-needed.patch`, the Memory test and its setting). The engine is build 48's again, plus the
+  `[FNC-CORES]` line. A left over `clear_memory_page_state` is taken out of the settings file, because without the experiment's safeguards it could damage textures.
+- **What build 51 showed on the Duo** (two short fights; owner: the head is right, "the performance has really suffered"): test off 29.2 FPS, lowest 28.5 in the lines looked at, 29 to 30 ms,
+  commentary breaks 127 to 172 in 5 s; test on 29.1 FPS, 26 to 52 breaks. With the test off, memory is handled as in build 49 (380 uploads a frame, all refreshed each frame), which had
+  29.9 FPS and next to no breaks half an hour earlier. So **the slowdown and the crackle are not explained by the experiment**, though they came at the same time.
+- **The careful test did nothing:** in the ring it fell back to the old way in 242 to 300 of 300 frames.
+- **`[FNC-CORES]` on the Duo:** 41 to 73% in the menus, 680 to 840% in the ring, all threads together; the idle ones wait as much as the busy ones, 40 to 60% of the time. The app
+  itself uses 3.1 to 3.3 cores, as always, on the five faster ones. No line from a good session yet to compare with. The Thor was fine with build 50.
+- **The orange head** came with build 50 only and is gone with its change off. The exact cause stays open.
+- The stats box no longer asks for the graphics load where Android refuses it. On the Duo that was twice a second, each time with a line in the system log.
+
 ## Build 51
 
 - **Back to the old way by default.** With build 50, after a restart of the Duo: an **orange head** (owner, with screenshots; all of it from a distance, only the

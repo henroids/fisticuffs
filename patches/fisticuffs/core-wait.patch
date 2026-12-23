@@ -1,5 +1,5 @@
 # A line in the log, every 300 frames, with the threads that could have run but waited the longest
-# for a free processor core. To find out why commentary crackles. In the log: [FNC-CORES].
+# for a free processor core. Shows when a device has no room left. In the log: [FNC-CORES].
 --- a/include/rex/graphics/vulkan/command_processor.h
 +++ b/include/rex/graphics/vulkan/command_processor.h
 @@ -29,6 +29,7 @@

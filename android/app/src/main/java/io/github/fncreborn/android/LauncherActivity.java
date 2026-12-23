@@ -122,7 +122,6 @@ public class LauncherActivity extends Activity {
     private Ui.Row upscalerButton;
     private Ui.Row readbackButton;
     private Ui.Row profileButton;
-    private Ui.Row memoryTestButton;
     private Ui.Row fpsButton;
     private Ui.Row hintsButton;
     private Ui.Row touchButton;
@@ -356,8 +355,6 @@ public class LauncherActivity extends Activity {
         });
 
         Ui.section(this, advanced, "Diagnostics");
-        memoryTestButton = Ui.row(this, advanced, "Memory test",
-                v -> toggleFlag(GameSettings.REFRESH_MEMORY, true));
         audioDumpButton = Ui.row(this, advanced, "Record game audio",
                 v -> cycle(GameSettings.AUDIO_DUMP_SECONDS, AUDIO_DUMP_SECONDS));
         profileButton = Ui.row(this, advanced, "Profiler", v -> {
@@ -843,9 +840,6 @@ public class LauncherActivity extends Activity {
         int dump = GameSettings.get(this, GameSettings.AUDIO_DUMP_SECONDS, 0);
         audioDumpButton.set(dump > 0 ? "First " + dump + " s" : "Off",
                 dump > 0 ? "Saved as audio_dump.wav in the Fisticuffs folder" : null);
-        boolean memoryTest = !GameSettings.getFlag(this, GameSettings.REFRESH_MEMORY, true);
-        memoryTestButton.set(memoryTest ? "On" : "Off", memoryTest
-                ? "Less work, but faces or sound may be wrong" : "Try a way with less work");
         profileButton.set(GameSettings.getFlag(this, GameSettings.PROFILE, false) ? "On" : "Off",
                 "Writes timings to FNCReborn.log");
         for (View row : new View[] {updateRow, versionButton, packRow, driverRow, driverCell, frameRateCell,
@@ -857,7 +851,7 @@ public class LauncherActivity extends Activity {
                 touchButton, touchVibrationButton, audioDriverButton, frameGenerationButton,
                 frameGenerationModeButton, frameGenerationFlowButton,
                 audioBufferButton, turnipButton, audioDumpButton,
-                profileButton, memoryTestButton}) {
+                profileButton}) {
             row.setEnabled(!installing);
         }
         boolean lossless = FrameGeneration.hasDll(this);

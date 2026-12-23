@@ -33,6 +33,7 @@ final class DeviceStats {
     private float fanMost;
     private long lastCpuTicks = -1;
     private long lastCpuTime;
+    private boolean gpuReadable = true;
 
     DeviceStats(Context context) {
         this.context = context.getApplicationContext();
@@ -55,7 +56,10 @@ final class DeviceStats {
     Map<String, String> values() {
         Map<String, String> values = new LinkedHashMap<>();
         add(values, "CPU", cpuPercent(), "%");
-        add(values, "GPU", gpuPercent(), "%");
+        // Android logs every read it refuses, so don't go on asking.
+        Integer gpu = gpuReadable ? gpuPercent() : null;
+        gpuReadable = gpu != null;
+        add(values, "GPU", gpu, "%");
         add(values, "Temp", hottest(chipZones), "°");
         add(values, "Fan", fanPercent(), "%");
         add(values, "RAM", ramPercent(), "%");

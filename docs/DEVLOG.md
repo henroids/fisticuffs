@@ -26,6 +26,16 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 48
+
+- **Where the Duo's 3.3 cores go** (profile in the ring): simulation 60% of a core, graphics thread 42%, four job threads 37 to 38% each,
+  render thread 28%. The job threads and the simulation spend 29 to 38% of that in the system's wait and wake call.
+- **A lock of its own for the table of objects** (`table-lock.patch`). Every wait, and every event that is set, made or closed, looked its object up under
+  the engine's global lock. The graphics thread holds that lock while it protects memory, so the others went to sleep for it and had to be woken.
+  In the simulation, making and closing events alone was over 15% of its time, nearly all of it waiting for this lock.
+- Tested here, four threads beside one that holds the global lock: no wrong or lost object, 326 to 160 ms of processor time (mean of two runs);
+  the thread checker finds nothing. On the devices it isn't measured yet.
+
 ## Build 47
 
 - **One switch is enough:** `noearlypreamble`. The owner tried A to D on the Duo: "a was the best one". In the ring, all at 29.9 FPS: A 26.6 ms,

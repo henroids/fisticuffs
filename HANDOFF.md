@@ -474,7 +474,7 @@ logs. Report FPS and load per variant with device/driver/settings.
 11. **Optional, big:** the 30 FPS decoupling research (section 1) or an own renderer (5.4),
     both only with the owner's go-ahead.
 
-**Next:** builds 43 to 47 hold: 30 FPS on both, the Thor with less processor load, no wrong textures reported. Go on with more of the SDK's 0.12 to 0.15 changes (`b20cd66`, `1a8d419`, see docs/RESEARCH.md).
+**Next:** builds 43 to 47 hold: 30 FPS on both, the Thor with less processor load, no wrong textures reported. Build 48 (`table-lock.patch`) waits for logs: compare the app's load on the Duo with 3.3 cores, on the Thor with 2.3, and `syscall` in the job threads' profile. Go on with more of the SDK's 0.12 to 0.15 changes (`b20cd66`, `1a8d419`, see docs/RESEARCH.md).
 **The owner's rule for all changes:** a fix that one device needs and that hurts another goes on that device only (as `GpuDriver.shaderDebug`, Adreno 722). What helps, or
 doesn't hurt, is the default everywhere. So measure each change on both. Checked up to build 46 on both.
 **For the owner's Table Tennis port:** keep docs/FOR_BLACK_MESA_TENNIS.md up to date with every result. He wants to carry the

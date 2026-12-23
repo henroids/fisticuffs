@@ -1,0 +1,324 @@
+# Everything the game waits for, sets, makes or closes is looked up in one table, under the
+# engine's global lock. The graphics thread holds that lock while it protects memory, and the
+# four job threads and the simulation queue behind it. Now the table has a lock of its own,
+# held only while an entry is read or changed, and making an event takes no global lock. In a test with
+# four threads beside one that protects memory: half the processor time.
+--- a/src/system/util/object_table.cpp
++++ b/src/system/util/object_table.cpp
+@@ -11,6 +11,9 @@
+ 
+ #include <algorithm>
+ #include <cstring>
++#include <mutex>
++#include <utility>
++#include <vector>
+ 
+ #include <rex/logging.h>
+ #include <rex/stream.h>
+@@ -20,6 +23,47 @@
+ 
+ namespace rex::system::util {
+ 
++namespace {
++
++// The table's own lock, for its entries and the handles of the objects in it. Every wait and
++// every event the game sets, makes or closes comes through here, and the global lock is
++// held for long by whoever protects memory. Nothing else is called while it is held but
++// Retain and the names, which have a lock of their own: no other lock comes after it, and an
++// object is released without it, because that can delete the object.
++std::mutex& TableMutex() {
++  static std::mutex mutex;
++  return mutex;
++}
++
++// Takes an object out of its entry, under the lock. The caller releases it once it has let go
++// of the lock.
++XObject* TakeObject(ObjectTable* table, X_HANDLE handle, XObject*& entry_object,
++                    int& handle_ref_count, uint32_t& last_free_entry) {
++  XObject* object = std::exchange(entry_object, nullptr);
++  if (!object) {
++    return nullptr;
++  }
++  last_free_entry = std::min(last_free_entry, (handle - XObject::kHandleBase) >> 2);
++  assert_zero(handle_ref_count);
++  handle_ref_count = 0;
++
++  // Walk the object's handles and remove this one.
++  auto handle_entry = std::find(object->handles().begin(), object->handles().end(), handle);
++  if (handle_entry != object->handles().end()) {
++    object->handles().erase(handle_entry);
++  }
++
++  REXSYS_NOISY_DEBUG("Removed handle:{:08X} for {}", handle, typeid(*object).name());
++
++  // Remove object name from mapping to prevent naming collision.
++  if (!object->name().empty()) {
++    table->RemoveNameMapping(object->name());
++  }
++  return object;
++}
++
++}  // namespace
++
+ ObjectTable::ObjectTable() {}
+ 
+ ObjectTable::~ObjectTable() {
+@@ -27,20 +71,22 @@
+ }
+ 
+ void ObjectTable::Reset() {
+-  auto global_lock = global_critical_region_.Acquire();
+-
+-  // Release all objects.
+-  for (uint32_t n = 0; n < table_capacity_; n++) {
+-    ObjectTableEntry& entry = table_[n];
+-    if (entry.object) {
+-      entry.object->Release();
++  std::vector<XObject*> objects;
++  {
++    std::lock_guard<std::mutex> lock(TableMutex());
++    for (uint32_t n = 0; n < table_capacity_; n++) {
++      if (table_[n].object) {
++        objects.push_back(table_[n].object);
++      }
+     }
++    table_capacity_ = 0;
++    last_free_entry_ = 0;
++    free(table_);
++    table_ = nullptr;
++  }
++  for (XObject* object : objects) {
++    object->Release();
+   }
+-
+-  table_capacity_ = 0;
+-  last_free_entry_ = 0;
+-  free(table_);
+-  table_ = nullptr;
+ }
+ 
+ X_STATUS ObjectTable::FindFreeSlot(uint32_t* out_slot) {
+@@ -101,7 +147,7 @@
+ 
+   uint32_t handle = 0;
+   {
+-    auto global_lock = global_critical_region_.Acquire();
++    std::lock_guard<std::mutex> lock(TableMutex());
+ 
+     // Find a free slot.
+     uint32_t slot = 0;
+@@ -147,7 +193,7 @@
+ }
+ 
+ X_STATUS ObjectTable::RetainHandle(X_HANDLE handle) {
+-  auto global_lock = global_critical_region_.Acquire();
++  std::lock_guard<std::mutex> lock(TableMutex());
+ 
+   ObjectTableEntry* entry = LookupTable(handle);
+   if (!entry) {
+@@ -159,57 +205,46 @@
+ }
+ 
+ X_STATUS ObjectTable::ReleaseHandle(X_HANDLE handle) {
+-  auto global_lock = global_critical_region_.Acquire();
++  XObject* object = nullptr;
++  {
++    std::lock_guard<std::mutex> lock(TableMutex());
+ 
+-  ObjectTableEntry* entry = LookupTable(handle);
+-  if (!entry) {
+-    return X_STATUS_INVALID_HANDLE;
+-  }
++    ObjectTableEntry* entry = LookupTable(handle);
++    if (!entry) {
++      return X_STATUS_INVALID_HANDLE;
++    }
+ 
+-  if (--entry->handle_ref_count == 0) {
+-    // No more references. Remove it from the table.
+-    return RemoveHandle(handle);
++    if (--entry->handle_ref_count == 0) {
++      // No more references. Remove it from the table.
++      object = TakeObject(this, TranslateHandle(handle), entry->object, entry->handle_ref_count,
++                          last_free_entry_);
++    }
++  }
++  if (object) {
++    object->Release();
+   }
+ 
+-  // FIXME: Return a status code telling the caller it wasn't released
+-  // (but not a failure code)
++  // Also when other references keep the handle.
+   return X_STATUS_SUCCESS;
+ }
+ 
+ X_STATUS ObjectTable::RemoveHandle(X_HANDLE handle) {
+-  X_STATUS result = X_STATUS_SUCCESS;
+-
+   handle = TranslateHandle(handle);
+   if (!handle) {
+     return X_STATUS_INVALID_HANDLE;
+   }
+ 
+-  ObjectTableEntry* entry = LookupTable(handle);
+-  if (!entry) {
+-    return X_STATUS_INVALID_HANDLE;
+-  }
++  XObject* object;
++  {
++    std::lock_guard<std::mutex> lock(TableMutex());
+ 
+-  auto global_lock = global_critical_region_.Acquire();
+-  if (entry->object) {
+-    auto object = entry->object;
+-    entry->object = nullptr;
+-    last_free_entry_ = std::min(last_free_entry_, GetHandleSlot(handle));
+-    assert_zero(entry->handle_ref_count);
+-    entry->handle_ref_count = 0;
+-
+-    // Walk the object's handles and remove this one.
+-    auto handle_entry = std::find(object->handles().begin(), object->handles().end(), handle);
+-    if (handle_entry != object->handles().end()) {
+-      object->handles().erase(handle_entry);
+-    }
+-
+-    REXSYS_NOISY_DEBUG("Removed handle:{:08X} for {}", handle, typeid(*object).name());
+-
+-    // Remove object name from mapping to prevent naming collision.
+-    if (!object->name().empty()) {
+-      RemoveNameMapping(object->name());
++    ObjectTableEntry* entry = LookupTable(handle);
++    if (!entry) {
++      return X_STATUS_INVALID_HANDLE;
+     }
+-    // Release now that the object has been removed from the table.
++    object = TakeObject(this, handle, entry->object, entry->handle_ref_count, last_free_entry_);
++  }
++  if (object) {
+     object->Release();
+   }
+ 
+@@ -217,7 +252,7 @@
+ }
+ 
+ std::vector<object_ref<XObject>> ObjectTable::GetAllObjects() {
+-  auto lock = global_critical_region_.Acquire();
++  std::lock_guard<std::mutex> lock(TableMutex());
+   std::vector<object_ref<XObject>> results;
+ 
+   for (uint32_t slot = 0; slot < table_capacity_; slot++) {
+@@ -232,28 +267,31 @@
+ }
+ 
+ void ObjectTable::PurgeAllObjects() {
+-  auto lock = global_critical_region_.Acquire();
+-  for (uint32_t slot = 0; slot < table_capacity_; slot++) {
+-    auto& entry = table_[slot];
+-    if (entry.object && !entry.object->is_host_object()) {
+-      entry.handle_ref_count = 0;
+-      entry.object->Release();
+-
+-      entry.object = nullptr;
++  std::vector<XObject*> objects;
++  {
++    std::lock_guard<std::mutex> lock(TableMutex());
++    for (uint32_t slot = 0; slot < table_capacity_; slot++) {
++      auto& entry = table_[slot];
++      if (entry.object && !entry.object->is_host_object()) {
++        entry.handle_ref_count = 0;
++        objects.push_back(std::exchange(entry.object, nullptr));
++      }
+     }
++    // Never allow 0 handles.
++    last_free_entry_ = 1;
++  }
++  for (XObject* object : objects) {
++    object->Release();
+   }
+-  // Never allow 0 handles.
+-  last_free_entry_ = 1;
+ }
+ 
++// Under the lock.
+ ObjectTable::ObjectTableEntry* ObjectTable::LookupTable(X_HANDLE handle) {
+   handle = TranslateHandle(handle);
+   if (!handle) {
+     return nullptr;
+   }
+ 
+-  auto global_lock = global_critical_region_.Acquire();
+-
+   // Lower 2 bits are ignored.
+   uint32_t slot = GetHandleSlot(handle);
+   if (slot < table_capacity_) {
+@@ -279,7 +317,7 @@
+ 
+   XObject* object = nullptr;
+   if (!already_locked) {
+-    global_critical_region_.mutex().lock();
++    TableMutex().lock();
+   }
+ 
+   // Lower 2 bits are ignored.
+@@ -299,14 +337,14 @@
+   }
+ 
+   if (!already_locked) {
+-    global_critical_region_.mutex().unlock();
++    TableMutex().unlock();
+   }
+ 
+   return object;
+ }
+ 
+ void ObjectTable::GetObjectsByType(XObject::Type type, std::vector<object_ref<XObject>>* results) {
+-  auto global_lock = global_critical_region_.Acquire();
++  std::lock_guard<std::mutex> lock(TableMutex());
+   for (uint32_t slot = 0; slot < table_capacity_; ++slot) {
+     auto& entry = table_[slot];
+     if (entry.object) {
+@@ -352,7 +390,7 @@
+ X_STATUS ObjectTable::GetObjectByName(const std::string_view name, X_HANDLE* out_handle) {
+   // Names are case-insensitive.
+   // Look up handle under name lock only -- do NOT hold name_mutex_ while
+-  // acquiring global lock (RemoveHandle takes global -> name ordering).
++  // acquiring the table's lock (RemoveHandle takes table -> name ordering).
+   X_HANDLE handle;
+   {
+     std::lock_guard<std::mutex> name_lock(name_mutex_);
+@@ -365,9 +403,9 @@
+   }
+   *out_handle = handle;
+ 
+-  // Retain under global lock via normal LookupObject path.
++  // Retain under the table's lock via normal LookupObject path.
+   // The handle may have been removed between releasing name_mutex_ and
+-  // acquiring global lock -- LookupObject returns nullptr in that case.
++  // acquiring that lock -- LookupObject returns nullptr in that case.
+   auto obj = LookupObject(handle, false);
+   if (obj) {
+     obj->RetainHandle();
+--- a/src/system/xobject.cpp
++++ b/src/system/xobject.cpp
+@@ -320,8 +320,7 @@
+ }
+ 
+ uint8_t* XObject::CreateNative(uint32_t size) {
+-  auto global_lock = rex::thread::global_critical_region::AcquireDirect();
+-
++  // Without the global lock: the memory is new, and nobody else knows of it yet.
+   uint32_t total_size = size + sizeof(X_OBJECT_HEADER);
+ 
+   auto mem = memory()->SystemHeapAlloc(total_size);
+@@ -332,7 +331,9 @@
+ 
+   allocated_guest_object_ = true;
+   memory()->Zero(mem, total_size);
+-  SetNativePointer(mem + sizeof(X_OBJECT_HEADER), true);
++  assert_zero(guest_object_ptr_);
++  guest_object_ptr_ = mem + sizeof(X_OBJECT_HEADER);
++  StashHandle(memory()->TranslateVirtual<X_DISPATCH_HEADER*>(guest_object_ptr_), handle());
+ 
+   auto header = memory()->TranslateVirtual<X_OBJECT_HEADER*>(mem);
+ 

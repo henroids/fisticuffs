@@ -52,3 +52,4 @@ fisticuffs/strips-together.patch
 fisticuffs/sound-first.patch
 fisticuffs/textures-in-use.patch
 fisticuffs/free-handles.patch
+fisticuffs/table-lock.patch

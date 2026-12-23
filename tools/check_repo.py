@@ -93,6 +93,8 @@ for f, t in text.items():
     if f in UPSTREAM or f == Path("tools/check_repo.py"):
         continue
     for number, line in enumerate(t.split("\n"), 1):
+        if f.suffix == ".patch" and line.startswith(("-", " ")):
+            continue  # The SDK's own lines, not ours.
         if re.match(r"(<{7}|>{7}|={7})( |$)", line) or re.search(r"\b(FIXME|XXX|HACK)\b", line):
             problems.append(f"{f}:{number}: leftover: {line.strip()[:60]}")
         if line != line.rstrip() and f.suffix not in {".patch", ".txt", ".md"}:

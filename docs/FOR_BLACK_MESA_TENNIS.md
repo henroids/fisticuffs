@@ -14,7 +14,7 @@ Night Champion; the gain in another game can differ. Updated with every build th
 | Resolution | 720p | 1440p is far too slow | Has it already |
 | Game's own MSAA | Off | Not compared here | Has it already: 20 to 29 FPS there |
 | Direct picture copies | On | Duo 16 to 25.6 FPS (builds 33 to 36) | Has its own version |
-| Draw the scene once | On, not tested yet | About 280 of 800 draws are repeats (build 39) | Has it already, through MSAA off |
+| Draw the scene once | On | Thor 19.1 to 15.4 ms per picture (build 41) | Has it already, through MSAA off |
 | Audio output and buffer | AAudio, 11 ms, low latency; 21 ms on the Duo | Thor good. Duo: gaps with 11 ms, none with 21 ms (build 40) | Where it came from |
 | Upscaling | Any: FSR looks sharper | FSR and bilinear are equally fast | Free choice |
 | Turnip rendering | Automatic | Direct (sysmem) the same: 24.5 and 24.7 FPS | Leave it |
@@ -31,6 +31,8 @@ Night Champion; the gain in another game can differ. Updated with every build th
 | 6 | Effects kept between games | `keep-effects.patch` | No stutter from new effects from the second game on | Has its own version |
 | 7 | Moves left out that a draw overwrites, clears without moves | `fewer-copies-and-moves.patch` | Duo 24.3 to 25.6 FPS, and 24.9 to **27.5** once the clears worked in fights (build 40) | Maybe: it moves less |
 | 8 | The game pauses behind other apps | `pause-in-background.patch` | Works | Check whether it has it |
-| 9 | A sound is not used before it is decoded | `whole-voices.patch` | Not tested yet (build 41); in a test the hole showed in 17% of tries | **Look first** whether its decoder has the same early check |
+| 9 | A sound is not used before it is decoded | `whole-voices.patch` | A mistake fixed, but the Duo still crackled (build 41) | **Look first** whether its decoder has the same early check |
 | 10 | The sound queue grows after a gap | `whole-voices.patch` | Not tested yet (build 41) | If it helps here |
-| 11 | A short look at screen-wide copies | `quick-copies.patch` | Not tested yet (build 41); the first 8 seconds in the ring ran at 20 FPS | Only if it watches copies too |
+| 11 | A short look at screen-wide copies | `quick-copies.patch` | First ten seconds in the ring: 20 to 27.8 FPS on the Duo. Needs row 12 (build 41 was blue without it) | Only if it watches copies too |
+| 12 | All strips of a picture are copied the same way | `strips-together.patch` | Not tested yet (build 42) | Only together with direct copies in strips |
+| 13 | The thread that decodes sounds goes first | `sound-first.patch` | Not tested yet (build 42) | If it helps here |

@@ -136,7 +136,8 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 38 | That fixed; a mistake in the engine fixed; **less work for the processor** while the game waits; counts whether the scene is drawn three times | Works. No clear change in speed or load. **The scene is drawn three times**: about 280 of 800 draws are repeats |
 | 39 | **Sound:** no more crackle on loud hits, and no click when sound comes late | Works: nothing cut off any more. "I think it sounds better" |
 | 40 | **The ring is drawn once** instead of three times; sound threads go first, so that sound is late less often | The ring was still drawn three times (fixed in 41). The faster clears now work in fights: Duo from 24.9 to **27.5 FPS**. Thor "sounds fine, and runs fine"; commentary on the Duo crackles |
-| 41 | **Commentary:** a sound is no longer used before it is decoded. **Start of a fight:** the short way for pictures starts after 9 frames instead of 150. The ring should now really be drawn once | Waiting for a test |
+| 41 | **Commentary:** a sound is no longer used before it is decoded. **Start of a fight:** the short way for pictures starts after 9 frames instead of 150. The ring should now really be drawn once | Drawn once: Thor from 19.1 to **15.4 ms** per picture, and a fight starts at 28 FPS on the Duo instead of 20. **But the top third of the picture was blue**, and the commentary still crackles on the Duo |
+| 42 | **The blue is fixed:** all parts of a picture are copied the same way. The thread that decodes the sound goes first | Waiting for a test |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -296,7 +297,8 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 Seen on the two test devices, or not finished:
 
 - **The Retroid Pocket Duo doesn't reach 30 FPS in the ring yet**, see [Status](#status).
-- **The commentary crackles on the Retroid Pocket Duo** in build 40. Build 41 has a likely fix, not tested yet.
+- **The commentary crackles on the Retroid Pocket Duo** up to build 41, not on the Thor. Build 42 has a new try, not tested yet.
+- **The top third of the picture is blue in build 41.** Fixed in 42, not tested yet.
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.
 - **A picture is shown twice about every 24 seconds** on the Thor, according to its log.

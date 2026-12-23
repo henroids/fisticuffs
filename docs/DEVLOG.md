@@ -26,6 +26,26 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 42
+
+- **Results of build 41.** The owner: "Top 3rd is blue", with screenshots from both devices.
+  - **The scene is drawn once now**, from the menus on: about 510 draws per frame in the ring instead of 800. **Thor: 15.4 ms of
+    graphics work instead of 19.1.** Duo: 33.9 ms instead of 33.3, no gain, because the blue strip took the slow way
+    through memory, in color and in depth.
+  - **The start of a fight** on the Duo: 27.8 FPS in the first ten seconds instead of 20.
+  - **The blue third** is a mistake of build 41. Two ways of copying leave red and blue in different order, and the first strip
+    went another way than the other two. When the scene began to be drawn once, strips two and three started from other
+    rows and so counted as new pictures, but the first did not.
+  - **Commentary:** no gap and nothing cut off at our end, but the new counter found it breaking off 13 to 154 times in 5
+    seconds on the Duo, and hardly ever on the Thor. In the menus never, on either. It follows the frame rate only loosely
+    (correlation -0.49). So waiting for the decoder (build 41) was not the answer, or not all of it.
+- **All strips go the same way** (`strips-together.patch`), and a strip stays the same picture whether it is drawn alone or
+  with the scene. One wrong frame no longer keeps a picture off the short way for good. Simulated with 400 frames: all direct
+  from frame 11 on; with strips that change now and then, never two orders for longer than a frame.
+- **The thread that decodes the sounds goes first** (`sound-first.patch`), like those that mix them. On the console the game
+  sets that itself; the engine ignores it. The log now also has the length of the holes, whether the decoder had
+  nothing to work on, and which of the game's threads ask for a priority.
+
 ## Build 41
 
 - **Results of build 40.** The owner: the Thor "sounds fine, and runs fine". On the Duo the sound "is still pretty bad"; with

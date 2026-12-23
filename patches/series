@@ -49,3 +49,5 @@ fisticuffs/clean-sound.patch
 fisticuffs/scene-once.patch
 fisticuffs/whole-voices.patch
 fisticuffs/quick-copies.patch
+fisticuffs/strips-together.patch
+fisticuffs/sound-first.patch

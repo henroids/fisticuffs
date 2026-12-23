@@ -1,0 +1,249 @@
+# The commentary breaks off 13 to 154 times in 5 seconds on a Retroid Pocket Duo, and hardly
+# ever on an AYN Thor (build 41), while every frame reaches the device in time. So the thread
+# that decodes the game's sounds gets Android's priority for audio, like those that mix them.
+# On the console the game's own priorities did that; the SDK does not pass them on.
+#
+# In the log: how long the holes in the commentary are, whether the decoder ran out of input,
+# and which threads ask for a priority ([FNC-THREAD]).
+--- a/src/audio/sdl/sdl_audio_driver.cpp
++++ b/src/audio/sdl/sdl_audio_driver.cpp
+@@ -31,10 +31,7 @@
+ #include <rex/platform.h>
+ #include <SDL3/SDL.h>
+ 
+-#if REX_PLATFORM_ANDROID
+-#include <sys/resource.h>
+-#include <unistd.h>
+-#endif
++#include "../sound_watch.h"
+ 
+ REXCVAR_DEFINE_BOOL(audio_mute, false, "Audio", "Mute audio output");
+ 
+@@ -129,6 +126,10 @@
+   float channel_peak[6] = {};  // of the game's channels
+   uint32_t broken_off = 0;     // places where the centre, the commentary, starts or stops at once
+   uint32_t jumps = 0;          // from one sample of it to the next, as in a crackle
++  uint32_t holes = 0;          // between two hard edges, up to 200 ms
++  uint32_t hole_samples = 0;   // in all of them
++  uint32_t shortest_hole = UINT32_MAX;
++  uint32_t longest_hole = 0;
+   size_t queue_min = SIZE_MAX;
+   size_t queue_max = 0;
+ };
+@@ -142,7 +143,15 @@
+     if (sample == 0.0f) {
+       g_stats.broken_off += ++zeros_ == kHole && std::fabs(before_) > kLoud;
+     } else {
+-      g_stats.broken_off += zeros_ >= kHole && std::fabs(sample) > kLoud;
++      if (zeros_ >= kHole && std::fabs(sample) > kLoud) {
++        ++g_stats.broken_off;
++        if (std::fabs(before_) > kLoud && zeros_ <= kLongestHole) {
++          ++g_stats.holes;
++          g_stats.hole_samples += zeros_;
++          g_stats.shortest_hole = std::min(g_stats.shortest_hole, zeros_);
++          g_stats.longest_hole = std::max(g_stats.longest_hole, zeros_);
++        }
++      }
+       g_stats.jumps += !zeros_ && std::fabs(sample - before_) > kJump;
+       before_ = sample;
+       zeros_ = 0;
+@@ -151,6 +160,7 @@
+ 
+  private:
+   static constexpr uint32_t kHole = 8;  // samples
++  static constexpr uint32_t kLongestHole = 9600;
+   static constexpr float kLoud = 0.02f;
+   static constexpr float kJump = 0.3f;
+   uint32_t zeros_ = 0;
+@@ -390,18 +400,6 @@
+   }
+ }
+ 
+-// The calling thread before the game's others, when all cores are busy. The same as Android's
+-// THREAD_PRIORITY_AUDIO, which apps may set.
+-bool RaiseToAudioPriority() {
+-#if REX_PLATFORM_ANDROID
+-  const bool raised = setpriority(PRIO_PROCESS, id_t(gettid()), -16) == 0;
+-  REXAPU_INFO("sound thread {}: {}", int(gettid()), raised ? "raised" : "could not be raised");
+-  return raised;
+-#else
+-  return false;
+-#endif
+-}
+-
+ uint64_t NowNs() {
+   return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                       std::chrono::steady_clock::now().time_since_epoch())
+@@ -520,7 +518,7 @@
+ 
+ void SDLAudioDriver::SubmitFrame(uint32_t frame_ptr) {
+   // Whichever of the game's threads mixes the sound. It needs little time, but at once.
+-  thread_local const bool raised = RaiseToAudioPriority();
++  thread_local const bool raised = RaiseToAudioPriority("mixes");
+   (void)raised;
+   const auto input_frame = memory_->TranslateVirtual<float*>(frame_ptr);
+   float* output_frame;
+@@ -551,7 +549,7 @@
+ }
+ 
+ void SDLAudioDriver::PacerMain() {
+-  RaiseToAudioPriority();
++  RaiseToAudioPriority("keeps the pace");
+   using clock = std::chrono::steady_clock;
+   // One 256-sample frame at 48 kHz.
+   const auto tick = std::chrono::nanoseconds(1000000000ll * channel_samples_ / frame_frequency_);
+@@ -745,6 +743,13 @@
+           g_stats.peak, channel[3], g_stats.clipped, g_stats.quiet, g_output_guard.TakeLimited(),
+           g_stats.late, g_late_frames, g_stats.broken_off, g_stats.jumps, channel[0], channel[1],
+           channel[2], channel[4], channel[5]);
++      REXAPU_INFO(
++          "audio stats: {} holes in the commentary, {}-{} samples long, {} on average; decoder: "
++          "{} starts, {} with no input, {} used up their input, longest {:.1f} ms",
++          g_stats.holes, g_stats.holes ? g_stats.shortest_hole : 0, g_stats.longest_hole,
++          g_stats.hole_samples / std::max(g_stats.holes, 1u), g_decoder_stats.starts.exchange(0),
++          g_decoder_stats.no_input.exchange(0), g_decoder_stats.ran_out.exchange(0),
++          float(g_decoder_stats.longest_us.exchange(0)) / 1000.0f);
+       g_stats = AudioStats{};
+       g_stats.window_start_ns = now_ns;
+       g_stats.last_callback_ns = now_ns;
+--- /dev/null
++++ b/src/audio/sound_watch.h
+@@ -0,0 +1,40 @@
++// Fisticuffs: what the sound needs from Android, and what the log says about the decoder.
++#pragma once
++
++#include <atomic>
++#include <cstdint>
++
++#include <rex/logging.h>
++#include <rex/platform.h>
++
++#if REX_PLATFORM_ANDROID
++#include <sys/resource.h>
++#include <unistd.h>
++#endif
++
++namespace rex::audio {
++
++// The calling thread before the game's others, when all cores are busy. The same as Android's
++// THREAD_PRIORITY_AUDIO, which apps may set.
++inline bool RaiseToAudioPriority(const char* what) {
++#if REX_PLATFORM_ANDROID
++  const bool raised = setpriority(PRIO_PROCESS, id_t(gettid()), -16) == 0;
++  REXAPU_INFO("sound thread {}, {}: {}", int(gettid()), what,
++              raised ? "raised" : "could not be raised");
++  return raised;
++#else
++  (void)what;
++  return false;
++#endif
++}
++
++// Since the last "audio stats".
++struct DecoderStats {
++  std::atomic<uint32_t> starts{0};      // the game asked for a sound to be decoded
++  std::atomic<uint32_t> no_input{0};    // ... but there was nothing to decode
++  std::atomic<uint32_t> ran_out{0};     // the last of the input was used up
++  std::atomic<uint32_t> longest_us{0};  // for one sound
++};
++inline DecoderStats g_decoder_stats;
++
++}  // namespace rex::audio
+--- a/src/audio/xma_context.cpp
++++ b/src/audio/xma_context.cpp
+@@ -21,6 +21,8 @@
+ #include <rex/platform.h>
+ #include <rex/stream.h>
+ 
++#include "sound_watch.h"
++
+ extern "C" {
+ #if REX_COMPILER_MSVC
+ #pragma warning(push)
+@@ -104,6 +106,8 @@
+   auto context_ptr = memory()->TranslateVirtual(guest_ptr());
+   XMA_CONTEXT_DATA data(context_ptr);
+   const XMA_CONTEXT_DATA initial_data = data;
++  ++g_decoder_stats.starts;
++  g_decoder_stats.no_input += !data.IsAnyInputBufferValid();
+ 
+   if (!data.output_buffer_valid) {
+     return true;
+@@ -138,6 +142,8 @@
+     Consume(&output_rb, &data);
+ 
+     if (!data.IsAnyInputBufferValid() || data.error_status == 4) {
++      g_decoder_stats.ran_out +=
++          initial_data.IsAnyInputBufferValid() && !data.IsAnyInputBufferValid();
+       break;
+     }
+   }
+--- a/src/audio/xma_decoder.cpp
++++ b/src/audio/xma_decoder.cpp
+@@ -9,6 +9,9 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <algorithm>
++#include <chrono>
++
+ #include <rex/audio/xma/context.h>
+ #include <rex/audio/xma/decoder.h>
+ #include <rex/cvar.h>
+@@ -22,6 +25,8 @@
+ #include <rex/system/thread_state.h>
+ #include <rex/system/xthread.h>
+ 
++#include "sound_watch.h"
++
+ extern "C" {
+ #include "libavutil/log.h"
+ }  // extern "C"
+@@ -54,6 +59,10 @@
+ 
+ namespace rex::audio {
+ 
++namespace {
++constexpr uint32_t kStartsOfSoundThread = 1000;
++}  // namespace
++
+ XmaDecoder::XmaDecoder(runtime::FunctionDispatcher* function_dispatcher)
+     : memory_(function_dispatcher->memory()), function_dispatcher_(function_dispatcher) {}
+ 
+@@ -296,6 +305,7 @@
+     // Decode inline. waiting on the worker sweep stalls the realtime
+     // audio thread 50-100ms during kick bursts. The worker is not woken for it:
+     // nothing is left to do, and it would only hold contexts the game is waiting for.
++    const auto start = std::chrono::steady_clock::now();
+     for (int i = 0; kicked_value && i < 32; ++i, kicked_value >>= 1) {
+       if (kicked_value & 1) {
+         uint32_t context_id = base_context_id + i;
+@@ -305,6 +315,15 @@
+         }
+       }
+     }
++    const auto time = std::chrono::steady_clock::now() - start;
++    auto& longest = g_decoder_stats.longest_us;
++    longest = std::max(longest.load(), uint32_t(time / std::chrono::microseconds(1)));
++    // One of the game's worker threads does nearly all of this. On the console it goes before
++    // the others. A thread that only starts a sound now and then stays as it is.
++    thread_local uint32_t starts = 0;
++    if (++starts == kStartsOfSoundThread) {
++      RaiseToAudioPriority("decodes");
++    }
+   } else if (r >= XmaRegister::Context0Lock && r <= XmaRegister::Context9Lock) {
+     // Context lock command.
+     // This requests a lock by flagging the context.
+--- a/src/system/xthread.cpp
++++ b/src/system/xthread.cpp
+@@ -835,6 +835,10 @@
+ }
+ 
+ void XThread::SetPriority(int32_t increment) {
++  // Not passed on (ignore_thread_priorities), but worth knowing when a thread comes too late.
++  if (increment != priority_) {
++    REXSYS_INFO("[FNC-THREAD] {} asks for priority {}", thread_name_, increment);
++  }
+   priority_ = increment;
+ 
+   // Write priority to guest X_KTHREAD struct.

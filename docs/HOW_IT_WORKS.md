@@ -191,6 +191,9 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
   once at full height; see [PERFORMANCE.md](PERFORMANCE.md#strips).
 - **Quick copies** (`quick-copies.patch`). Pictures as wide as the screen or half of it are watched for 9 frames
   instead of 150 before they take the short way; see [PERFORMANCE.md](PERFORMANCE.md#which-pictures-does-the-game-read-itself).
+- **Strips together** (`strips-together.patch`). All strips of a picture are copied the same way, or red and blue
+  are swapped in some of them.
+- **Sound first** (`sound-first.patch`). The thread that decodes the game's sounds gets Android's priority for audio.
 - **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same
   target. It used to go on in the move's, which lacks the other targets.
 - **Less processor work** (`less-processor-work.patch`). Fewer locks, registers copied in runs, and a calmer

@@ -474,12 +474,12 @@ logs. Report FPS and load per variant with device/driver/settings.
 11. **Optional, big:** the 30 FPS decoupling research (section 1) or an own renderer (5.4),
     both only with the owner's go-ahead.
 
-**Next:** builds 43 to 47 hold: 30 FPS on both, the Thor with less processor load, no wrong textures reported. Build 48 (`table-lock.patch`) took the Duo from 3.3 to 3.1 cores and changed nothing on the Thor (2.3). **Build 49 (`watch-ahead.patch`) waits for logs:** compare `mprotect` in the graphics thread's profile (Duo 8%, Thor 5%), the app's load, and `[FNC-WATCH]`: many written before use means it doesn't pay off. Go on with more of the SDK's 0.12 to 0.15 changes (`b20cd66`, `1a8d419`, see docs/RESEARCH.md).
+**Next:** builds 43 to 47 hold: 30 FPS on both, the Thor with less processor load, no wrong textures reported. Builds 48 and 49 brought no lower load that lasted. **Build 50 (`refresh-when-needed.patch`) waits for logs:** `[FNC-WATCH]` should show few refreshed frames and far fewer than 420 pieces a frame in the ring; compare the load (Duo 3.3 cores, Thor 2.3). "a write to … was missed" or wrong pictures: find what wrote there. If 49's part still does nothing then, take `watch-ahead.patch` out (keep the log line). Go on with more of the SDK's 0.12 to 0.15 changes (`b20cd66`, `1a8d419`, see docs/RESEARCH.md).
 **The owner's rule for all changes:** a fix that one device needs and that hurts another goes on that device only (as `GpuDriver.shaderDebug`, Adreno 722). What helps, or
 doesn't hurt, is the default everywhere. So measure each change on both. Checked up to build 46 on both.
 **For the owner's Table Tennis port:** keep docs/FOR_BLACK_MESA_TENNIS.md up to date, but only with what raises the frame rate on weaker
 devices or lowers the processor's or graphics chip's load; he calls the rest superfluous. It moves over when the small fixes here are done;
-don't change that repository before he says so. **After build 49 here:** the graphics thread on the fastest core, then `b20cd66`.
+don't change that repository before he says so. **After build 50 here:** the graphics thread on the fastest core, then `b20cd66`.
 **Sound:** build 42 raised the thread that decodes, and the Duo reached 30 FPS. The commentary there breaks off 0 to 4 times in 5 s instead
 of 13 to 154. Which of the two did it is open. If it comes back, compare the holes in `audio stats` with the frame rate.
 **Pinned by the owner:** an own renderer (5.4), after the smaller fixes.

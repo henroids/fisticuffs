@@ -1,0 +1,325 @@
+# After every frame the engine forgot which memory the graphics chip has a copy of
+# (clear_memory_page_state), and looked through all of it again: some 420 pieces a frame in the
+# ring. The game's writes are noticed anyway, page by page. What isn't noticed is a write to
+# memory that was only just taken, so now it forgets only after the game took or freed some.
+#
+# As a safeguard it compares 32 pages a frame with what was uploaded. If a write was ever
+# missed, it says so in the log and goes back to refreshing after every frame.
+#
+# Xenia Canary has the setting off, and turns it on for single games. Tested with the engine's
+# own memory: 1.2 million requests without one outdated, 350 uploads a frame become 65.
+# In the log: [FNC-WATCH].
+--- a/include/rex/graphics/shared_memory.h
++++ b/include/rex/graphics/shared_memory.h
+@@ -34,7 +34,9 @@
+   virtual void ClearCache();
+   void SetSystemPageBlocksValidWithGpuDataWritten();
+   void InvalidateAllPages();
+-  void EndFrame();
++  // refresh: forget what is in sync with guest memory, as after every frame before Fisticuffs.
++  // Otherwise only when memory was taken or freed, or if a write was ever missed.
++  void EndFrame(bool refresh);
+ 
+   typedef void (*GlobalWatchCallback)(const std::unique_lock<std::recursive_mutex>& global_lock,
+                                       void* context, uint32_t address_first, uint32_t address_last,
+@@ -153,6 +155,12 @@
+   virtual bool UploadRanges(
+       const std::vector<std::pair<uint32_t, uint32_t>>& upload_page_ranges) = 0;
+ 
++  // What the buffer holds for the page, if that is known.
++  virtual const uint8_t* UploadedCopy(uint32_t page) const {
++    (void)page;
++    return nullptr;
++  }
++
+  private:
+   memory::Memory& memory_;
+ 
+@@ -199,6 +207,17 @@
+   uint32_t num_system_page_flags_ = 0;
+   WatchAhead watch_ahead_;
+ 
++  // Looks at a few pages that should be in sync, in turn. Finding one that isn't sets
++  // write_missed_.
++  void CheckForMissedWrites();
++  bool IsOutdated(uint32_t page) const;
++  bool write_missed_ = false;
++  uint32_t frame_ = 0;
++  uint32_t check_next_page_ = 0;
++  uint32_t physical_memory_changes_seen_ = 0;
++  // Page, and the frame it was first found outdated in.
++  std::vector<std::pair<uint32_t, uint32_t>> suspects_;
++
+   static std::pair<uint32_t, uint32_t> MemoryInvalidationCallbackThunk(
+       void* context_ptr, uint32_t physical_address_start, uint32_t length, bool exact_range);
+ 
+--- a/include/rex/graphics/vulkan/shared_memory.h
++++ b/include/rex/graphics/vulkan/shared_memory.h
+@@ -55,6 +55,8 @@
+ 
+   bool UploadRanges(const std::vector<std::pair<uint32_t, uint32_t>>& upload_page_ranges) override;
+ 
++  const uint8_t* UploadedCopy(uint32_t page) const override;
++
+  private:
+   void GetUsageMasks(Usage usage, VkPipelineStageFlags& stage_mask,
+                      VkAccessFlags& access_mask) const;
+--- a/include/rex/graphics/watch_ahead.h
++++ b/include/rex/graphics/watch_ahead.h
+@@ -31,6 +31,9 @@
+   // such pages around them, which nobody needs to watch any more. Otherwise 0.
+   uint64_t Written(uint32_t block, uint64_t pages);
+ 
++  // All that is in sync was forgotten.
++  void Refreshed() { ++refreshes_; }
++
+   void EndFrame();
+ 
+  private:
+@@ -47,6 +50,7 @@
+ 
+   // Since the last line in the log.
+   uint32_t frames_ = 0;
++  uint32_t refreshes_ = 0;
+   uint32_t pieces_ = 0;
+   uint32_t pieces_watched_already_ = 0;
+   uint32_t written_ahead_ = 0;
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -40,9 +40,9 @@
+ 
+ REXCVAR_DEFINE_BOOL(vsync, true, "GPU", "Enable vertical sync");
+ 
+-REXCVAR_DEFINE_BOOL(clear_memory_page_state, true, "GPU",
+-                    "Refresh page-valid state from GPU-written memory at frame end. "
+-                    "Disable for minor CPU overhead reduction, but may break memory coherency.")
++REXCVAR_DEFINE_BOOL(clear_memory_page_state, false, "GPU",
++                    "Forget after every frame which memory the graphics chip has, and look through "
++                    "all of it again. Off: only when needed (SharedMemory::EndFrame)")
+     .lifecycle(rex::cvar::Lifecycle::kHotReload);
+ 
+ // On Android, let the guest's predicated draws always run instead of asking the
+--- a/src/graphics/shared_memory.cpp
++++ b/src/graphics/shared_memory.cpp
+@@ -10,6 +10,7 @@
+  */
+ 
+ #include <algorithm>
++#include <atomic>
+ #include <bit>
+ #include <cstring>
+ #include <utility>
+@@ -18,9 +19,14 @@
+ #include <rex/bit.h>
+ #include <rex/dbg.h>
+ #include <rex/graphics/shared_memory.h>
++#include <rex/logging.h>
+ #include <rex/math.h>
+ #include <rex/memory.h>
+ 
++namespace rex::memory {
++extern std::atomic<uint32_t> physical_memory_changes;  // xmemory.cpp
++}  // namespace rex::memory
++
+ namespace rex::graphics {
+ 
+ namespace {
+@@ -99,11 +105,72 @@
+   watch_ahead_.Shutdown();
+ }
+ 
+-void SharedMemory::EndFrame() {
++void SharedMemory::EndFrame(bool refresh) {
+   auto global_lock = global_critical_region_.Acquire();
++  // Memory that is taken anew isn't watched yet where the game writes to it now.
++  const uint32_t changes = memory::physical_memory_changes;
++  if (refresh || write_missed_ || changes != physical_memory_changes_seen_) {
++    physical_memory_changes_seen_ = changes;
++    SetSystemPageBlocksValidWithGpuDataWritten();
++    watch_ahead_.Refreshed();
++  } else {
++    CheckForMissedWrites();
++  }
++  ++frame_;
+   watch_ahead_.EndFrame();
+ }
+ 
++bool SharedMemory::IsOutdated(uint32_t page) const {
++  const uint64_t bit = uint64_t(1) << (page & 63);
++  if (!(system_page_flags_valid_[page >> 6] & ~system_page_flags_valid_and_gpu_written_[page >> 6] &
++        bit)) {
++    return false;
++  }
++  const uint8_t* uploaded = UploadedCopy(page);
++  return uploaded && std::memcmp(uploaded, memory_.TranslatePhysical(page << page_size_log2_),
++                                 size_t(1) << page_size_log2_);
++}
++
++void SharedMemory::CheckForMissedWrites() {
++  // The game is told that a file is read after it is in memory, so a page may be outdated for
++  // a moment. Only one that stays so was missed.
++  constexpr uint32_t kFramesToSettle = 30;
++  constexpr size_t kMostSuspects = 32;
++  constexpr uint32_t kPagesPerFrame = 32;
++  constexpr uint32_t kBlocksPerFrame = 256;
++  std::erase_if(suspects_, [this](const std::pair<uint32_t, uint32_t>& suspect) {
++    if (frame_ - suspect.second < kFramesToSettle) {
++      return false;
++    }
++    if (!write_missed_ && IsOutdated(suspect.first)) {
++      write_missed_ = true;
++      REXGPU_WARN(
++          "[FNC-WATCH] a write to {:08X} was missed. All memory is refreshed every frame from "
++          "now on",
++          suspect.first << page_size_log2_);
++    }
++    return true;
++  });
++  uint32_t pages = 0;
++  for (uint32_t blocks = 0; blocks < kBlocksPerFrame && pages < kPagesPerFrame; ++blocks) {
++    const uint32_t block = check_next_page_ >> 6;
++    uint64_t to_check = system_page_flags_valid_[block] &
++                        ~system_page_flags_valid_and_gpu_written_[block] &
++                        (UINT64_MAX << (check_next_page_ & 63));
++    check_next_page_ = (block + 1) % num_system_page_flags_ << 6;
++    for (; to_check; to_check &= to_check - 1) {
++      const uint32_t page = (block << 6) + std::countr_zero(to_check);
++      if (pages++ == kPagesPerFrame) {
++        check_next_page_ = page;
++        break;
++      }
++      if (suspects_.size() < kMostSuspects && IsOutdated(page)) {
++        suspects_.emplace_back(page, frame_);
++      }
++    }
++  }
++}
++
+ void SharedMemory::InvalidateAllPages() {
+   auto global_lock = global_critical_region_.Acquire();
+ 
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -2377,7 +2377,6 @@
+   SCOPE_profile_cpu_f("gpu");
+   vertex_buffers_in_sync_[0] = 0;
+   vertex_buffers_in_sync_[1] = 0;
+-  shared_memory_->EndFrame();
+   if (copy_tracker_) {
+     copy_tracker_->EndFrame();
+   }
+@@ -6117,8 +6116,8 @@
+   }
+ 
+   if (is_closing_frame) {
+-    if (REXCVAR_GET(clear_memory_page_state) && shared_memory_) {
+-      shared_memory_->SetSystemPageBlocksValidWithGpuDataWritten();
++    if (shared_memory_) {
++      shared_memory_->EndFrame(REXCVAR_GET(clear_memory_page_state));
+     }
+     frame_open_ = false;
+     // Submission already closed now, so minus 1.
+--- a/src/graphics/vulkan/shared_memory.cpp
++++ b/src/graphics/vulkan/shared_memory.cpp
+@@ -296,6 +296,13 @@
+   return true;
+ }
+ 
++const uint8_t* VulkanSharedMemory::UploadedCopy(uint32_t page) const {
++  if (!uploaded_copy_ || !(uploaded_copy_valid_[page >> 6] >> (page & 63) & 1)) {
++    return nullptr;
++  }
++  return uploaded_copy_ + (size_t(page) << page_size_log2());
++}
++
+ void VulkanSharedMemory::InvalidateUploadedCopy(uint32_t start, uint32_t length) {
+   if (uploaded_copy_valid_.empty() || !length) {
+     return;
+--- a/src/graphics/watch_ahead.cpp
++++ b/src/graphics/watch_ahead.cpp
+@@ -66,11 +66,11 @@
+     return;
+   }
+   REXGPU_INFO(
+-      "[FNC-WATCH] per frame: {:.1f} pieces of memory in sync, {:.1f} of them watched already; "
+-      "{:.2f} written before they were used",
+-      float(pieces_) / frames_, float(pieces_watched_already_) / frames_,
++      "[FNC-WATCH] all memory refreshed in {} of {} frames; per frame: {:.1f} pieces of memory in "
++      "sync, {:.1f} of them watched already; {:.2f} written before they were used",
++      refreshes_, frames_, float(pieces_) / frames_, float(pieces_watched_already_) / frames_,
+       float(written_ahead_) / frames_);
+-  frames_ = pieces_ = pieces_watched_already_ = written_ahead_ = 0;
++  frames_ = refreshes_ = pieces_ = pieces_watched_already_ = written_ahead_ = 0;
+ }
+ 
+ }  // namespace rex::graphics
+--- a/src/system/xmemory.cpp
++++ b/src/system/xmemory.cpp
+@@ -10,6 +10,7 @@
+  */
+ 
+ #include <algorithm>
++#include <atomic>
+ #include <cstring>
+ #include <utility>
+ #include <vector>
+@@ -1946,6 +1947,11 @@
+   BaseHeap::Initialize(memory, membase, heap_type, heap_base, heap_size, page_size);
+ }
+ 
++// Fisticuffs: how often memory for the graphics chip was taken, freed or opened for writing.
++// Read by the shared memory. Not in a header, because those of the runtime are part of the
++// game pack.
++std::atomic<uint32_t> physical_memory_changes{0};
++
+ PhysicalHeap::PhysicalHeap() : parent_heap_(nullptr) {}
+ 
+ PhysicalHeap::~PhysicalHeap() = default;
+@@ -2006,6 +2012,7 @@
+     return false;
+   }
+   *out_address = address;
++  ++physical_memory_changes;
+   return true;
+ }
+ 
+@@ -2039,6 +2046,7 @@
+     return false;
+   }
+ 
++  ++physical_memory_changes;
+   return true;
+ }
+ 
+@@ -2077,6 +2085,7 @@
+     return false;
+   }
+   *out_address = address;
++  ++physical_memory_changes;
+   return true;
+ }
+ 
+@@ -2087,6 +2096,7 @@
+ 
+ bool PhysicalHeap::Decommit(uint32_t address, uint32_t size) {
+   auto global_lock = global_critical_region_.Acquire();
++  ++physical_memory_changes;
+ 
+   uint32_t parent_address = GetPhysicalAddress(address);
+   if (!parent_heap_->Decommit(parent_address, size)) {
+@@ -2102,6 +2112,7 @@
+ 
+ bool PhysicalHeap::Release(uint32_t base_address, uint32_t* out_region_size) {
+   auto global_lock = global_critical_region_.Acquire();
++  ++physical_memory_changes;
+ 
+   uint32_t parent_base_address = GetPhysicalAddress(base_address);
+   if (!parent_heap_->Release(parent_base_address, out_region_size)) {
+@@ -2128,6 +2139,7 @@
+ bool PhysicalHeap::Protect(uint32_t address, uint32_t size, uint32_t protect,
+                            uint32_t* old_protect) {
+   auto global_lock = global_critical_region_.Acquire();
++  ++physical_memory_changes;
+ 
+   // Only invalidate if making writable again, for simplicity - not when simply
+   // marking some range as immutable, for instance.

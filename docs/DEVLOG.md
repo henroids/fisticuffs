@@ -26,6 +26,18 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 50
+
+- **Memory is only looked through again when needed** (`refresh-when-needed.patch`). After every frame the engine forgot which memory the graphics
+  chip has a copy of (`clear_memory_page_state`, on in ReXGlue, off in Xenia Canary). So every frame it went through all that is drawn, about 420 pieces,
+  and compared them, though most hadn't changed. Build 49's log showed it.
+- **What others saw with it off:** a port of Gears of War 2 twice the frame rate; one of Mirror's Edge 45% more, but black objects. Known cause: memory that is taken
+  anew isn't watched yet. So here everything is still forgotten after the game took or freed graphics memory, and only then.
+- **Safeguard:** 32 pages a frame are compared with what was uploaded. If a write was missed, the log says so and the old way comes back for good.
+- Tested with the engine's own memory code, writes, memory taken and freed, and files read in between: 1.2 million requests, none outdated; 350 uploads a frame
+  become 65, or 80 with memory taken every 100 frames. A write hidden on purpose was found.
+- In the log: `[FNC-WATCH]` with how many frames were refreshed.
+
 ## Build 49
 
 - **Memory is watched in larger steps** (`watch-ahead.patch`). A write by the game makes a block of 256 KB out of date and ends the watch for all
@@ -36,6 +48,8 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - Simulated here, per frame: written, then drawn: 128 steps to 8. Written while drawn: the steps stay the same, violations 8 to 9.6. No write missed,
   also in random order with the graphics chip writing too.
 - In the log: `[FNC-WATCH]`. Compare `mprotect` in the graphics thread's profile, 8% on the Duo and 5% on the Thor in build 48.
+- **On the Duo it did nothing** (11 minutes in the ring): 0.2 of 420 pieces a frame were watched already, `mprotect` still 8%, 29.9 FPS, 26.2 ms. The
+  engine forgot after every frame what was in sync, so there was nothing to bring back. See build 50.
 
 ## Build 48
 
@@ -47,7 +61,7 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - Tested here, four threads beside one that holds the global lock: no wrong or lost object, 326 to 160 ms of processor time (mean of two runs);
   the thread checker finds nothing.
 - **On the devices** (in the ring, against build 46): the Duo's app load went from 329 to **313% of a core**, at 29.9 FPS and 26.2 ms. The simulation spends 11% of
-  its time in the wait and wake call instead of 29%. The Duo was cooler too (74 to 61 °C), which may have helped. On the Thor that share fell from 22 to 8%,
+  its time in the wait and wake call instead of 29%. The next log took that back: 329% with build 49, over 11 minutes instead of 3, so the fight made the difference. On the Thor that share fell from 22 to 8%,
   but its load stayed at 228%. No errors, no crash.
 
 ## Build 47

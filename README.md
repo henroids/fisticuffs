@@ -297,7 +297,7 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 Seen on the two test devices, or not finished:
 
-- **The star-shaped light flares are red on the Retroid Pocket Duo**, not on the Thor. In a console recording they look gold. The Duo's driver is suspected, not proven.
+- **The star-shaped light flares are red on the Retroid Pocket Duo**, not on the Thor. The red is a band over the real flare, cut off at the borders of the tiles the graphics chip draws in, with both Turnip drivers tried. Next test: **Turnip rendering** on direct (sysmem), which draws without tiles.
 - **The commentary still breaks off now and then on the Retroid Pocket Duo**, for about 5 ms, 0 to 4 times in 5 seconds (build 42).
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.

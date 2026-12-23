@@ -18,7 +18,7 @@ Pocket Duo (matches, Qualcomm's driver, 49 to 55 FPS):
 
 | Order | What | From | Known |
 |---|---|---|---|
-| 1 | Memory is only looked through again when needed | Row 19 | **Probably the big one.** Its engine has the same setting on (`clear_memory_page_state`), and 5.3 of its 6.7 MB of uploads a frame were unchanged (v95). Here it took the Duo's graphics thread from 41 to 32% of a core (build 50) |
+| 1 | Memory is only looked through again when needed | Row 19 | **Probably the big one.** Its engine has the same setting on (`clear_memory_page_state`), and 5.3 of its 6.7 MB of uploads a frame were unchanged (v95). Here it took the Duo's graphics thread from 41 to 32% of a core (build 50). A version for its patch script (F21) was written, tested on a PC and given to the owner for the tennis chat on December 24 |
 | 1b | Watch memory in fewer, larger steps | Row 18 | No use without row 19 |
 | 2 | Only the textures in use are checked again | Row 14 | Thor 2.6 to 2.3 cores here, with row 15; nothing on the Duo |
 | 3 | No lock when a draw's memory is up to date, registers in runs | Row 3 | No clear difference here |

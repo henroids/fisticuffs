@@ -26,6 +26,19 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 51
+
+- **Back to the old way by default.** With build 50, after a restart of the Duo: an **orange head** (owner, with screenshots; all of it from a distance, only the
+  edges from close by, so the small versions of the skin's texture, as before build 34), and the commentary crackled again: 535 breaks in 14 windows of the ring.
+  So both came with build 50, and it wasn't another app. No missed write was found by the safeguard.
+- **Causes not known yet.** Suspects for the head: `watch-ahead.patch`, which only began to work in build 50 (a texture filled by a direct copy could miss the
+  game's next write to a page that was only watched ahead), or the refresh left out while the game builds its faces. For the crackle, one idea is out: the graphics
+  thread shares the fastest core with the simulation more often (39 to 22%), but the breaks are as many when it doesn't.
+- **`watch-ahead.patch` is gone:** it brought nothing.
+- **Memory test** (Advanced, Diagnostics; off): build 50's way, but only from 300 frames after the game last took or freed graphics memory. So loading is as in
+  build 49. Tested as before: 1.2 million requests, none outdated.
+- **New in the log:** `[FNC-CORES]`, which threads had to wait for a free core.
+
 ## Build 50
 
 - **Memory is only looked through again when needed** (`refresh-when-needed.patch`). After every frame the engine forgot which memory the graphics
@@ -41,7 +54,7 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
   The graphics thread on the Duo went from 41 to **32% of a core**; comparing memory (`memcmp`) went from 9 to 1% of its time on the Thor. App load: Thor 226 to 221%, Duo
   329 to 316%. 29.9 and 29.8 FPS.
 - **Open:** in that session the Duo's commentary broke off 1423 times (125 in the longer fight before), lowest 28.2 FPS. Threads this change doesn't touch waited for a core more often too, and
-  `sched_yield` rose in all of them, as if another app was busy; the fight began right after the update was installed. The Thor's sound was fine (81, before 60). Needs a second fight.
+  `sched_yield` rose in all of them, as if another app was busy; the fight began right after the update was installed. The Thor's sound was fine (81, before 60). The second fight, after a restart, had it too: see build 51.
 
 ## Build 49
 

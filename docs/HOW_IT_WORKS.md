@@ -198,10 +198,9 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Free handles** (`free-handles.patch`). The search for a free handle begins at the lowest free one.
 - **The table's own lock** (`table-lock.patch`). Events, files and threads are looked up under a lock of their own, not the engine's
   global one, which the graphics thread holds while it protects memory.
-- **Refresh when needed** (`refresh-when-needed.patch`). What the graphics chip has a copy of stays known from frame to frame, until the game writes to
-  it, or takes or frees graphics memory. A few pages a frame are checked for a missed write.
-- **Watch ahead** (`watch-ahead.patch`). When a block of memory was written to and is used again, everything in it that was watched for
-  writes before is watched again in one step.
+- **Refresh when needed** (`refresh-when-needed.patch`), a test that is off. What the graphics chip has a copy of stays known from frame to frame,
+  until the game writes to it, or takes or frees graphics memory. A few pages a frame are checked for a missed write.
+- **Core wait** (`core-wait.patch`). A line in the log: which threads waited for a free processor core.
 - **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same
   target. It used to go on in the move's, which lacks the other targets.
 - **Less processor work** (`less-processor-work.patch`). Fewer locks, registers copied in runs, and a calmer

@@ -26,6 +26,17 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 49
+
+- **Memory is watched in larger steps** (`watch-ahead.patch`). A write by the game makes a block of 256 KB out of date and ends the watch for all
+  of it. Draws ask for the block piece by piece, and each piece was watched again on its own (`mprotect`, 8% of the graphics thread on the Duo).
+  Now the first piece brings back the watch for every page that had it.
+- **If the game writes there before the pages are used**, nothing becomes out of date, as nobody uses them yet; it only costs the access violation. The
+  block is then left alone for 4 rounds, twice as many each time, up to 128.
+- Simulated here, per frame: written, then drawn: 128 steps to 8. Written while drawn: the steps stay the same, violations 8 to 9.6. No write missed,
+  also in random order with the graphics chip writing too.
+- In the log: `[FNC-WATCH]`. Compare `mprotect` in the graphics thread's profile, 8% on the Duo and 5% on the Thor in build 48.
+
 ## Build 48
 
 - **Where the Duo's 3.3 cores go** (profile in the ring): simulation 60% of a core, graphics thread 42%, four job threads 37 to 38% each,
@@ -34,7 +45,10 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
   the engine's global lock. The graphics thread holds that lock while it protects memory, so the others went to sleep for it and had to be woken.
   In the simulation, making and closing events alone was over 15% of its time, nearly all of it waiting for this lock.
 - Tested here, four threads beside one that holds the global lock: no wrong or lost object, 326 to 160 ms of processor time (mean of two runs);
-  the thread checker finds nothing. On the devices it isn't measured yet.
+  the thread checker finds nothing.
+- **On the devices** (in the ring, against build 46): the Duo's app load went from 329 to **313% of a core**, at 29.9 FPS and 26.2 ms. The simulation spends 11% of
+  its time in the wait and wake call instead of 29%. The Duo was cooler too (74 to 61 °C), which may have helped. On the Thor that share fell from 22 to 8%,
+  but its load stayed at 228%. No errors, no crash.
 
 ## Build 47
 

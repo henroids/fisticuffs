@@ -143,7 +143,8 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 45 | **Several drivers:** they stay in the app until you delete them, and **Driver** switches between them. **The build number** is on the home screen; tap it to check for updates | A full match on the Duo "looked good all the way to the end" |
 | 46 | **The red lights are fixed** on the Retroid Pocket Duo: three steps of its driver that lose part of a color are off there by themselves | The same switches in a full match on build 45: red gone, **29.9 FPS**, 28.2 ms per picture (26.6 without them) |
 | 47 | **The red lights fix for free:** one step of the driver is enough, and it costs no speed. Only on the Retroid Pocket Duo's chip | Tried as a single step in build 46: 29.9 FPS and 26.6 ms, the same as without a fix |
-| 48 | **Less waiting in line:** the game's threads no longer queue behind the graphics thread to look something up | Half the processor time in a test on a PC; not measured on the devices yet |
+| 48 | **Less waiting in line:** the game's threads no longer queue behind the graphics thread to look something up | Retroid Pocket Duo: processor load 3.3 to **3.1 cores**, 29.9 FPS. Thor: no change, 2.3 cores |
+| 49 | **Watching memory in larger steps:** the graphics thread makes fewer system calls | In a simulation 128 steps become 8; not measured on the devices yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

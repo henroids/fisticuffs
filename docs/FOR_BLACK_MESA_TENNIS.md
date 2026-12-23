@@ -18,10 +18,10 @@ Pocket Duo (matches, Qualcomm's driver, 49 to 55 FPS):
 
 | Order | What | From | Known |
 |---|---|---|---|
-| 1 | Protect memory in fewer, larger steps | New, not built: `EnableAccessCallbacks` for a whole 256 KB block at once, since a write already invalidates that much | Can cause more write faults (its v95 test with smaller blocks did), so measure both |
+| 1 | Watch memory in fewer, larger steps | Row 18 | In here since build 49, waits for logs. Compare the write faults too: its v95 test had more of them |
 | 2 | Only the textures in use are checked again | Row 14 | Thor 2.6 to 2.3 cores here, with row 15; nothing on the Duo |
 | 3 | No lock when a draw's memory is up to date, registers in runs | Row 3 | No clear difference here |
-| 4 | The table's own lock | Row 17 | Waits for build 48's logs |
+| 4 | The table's own lock | Row 17 | Duo 3.3 to 3.1 cores here, no change on the Thor (build 48) |
 | 5 | The graphics thread goes first, on a fast core | New, not built | `sound-first.patch` did the same for sound decoding here, and the frame rate rose too (build 42) |
 
 Not worth moving: direct copies, one sample per pixel and saved effects, which it has.
@@ -54,4 +54,5 @@ The numbers have gaps: what isn't about speed was taken out.
 | 14 | Only the textures in use are checked again | `textures-in-use.patch` | With row 15: Thor 2.6 to 2.3 cores, Duo no change (builds 42 and 46) | Yes |
 | 15 | A free handle is found at once | `free-handles.patch` | See row 14; was 3 to 5% of the busiest thread | If its profile shows `AddHandle` |
 | 16 | Turnip on the Adreno 722 without early preambles | `GpuDriver.shaderDebug` (`IR3_SHADER_DEBUG=noearlypreamble`) | Cures red lights on the Duo at no cost (builds 44 to 47) | Worth a try with Turnip on the Duo, where it crashed there. Not for the Thor |
-| 17 | Looking up an event or file takes a lock of its own | `table-lock.patch` | Half the processor time in a test on a PC; not measured on a device yet (build 48) | If it helps here |
+| 17 | Looking up an event or file takes a lock of its own | `table-lock.patch` | Duo 3.3 to 3.1 cores, Thor no change (build 48) | Yes |
+| 18 | Memory is watched for writes in larger steps | `watch-ahead.patch` | In a simulation 128 steps become 8; not measured on a device yet (build 49) | The first one to try, if it helps here: 19% of its graphics thread |

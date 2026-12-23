@@ -50,6 +50,7 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - In the log: `[FNC-WATCH]`. Compare `mprotect` in the graphics thread's profile, 8% on the Duo and 5% on the Thor in build 48.
 - **On the Duo it did nothing** (11 minutes in the ring): 0.2 of 420 pieces a frame were watched already, `mprotect` still 8%, 29.9 FPS, 26.2 ms. The
   engine forgot after every frame what was in sync, so there was nothing to bring back. See build 50.
+- **On the Thor the same** (14 minutes in the ring): 0 to 0.1 of about 415 pieces, 29.9 FPS and never below, 14.6 ms, app load 226% (228% in build 48).
 
 ## Build 48
 

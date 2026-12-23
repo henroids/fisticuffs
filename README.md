@@ -144,7 +144,7 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 46 | **The red lights are fixed** on the Retroid Pocket Duo: three steps of its driver that lose part of a color are off there by themselves | The same switches in a full match on build 45: red gone, **29.9 FPS**, 28.2 ms per picture (26.6 without them) |
 | 47 | **The red lights fix for free:** one step of the driver is enough, and it costs no speed. Only on the Retroid Pocket Duo's chip | Tried as a single step in build 46: 29.9 FPS and 26.6 ms, the same as without a fix |
 | 48 | **Less waiting in line:** the game's threads no longer queue behind the graphics thread to look something up | Less waiting in the profile, but no lower load that lasted: Duo 3.1 cores in a short fight, 3.3 in the next. Thor 2.3 as before |
-| 49 | **Watching memory in larger steps:** the graphics thread makes fewer system calls | No effect on the Retroid Pocket Duo: something else made the steps. Build 50 is about that |
+| 49 | **Watching memory in larger steps:** the graphics thread makes fewer system calls | No effect on either device: something else made the steps. Build 50 is about that |
 | 50 | **Memory is only looked through again when needed**, not after every picture | In a test 350 uploads per picture become 65; not measured on the devices yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.

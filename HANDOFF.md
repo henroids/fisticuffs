@@ -474,14 +474,14 @@ logs. Report FPS and load per variant with device/driver/settings.
 11. **Optional, big:** the 30 FPS decoupling research (section 1) or an own renderer (5.4),
     both only with the owner's go-ahead.
 
-**Next:** the logs of build 42. The blue third must be gone, and `[FNC-COPY]` back at 4 pictures through memory and 14 direct in the ring. Look
+**Next:** build 42 holds by the logs: 30 FPS on both devices, all strips the same way, hardly a break in the commentary. Once the owner says it looks and
+sounds right, take out `strip-count.patch` and go on with the smaller fixes. Look
 at the strips' edges (rows 256 and 512), shadows and faces. If it holds: remove `strip-count.patch`. Then more of the SDK's 0.12
 to 0.15 changes (`510311a`, `b20cd66`, `1a8d419`, see docs/RESEARCH.md).
 **For the owner's Table Tennis port:** keep docs/FOR_BLACK_MESA_TENNIS.md up to date with every result. He wants to carry the
 settings and changes that helped over when Fisticuffs is done; don't change that repository before he says so.
-**Sound:** the commentary breaks off inside the game on the Duo (13 to 154 times in 5 s in build 41, the Thor hardly ever). Build 42 raises the
-decoding thread. In `audio stats` look at the holes: always the same length means whole blocks came too late. Many "with no
-input" means the game feeds the decoder late (file reading, or its 30 Hz loop when the Duo is below 30 FPS). Then see `[FNC-THREAD]`.
+**Sound:** build 42 raised the thread that decodes, and the Duo reached 30 FPS. The commentary there breaks off 0 to 4 times in 5 s instead
+of 13 to 154. Which of the two did it is open. If it comes back, compare the holes in `audio stats` with the frame rate.
 **Pinned by the owner:** an own renderer (5.4), after the smaller fixes.
 
 ## 7. References

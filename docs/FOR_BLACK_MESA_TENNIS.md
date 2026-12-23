@@ -14,7 +14,7 @@ Night Champion; the gain in another game can differ. Updated with every build th
 | Resolution | 720p | 1440p is far too slow | Has it already |
 | Game's own MSAA | Off | Not compared here | Has it already: 20 to 29 FPS there |
 | Direct picture copies | On | Duo 16 to 25.6 FPS (builds 33 to 36) | Has its own version |
-| Draw the scene once | On | Thor 19.1 to 15.4 ms per picture (build 41) | Has it already, through MSAA off |
+| Draw the scene once | On | Thor 19.1 to 14.5 ms, Duo 33.3 to 26.5 ms per picture (builds 40 to 42) | Has it already, through MSAA off |
 | Audio output and buffer | AAudio, 11 ms, low latency; 21 ms on the Duo | Thor good. Duo: gaps with 11 ms, none with 21 ms (build 40) | Where it came from |
 | Upscaling | Any: FSR looks sharper | FSR and bilinear are equally fast | Free choice |
 | Turnip rendering | Automatic | Direct (sysmem) the same: 24.5 and 24.7 FPS | Leave it |
@@ -34,5 +34,5 @@ Night Champion; the gain in another game can differ. Updated with every build th
 | 9 | A sound is not used before it is decoded | `whole-voices.patch` | A mistake fixed, but the Duo still crackled (build 41) | **Look first** whether its decoder has the same early check |
 | 10 | The sound queue grows after a gap | `whole-voices.patch` | Not tested yet (build 41) | If it helps here |
 | 11 | A short look at screen-wide copies | `quick-copies.patch` | First ten seconds in the ring: 20 to 27.8 FPS on the Duo. Needs row 12 (build 41 was blue without it) | Only if it watches copies too |
-| 12 | All strips of a picture are copied the same way | `strips-together.patch` | Not tested yet (build 42) | Only together with direct copies in strips |
-| 13 | The thread that decodes sounds goes first | `sound-first.patch` | Not tested yet (build 42) | If it helps here |
+| 12 | All strips of a picture are copied the same way | `strips-together.patch` | Duo 33.9 to 26.5 ms and 30 FPS (build 42) | Only together with direct copies in strips |
+| 13 | The thread that decodes sounds goes first | `sound-first.patch` | Breaks in the commentary on the Duo: 13 to 154 in 5 s before, 0 to 4 after; the frame rate rose too (build 42) | Yes |

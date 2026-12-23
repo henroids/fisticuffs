@@ -28,6 +28,15 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 
 ## Build 42
 
+- **Results.** From the logs of both devices; the owner has not said yet how it looks and sounds.
+  - **The Duo reaches 30 FPS in the ring**: 29.6 to 30.1 after the first seconds, with 25.3 to 27.8 ms of graphics work
+    (about 26.5 FPS and 33.9 ms in build 41). At the start of the fight 28.4 FPS at the lowest.
+  - **Thor:** 30 FPS and about 14.5 ms (15.4 in build 41).
+  - **All strips go the same way**: in the ring 14 pictures directly and 4 through memory, as before build 41. At the start of
+    the fight all three color strips take the way through memory together, then all three the short one.
+  - **Commentary on the Duo:** 0 to 4 breaks in 5 seconds instead of 13 to 154. The holes left are single blocks of 256
+    samples, 5 ms. Two things changed at once, the thread's priority and the frame rate, so which of them did it is open.
+
 - **Results of build 41.** The owner: "Top 3rd is blue", with screenshots from both devices.
   - **The scene is drawn once now**, from the menus on: about 510 draws per frame in the ring instead of 800. **Thor: 15.4 ms of
     graphics work instead of 19.1.** Duo: 33.9 ms instead of 33.3, no gain, because the blue strip took the slow way

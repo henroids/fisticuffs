@@ -65,7 +65,7 @@ Vulkan. Numbers come from the app's own logs.
 | Device | Chip (GPU) | GPU driver | Settings | Result |
 |---|---|---|---|---|
 | **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 36 | **30 FPS** in the ring. Graphics chip ~67% busy at ~617 MHz, CPU ~2.8 cores |
-| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | All defaults (30 FPS, 720p), build 40, profiler on | **About 27.5 FPS** in the ring (16 before build 33). 33.3 ms of graphics work per picture; 30 FPS needs 33 or less |
+| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | 30 FPS, 720p, 21 ms sound buffer, build 42, profiler on | **30 FPS** in the ring (16 before build 33). 26.5 ms of graphics work per picture; 30 FPS needs 33 or less |
 
 These two are the only devices it has been tried on. Others with an Adreno graphics chip may work; on
 Mali and other chips it is untested.
@@ -97,10 +97,10 @@ The same scene (a fight in the ring, 30 FPS limit, 720p) on the Thor, averages f
 Up to build 32 the gains were in sound, stutters and stability. Builds 33 to 41 are mostly about speed, to
 make weaker handhelds possible. The Retroid Pocket Duo in the ring, with Turnip Duo v5.1:
 
-| | Build 32 | Build 34 | Build 35 | Build 36 | Build 40 |
-|---|---|---|---|---|---|
-| Frame rate | 16 | 19.5 | 24.3 | 25.6 | **27.5** |
-| Graphics work per picture | 59 ms | 48 ms | 38 ms | 36 ms | **33 ms** |
+| | Build 32 | Build 34 | Build 35 | Build 36 | Build 40 | Build 42 |
+|---|---|---|---|---|---|---|
+| Frame rate | 16 | 19.5 | 24.3 | 25.6 | 27.5 | **30** |
+| Graphics work per picture | 59 ms | 48 ms | 38 ms | 36 ms | 33 ms | **26.5 ms** |
 
 Most of the work was not drawing, but imitating the console's video memory. How that was found and what
 was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
@@ -137,7 +137,7 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 39 | **Sound:** no more crackle on loud hits, and no click when sound comes late | Works: nothing cut off any more. "I think it sounds better" |
 | 40 | **The ring is drawn once** instead of three times; sound threads go first, so that sound is late less often | The ring was still drawn three times (fixed in 41). The faster clears now work in fights: Duo from 24.9 to **27.5 FPS**. Thor "sounds fine, and runs fine"; commentary on the Duo crackles |
 | 41 | **Commentary:** a sound is no longer used before it is decoded. **Start of a fight:** the short way for pictures starts after 9 frames instead of 150. The ring should now really be drawn once | Drawn once: Thor from 19.1 to **15.4 ms** per picture, and a fight starts at 28 FPS on the Duo instead of 20. **But the top third of the picture was blue**, and the commentary still crackles on the Duo |
-| 42 | **The blue is fixed:** all parts of a picture are copied the same way. The thread that decodes the sound goes first | Waiting for a test |
+| 42 | **The blue is fixed:** all parts of a picture are copied the same way. The thread that decodes the sound goes first | **The Duo reaches 30 FPS in the ring**, 26.5 ms per picture instead of 33.9. Thor 14.5 ms. Commentary on the Duo: 0 to 4 breaks in 5 seconds instead of 13 to 154. By the logs; how it looks and sounds is not confirmed yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -297,8 +297,8 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 Seen on the two test devices, or not finished:
 
 - **The Retroid Pocket Duo doesn't reach 30 FPS in the ring yet**, see [Status](#status).
-- **The commentary crackles on the Retroid Pocket Duo** up to build 41, not on the Thor. Build 42 has a new try, not tested yet.
-- **The top third of the picture is blue in build 41.** Fixed in 42, not tested yet.
+- **The commentary crackles on the Retroid Pocket Duo** up to build 41, not on the Thor. In build 42 the log shows nearly none of it; not confirmed by ear yet.
+- **The top third of the picture is blue in build 41.** Fixed in 42 by the log; not confirmed by eye yet.
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.
 - **A picture is shown twice about every 24 seconds** on the Thor, according to its log.

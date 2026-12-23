@@ -107,6 +107,8 @@ It starts after 10 frames with the same strips; in build 40 it never did, becaus
 reach into each other end it, and the log says which (`[FNC-STRIP]`).
 
 **Build 41:** about 510 draws per frame instead of 800, and 15.4 ms of graphics work on the Thor instead of 19.1.
+**Build 42**, with all strips copied the short way: 14.5 ms on the Thor, and 26.5 ms on the Duo instead of 33.9. That is
+enough for 30 FPS.
 
 ## Smaller things
 

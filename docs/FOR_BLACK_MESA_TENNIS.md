@@ -5,6 +5,26 @@ What makes Fisticuffs run or sound better, kept for the day it goes into
 **Nothing in that project has been changed.** Measured here means on the AYN Thor or the Retroid Pocket Duo with Fight
 Night Champion; the gain in another game can differ. Updated with every build that teaches something.
 
+## Speed first
+
+The owner wants what raises the frame rate on weaker devices and lowers the load. From its v112 to v114 logs on the Retroid
+Pocket Duo (matches, Qualcomm's driver, 49 to 55 FPS):
+
+- **The thread that imitates the graphics chip is the likely limit:** 86% of a core. On the Thor, 540p was as fast as 720p. So work per
+  draw (about 750 a frame) counts, not pixels.
+- **19% of that thread's time in matches is `mprotect`:** 370 to 380 uploads a frame, about 18 KB each, and each protects its memory anew.
+- It ran on the fastest core in a third of the samples (14 of 42); its priority and core aren't set.
+
+| Order | What | From | Known |
+|---|---|---|---|
+| 1 | Protect memory in fewer, larger steps | New, not built: `EnableAccessCallbacks` for a whole 256 KB block at once, since a write already invalidates that much | Can cause more write faults (its v95 test with smaller blocks did), so measure both |
+| 2 | Only the textures in use are checked again | Row 14 | Thor 2.6 to 2.3 cores here, with row 15; nothing on the Duo |
+| 3 | No lock when a draw's memory is up to date, registers in runs | Row 3 | No clear difference here |
+| 4 | The table's own lock | Row 17 | Waits for build 48's logs |
+| 5 | The graphics thread goes first, on a fast core | New, not built | Row 13 did the same for sound decoding |
+
+Not worth moving for speed: direct copies, one sample per pixel, saved effects (it has them), and all sound changes.
+
 ## Settings
 
 | Setting | Best here | Measured here | For Black Mesa Tennis |

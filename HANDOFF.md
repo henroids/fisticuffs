@@ -114,7 +114,7 @@ renderer branch `1262a42`).
 |---|---|---|---|
 | **AYN Thor** (main test device) | Snapdragon 8 Gen 2, Adreno 740 | Turnip Gen8 **V39** (V38 also good) | Android 13, KGSL. GPU busy % and clock are readable (`/sys/class/kgsl`). Same class as upstream's "30 FPS in the ring" device. Dual screen. |
 | **Retroid Pocket Duo** | Dragonwing Q-7790, Adreno 722 | Turnip **Duo v5.1** (fastest of three in build 32: 16.2 FPS, Gen8 V39 15.4, system 15.1; no crashes) | Android 16. Same device upstream tunes on (with Turnip). For Table Tennis, Turnip builds (Turnip-Duo v5.1, Gen8 V38/V39, mrpurple T30) crashed with `VK_ERROR_DEVICE_LOST` at the first serve; the system driver worked. The direct-copy fixes (F17/F18) are suspected but were never isolated. GPU busy % not readable (SELinux). |
-| Sony Xperia 1 V | Snapdragon 8 Gen 2, Adreno 740 | Turnip V39 | Throttles hard (big cores 2.8 → 1.4 GHz in 8 minutes). GPU load not readable. |
+| Sony Xperia 1 V | Snapdragon 8 Gen 2, Adreno 740 | Turnip V39 | Throttles hard (big cores 2.8 → 1.4 GHz in 8 minutes in Table Tennis). GPU load not readable. Fisticuffs build 52: 29.9 FPS for 11 minutes in the ring, big cores down to 1.9 GHz, 17 commentary breaks in all. |
 | Samsung Galaxy S22 Ultra (SM-S908U) | Snapdragon 8 Gen 1, Adreno 730 | — | Not used for testing yet. |
 | Xiaomi Mi Mix 3 | Snapdragon 845, Adreno 630 | — | Owner won't play on it. |
 

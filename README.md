@@ -66,7 +66,7 @@ Vulkan. Numbers come from the app's own logs.
 |---|---|---|---|---|
 | **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 46, profiler on | **30 FPS** in the ring, never below 29.9. 14.5 ms of graphics work per picture, CPU ~2.3 cores |
 | **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | 30 FPS, 720p, 21 ms sound buffer, build 46, profiler on | **30 FPS** in the ring (16 before build 33). 26.6 ms of graphics work per picture; 30 FPS needs 33 or less |
-| **Sony Xperia (XQ-DQ62)**, a phone | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | 30 FPS, 720p, 21 ms sound buffer, build 52 | **29.9 FPS** in the ring for 11 minutes, once 28.2; commentary nearly without breaks (17 in all). The phone slows its fast cores from 2.8 to 1.9 GHz as it warms up, and it still holds |
+| **Sony Xperia 1 V** (XQ-DQ62), a phone | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | 30 FPS, 720p, 21 ms sound buffer, build 52 | **29.9 FPS** in the ring for 11 minutes, once 28.2; 17 short breaks in the commentary in all. CPU 2.3 to 2.9 cores, 66 to 71 °C, 76 at most |
 
 These three are the only devices it has been tried on. Others with an Adreno graphics chip may work; on
 Mali and other chips it is untested.
@@ -105,6 +105,18 @@ make weaker handhelds possible. The Retroid Pocket Duo in the ring, with Turnip 
 
 Most of the work was not drawing, but imitating the console's video memory. How that was found and what
 was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
+
+A phone slows itself down as it warms up. The Sony Xperia 1 V with build 52, one session in the ring, about
+2 minutes 40 seconds per column:
+
+| | Start | Second | Third | End |
+|---|---|---|---|---|
+| Frame rate | 29.8 | 29.9 | 29.9 | 29.9 |
+| Most its fast cores may run at | 2.7 GHz | 2.4 GHz | 2.0 GHz | 1.9 GHz |
+| CPU | 228% of a core | 244% | 275% | 285% |
+| CPU temperature | 71 °C | 70 °C | 67 °C | 66 °C |
+
+The same work takes more of a slower core, so the CPU number rises while the frame rate holds.
 
 ### What each build changed
 
@@ -148,7 +160,7 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 49 | **Watching memory in larger steps:** the graphics thread makes fewer system calls | No effect on either device: something else made the steps. Build 50 is about that |
 | 50 | An experiment: memory is only looked through again when needed | 415 pieces per picture became 92, but a head turned orange. Taken out again |
 | 51 | The experiment only as a test | The head is right again. The Retroid Pocket Duo was slow and its commentary crackled with the test off, too |
-| 52 | **The experiment is gone.** The engine is build 48's | Sony Xperia phone: 29.9 FPS, clean sound. Retroid Pocket Duo: not tried yet |
+| 52 | **The experiment is gone.** The engine is build 48's | Sony Xperia 1 V: 29.9 FPS, clean sound. Retroid Pocket Duo: not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -159,7 +171,7 @@ Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
   `.zip` with it. Put it in your Windows Downloads folder before you build.
 - **A device:** Android 13 or newer, ARM64, with Vulkan. Tested on Adreno 740 and 722, with built-in
   controls.
-- **A GPU driver:** a Turnip package. On the AYN Thor (Snapdragon 8 Gen 2), Gen8 V39. On the Retroid Pocket Duo,
+- **A GPU driver:** a Turnip package. On the AYN Thor and the Sony Xperia 1 V (both Snapdragon 8 Gen 2), Gen8 V39. On the Retroid Pocket Duo,
   Turnip Duo v5.1 was the fastest of three. The Thor's is from
   [StevenMXZ/Adreno-Tools-Drivers](https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases).
 - **A PC, once, for the game pack:** Windows 11 with WSL2 (Ubuntu 24.04) or Ubuntu 24.04, about
@@ -313,7 +325,7 @@ Seen on the two test devices, or not finished:
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.
 - **A picture is shown twice about every 24 seconds** on the Thor, according to its log.
-- **The processor gets warm:** 80 to 90 °C at its hottest spot during a fight, on both devices.
+- **The processor gets warm:** 80 to 90 °C at its hottest spot during a fight on the two handhelds, up to 76 °C on the Sony phone.
 - **Not tried yet:** DLC, on-screen controls, and the settings with a ° in the [settings guide](#settings-guide).
 
 ## Reporting problems

@@ -10,7 +10,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
 /**
  * Where the game files, saves, settings and log live on the device. The game
@@ -61,12 +60,6 @@ final class Storage {
         }
         File config = new File(home, "FNCReborn.toml");
         if (config.exists()) {
-            // Build 51's Memory test, which is gone; left on, it could damage textures.
-            String text = new String(Files.readAllBytes(config.toPath()), StandardCharsets.UTF_8);
-            String without = text.replaceAll("(?m)^clear_memory_page_state\\b.*\\R?", "");
-            if (!without.equals(text)) {
-                Files.write(config.toPath(), without.getBytes(StandardCharsets.UTF_8));
-            }
             return;
         }
         try (InputStream in = context.getAssets().open("FNCReborn.toml");

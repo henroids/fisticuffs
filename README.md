@@ -160,7 +160,8 @@ The same work takes more of a slower core, so the CPU number rises while the fra
 | 49 | **Watching memory in larger steps:** the graphics thread makes fewer system calls | No effect on either device: something else made the steps. Build 50 is about that |
 | 50 | An experiment: memory is only looked through again when needed | 415 pieces per picture became 92, but a head turned orange. Taken out again |
 | 51 | The experiment only as a test | The head is right again. The Retroid Pocket Duo was slow and its commentary crackled with the test off, too |
-| 52 | **The experiment is gone.** The engine is build 48's | Sony Xperia 1 V: 29.9 FPS, clean sound. Retroid Pocket Duo: not tried yet |
+| 52 | **The experiment is gone.** The engine is build 48's | Sony Xperia 1 V: 29.9 FPS, clean sound. Retroid Pocket Duo: still slow, 29.0 FPS, lowest 20.7, the commentary crackles |
+| 53 | **Build 48 again**, exactly, under a new number: Android doesn't install an older build over a newer one | Not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

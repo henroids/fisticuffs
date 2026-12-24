@@ -26,6 +26,14 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 53
+
+- **Build 48's code, exactly** (owner: "take me back to build 48 then, and we can work from there"). The app, the patches, the scripts and the project files are
+  the same as in commit `8f065a7`, from which build 48 was released; only the build number differs, because Android refuses an older build over a newer one. Out:
+  `core-wait.patch` with its `[FNC-CORES]` line, and build 52's two small changes in the app (the stats box's question for the graphics load, the clean-up of the settings file).
+- **Why:** build 48 ran at 29.9 FPS on the Duo with 34 breaks in the commentary. Fast again: one of those leftovers is the cause, and they come back one at a time.
+  Still slow: the code isn't what changed, and the next build measures the whole processor instead of only the app. The owner says that nothing was changed on the Duo.
+
 ## Build 52
 
 - **The memory experiment of builds 49 to 51 is out** (`refresh-when-needed.patch`, the Memory test and its setting). The engine is build 48's again, plus the
@@ -41,6 +49,10 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - **Build 52 on a third device**, a Sony Xperia 1 V phone (XQ-DQ62, Snapdragon 8 Gen 2 as in the Thor, Turnip Gen8 V39), 11 minutes in the ring: 29.9 FPS, lowest 28.2, no errors. Commentary: 17 breaks in all. App load
   228% of a core at the start and 285% at the end, because the phone lowers the limit of its fast cores from 2.7 to 1.9 GHz (71 to 66 °C).
 - **First `[FNC-CORES]` to compare with:** 85% on average in the ring, at most 111%. The Duo had 680 to 840% in build 51. So this much waiting isn't normal for the app, though the Duo's chip is slower.
+
+- **Build 52 on the Duo**, about 7 minutes: **still slow.** 29.0 FPS in the ring, lowest 20.7, 29.8 ms, 2662 breaks in the commentary, `[FNC-CORES]` 645 to 774%. App load 321%, as in
+  good sessions; 79 to 84 °C, clocks at their maximum. In the menus the waiting is 56 to 86%, it jumps when the fight starts. The owner's Table Tennis port ran at its usual
+  speed on the same Duo at 06:56 that morning, so "the device is at fault" is too simple.
 
 ## Build 51
 

@@ -35,8 +35,13 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - **Logs** go to `Downloads\App updates\fisticuffs\logs` while the window is open; otherwise to GitHub if there is a key. What wasn't sent goes the next time the app opens.
 - One window for all of the owner's apps: every project has its folder and carries the same `home-share.ps1`. Tested here with the app's own class against the script's C# part
   (30 MB there, 3 MB back, wrong names refused).
-- **Result:** the owner's PC built the app in under 3 minutes, and the Duo's logs arrived there over his Wi-Fi. The Duo ran only the menus for 40 seconds, so nothing about the speed yet.
+- **Result:** the owner's PC built the app in under 3 minutes, and the Duo's logs arrived there over his Wi-Fi. The Duo's first run was only the menus.
   Not seen yet: an update over Wi-Fi. GitHub cleared the account the same day; this build is released there, too.
+- **The Duo is fast again** (December 25, a fight of 10 minutes in the ring): 29.9 FPS, lowest 29.6, 24.5 ms of graphics work a frame (the least of any build there), app load 304%, 72 °C on average,
+  182 breaks in the commentary (build 52: 2662 in 7 minutes; build 49: 125 in 11). 70 of the 182 are at the start of the fight and at its very end.
+- **Why it was slow is not proven.** Build 52 had the same engine plus `[FNC-CORES]`, a line every 300 frames, and builds 50 and 51 were slow without having all of that in common. Either one of the
+  leftovers did it, or something on the Duo that has ended since. They stay out: none of them made the game faster.
+- **The memory saving of build 50 stays out, too.** It took the Thor from 226 to 221%, and the Duo needs less today without it (304%) than it did with it (316%). Not worth a second risk of wrong textures.
 - The engine and everything that runs during a fight are build 48's, as in build 53, which was never tried: the test of build 53 below is done with this build.
 
 ## Build 53

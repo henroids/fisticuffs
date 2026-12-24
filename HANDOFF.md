@@ -18,7 +18,7 @@ Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and
 
 | Topic | Where it stands |
 |---|---|
-| **The Duo's slow spells** | Open. 27 to 29 FPS and a crackling commentary for a whole session, with builds 41, 50, 51, 52 and 55; cause unknown (`docs/TESTS.md`) |
+| **The Duo's slow spells** | Not the build: build 56 was slow for two minutes and then clean in the same session. They come after an update or a restart, probably while Android is busy (`docs/TESTS.md`). **So judge a build on the Duo only from a fight 10 minutes or more after its installation,** and builds 50, 51, 52 and 55 were judged too early for speed and sound (50's orange head is real) |
 | Sound | No gaps. The Thor refuses Android's low-latency mode. The owner likes "Punch sound: Fleshy" |
 | Crash and lost sound (build 14) | Memory barriers compiled in since the pack of build 17. Not seen again |
 | Freeze when skipping the break between rounds (build 23) | `rwfilesys` writes to address 0 right after the replay files are deleted. Cause unknown: read `[FNC-FAULT]` when it happens again |
@@ -27,7 +27,7 @@ Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and
 | Story fighters unlocked (owner's request) | Works, 16 of them. `fnc_unlock.cpp`: fighters in `boxer_unlockable`. What was sold comes from his own packages; the Legends Pack also needs its commentary files unpacked (see that project's notes) |
 | Stutters | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
 | Graphics work | Copies, moves, clears and the three strips are done (`docs/PERFORMANCE.md`). What remains: an own renderer (5.4) |
-| Processor | The job threads spend a third of their time in the system's sleep and wake calls. `wake-one.patch` (build 55) is out, but wasn't proven guilty |
+| Processor | The job threads spend a third of their time in the system's sleep and wake calls. `wake-one.patch` (build 55) is out, but probably wasn't guilty |
 | With the next game pack | `project/src/fnc_perf_log.cpp` asks for the graphics load again and again where the device refuses it; stop after the first refusal, as in `DeviceStats` of build 52 |
 
 Every round
@@ -480,7 +480,7 @@ logs. Report FPS and load per variant with device/driver/settings.
 group the changes, push results and docs together with the next build, and look at a running build once or twice instead of every half minute. Without GitHub: a git bundle, `bash scripts/build.sh app` on his PC,
 and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloads\App updates\fisticuffs\logs`). His other two apps are to use the same window.
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
-- **If the Duo gets slow with build 54 or 56, too:** write the screen's refresh rate, the screens in use, charging and power saving into the log, and try asking Android for 60 Hz.
+- `wake-one.patch` (build 55) was taken out for a slow spell it probably didn't cause. It may be tried again if he wants less processor load.
 - **Parked by the owner, "might be worth revisiting later": the memory saving of build 50** (about 2% on the Thor, nothing on the Duo). When he asks for it, safely: (1) only for
   shapes, the vertex and index requests in `primitive_processor.cpp` and `command_processor.cpp`; texture loads (`texture/cache.cpp`) and copies upload what they need anew, as now; (2) without
   `watch-ahead.patch`; (3) with build 50's check for missed writes; (4) while the game loads, every picture is copied back to its memory, never left out; (5) as a switch that is off. It

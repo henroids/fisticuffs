@@ -258,7 +258,7 @@ What every setting does is in the [settings guide](../README.md#settings-guide).
 | Wrong colours | Switch **Direct picture copies** off, then **Draw the scene once**, both under **Settings › Advanced**. Which one helped is worth [a report](../README.md#reporting-problems) |
 | The sound crackles | **Settings › Audio buffer**: one step up |
 | It gets slow after some minutes | The device is too warm. Give it air, take it out of its case |
-| Slow from the start | **Frame rate** at 30, no other app in front or behind, the right driver. On the Retroid Pocket Duo: see [the slow spells](TESTS.md#the-duos-slow-spells) |
+| Slow from the start | **Frame rate** at 30, no other app in front or behind, the right driver. On the Retroid Pocket Duo it can be slow for about ten minutes [after an update or a restart](TESTS.md#the-duos-slow-spells) |
 
 Still stuck? [Report it](../README.md#reporting-problems) with the zip from **Settings › Export logs to a file**. Never attach the game, the game pack or the title update.
 

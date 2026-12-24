@@ -25,8 +25,8 @@ Every fight in the ring that a tested device sent a log of, and what the numbers
 | Fast cores, as the device allowed | 3.2 and 2.8 GHz, nearly always | 2.8 and 2.4 GHz, always | 3.2 and 2.8 GHz cold, 2.1 and 1.8 GHz warm |
 | Android | 13 | 16 | not noted |
 | Driver | Turnip Gen8 V39 | Turnip Duo v5.1 | Turnip Gen8 V39 |
-| Builds tested | 12 to 50 | 32 to 55 | 52 |
-| Time in the ring | 2 h 41 min | 1 h 55 min | 14 min |
+| Builds tested | 12 to 50 | 32 to 56 | 52 |
+| Time in the ring | 2 h 41 min | 2 h 15 min | 14 min |
 
 ## Side by side
 
@@ -95,26 +95,37 @@ AYN Thor, build 13. Newer builds weren't measured with these:
 
 ## The Duo's slow spells
 
-Now and then the Retroid Pocket Duo is slow for a whole session, and the commentary crackles. **The cause isn't known.** It came with five builds,
-some of which had the same engine as fast ones:
+Now and then the Retroid Pocket Duo is slow, and the commentary crackles. **It isn't the build.** On December 25 build 56 was slow at first and then clean,
+in one session, without anything being changed:
 
-| Date, start | Build | Frame rate | Graphics work | Commentary breaks | Android's thread in the app |
+| Build 56, minute of the session | 1 | 2 | 3 to 6 | 7 to 17 |
+|---|---|---|---|---|
+| Commentary breaks a minute | **403** | **85** | 1 | 10 |
+| Graphics work | 29 ms | 27 ms | 26 ms | 26 ms |
+| Frame rate | 29.5 | 29.6 | 29.9 | 29.9 |
+
+That session began 6 minutes after the update was installed. What fits best is that **Android itself is busy for a while after an app was updated, or after the device was
+restarted**. It isn't proven, as an app can't see what Android does.
+
+| Date, start | Build | Before it | Frame rate | Graphics work | Commentary breaks |
 |---|---|---|---|---|---|
-| Dec 23, 09:47 | 41 | 26.7 | 34.2 ms | **775 a minute** | 5.7% |
-| Dec 23, 10:14 | 42 | 29.7 | 26.3 ms | 9 a minute | 1.1% |
-| Dec 24, 04:41 | 48 | 29.9 | 26.2 ms | 12 a minute | 1.5% |
-| Dec 24, 05:19 | 49 | 29.9 | 26.2 ms | 11 a minute | 2.0% |
-| Dec 24, 05:54 | 50 | 29.8 | 27.8 ms | **225 a minute** | 3.8% |
-| Dec 24, 06:21, after a restart | 50 | 29.8 | 27.4 ms | **229 a minute** | 3.4% |
-| Dec 24, 06:44 | 51 | 29.1 | 29.2 ms | **497 a minute** | 3.9% |
-| Dec 24, 10:46 | 52 | 29.0 | 29.8 ms | **399 a minute** | 4.0% |
-| Dec 25, 01:38 | 54 | 29.9 | 24.5 ms | 18 a minute | 1.9% |
-| Dec 25, 02:36 | 55 | 28.9 | 29.7 ms | **611 a minute** | 5.5% |
+| Dec 23, 09:47 | 41 | not noted | 26.7 | 34.2 ms | **775 a minute** |
+| Dec 23, 10:14 | 42 | not noted | 29.7 | 26.3 ms | 9 a minute |
+| Dec 24, 04:41 | 48 | updated a minute before | 29.9 | 26.2 ms | 12 a minute |
+| Dec 24, 05:19 | 49 | not noted | 29.9 | 26.2 ms | 11 a minute |
+| Dec 24, 05:54 | 50 | just updated | 29.8 | 27.8 ms | **225 a minute**, 83 in the last |
+| Dec 24, 06:21 | 50 | just restarted | 29.8 | 27.4 ms | **229 a minute** |
+| Dec 24, 06:44 | 51 | just updated | 29.1 | 29.2 ms | **497 a minute** |
+| Dec 24, 10:46 | 52 | updated and restarted, time not noted | 29.0 | 29.8 ms | **399 a minute** |
+| Dec 25, 01:38 | 54 | updated 7 hours before | 29.9 | 24.5 ms | 18 a minute |
+| Dec 25, 02:36 | 55 | updated a minute before | 28.9 | 29.7 ms | **611 a minute** |
+| Dec 25, 02:57 | 56 | updated a minute before | 29.7 | 28.6 ms | **496 in the second minute**, 0 in the last |
+| Dec 25, 03:03 | 56 | updated 6 minutes before | 29.8 | 26.5 ms | **403 in the first minute**, then 8 a minute |
 
-- **Not the reason:** heat, clocks, settings and driver were the same, and other apps weren't busier in the system's own messages.
-- **A lead:** the last column. That thread runs once per refresh of the screen, so the screen may refresh faster in the slow sessions. The log doesn't have
-  the refresh rate yet.
-- The Thor never had it, nor the Sony in its one session.
+- **What to do:** after an update or a restart, leave the Duo on for about ten minutes before playing.
+- Build 48 was clean right after its update, so it doesn't happen every time.
+- **Not the reason:** the build, heat, clocks, settings and driver.
+- The Thor never had it, nor the Sony in its two sessions.
 
 ## Heat
 
@@ -193,6 +204,7 @@ One row per build and driver; several fights with the same build are averaged. A
 | 52 | Turnip Duo v5.1 | 30 | 6.7 min | 29.0 | 20.7 | 29.8 ms | – | 321% | 79 °C, at most 84 | 1% | 399 a minute |
 | 54 | Turnip Duo v5.1 | 30 | 10.0 min | 29.9 | 29.6 | 24.5 ms | – | 304% | 72 °C, at most 80 | 0% | 18 a minute |
 | 55 | Turnip Duo v5.1 | 30 | 1.8 min | 28.9 | 26.4 | 29.7 ms | – | 323% | 67 °C, at most 73 | 0% | 611 a minute |
+| 56 | Turnip Duo v5.1 | 30 | 19.8 min | 29.8 | 28.2 | 26.9 ms | – | 295% | 78 °C, at most 87 | 0% | 63 a minute |
 
 ### Sony Xperia 1 V (XQ-DQ62)
 

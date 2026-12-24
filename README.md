@@ -66,6 +66,7 @@ Vulkan. Numbers come from the app's own logs.
 |---|---|---|---|---|
 | **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 46, profiler on | **30 FPS** in the ring, never below 29.9. 14.5 ms of graphics work per picture, CPU ~2.3 cores |
 | **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | 30 FPS, 720p, 21 ms sound buffer, build 46, profiler on | **30 FPS** in the ring (16 before build 33). 26.6 ms of graphics work per picture; 30 FPS needs 33 or less |
+| **Sony Xperia (XQ-DQ62)**, a phone | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | 30 FPS, 720p, 21 ms sound buffer, build 52 | **29.9 FPS** in the ring for 11 minutes, once 28.2; commentary nearly without breaks (17 in all). The phone slows its fast cores from 2.8 to 1.9 GHz as it warms up, and it still holds |
 
 These two are the only devices it has been tried on. Others with an Adreno graphics chip may work; on
 Mali and other chips it is untested.
@@ -147,7 +148,7 @@ was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
 | 49 | **Watching memory in larger steps:** the graphics thread makes fewer system calls | No effect on either device: something else made the steps. Build 50 is about that |
 | 50 | An experiment: memory is only looked through again when needed | 415 pieces per picture became 92, but a head turned orange. Taken out again |
 | 51 | The experiment only as a test | The head is right again. The Retroid Pocket Duo was slow and its commentary crackled with the test off, too |
-| 52 | **The experiment is gone.** The engine is build 48's | Not tried yet |
+| 52 | **The experiment is gone.** The engine is build 48's | Sony Xperia phone: 29.9 FPS, clean sound. Retroid Pocket Duo: not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

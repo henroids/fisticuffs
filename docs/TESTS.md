@@ -60,7 +60,7 @@ The engine is the same in builds 48, 52, 53, 54 and 56. Build 49 only watched me
 | Finished pictures go straight to where they are shown | 33, 35 | 24.2 → 20.9 ms | 58.4 → 37.0 ms |
 | Nothing is moved that is cleared next | 36 | 20.9 → 20.2 ms | 37.0 → 36.0 ms |
 | Clears without moving pictures there and back | 40 | 19.8 → 18.3 ms | 36.2 → 32.9 ms |
-| The ring is drawn once, not three times | 41 | 18.3 → 15.5 ms | hidden by a slow spell |
+| The ring is drawn once, not three times | 41 | 18.3 → 15.5 ms | hidden by the screen at 120 Hz |
 | All parts of a picture are copied the short way | 42 | 15.5 → 14.9 ms | 32.9 → 26.3 ms, with build 41 |
 
 ## Drivers compared
@@ -95,37 +95,39 @@ AYN Thor, build 13. Newer builds weren't measured with these:
 
 ## The Duo's slow spells
 
-Now and then the Retroid Pocket Duo is slow, and the commentary crackles. **It isn't the build.** On December 25 build 56 was slow at first and then clean,
-in one session, without anything being changed:
+**Set the Retroid Pocket Duo's screen to 60 Hz.** At 120 Hz the game is slower there and the commentary crackles. It took from December 23 to 25 to find, because the log doesn't
+have the refresh rate, and builds were blamed for it.
 
-| Build 56, minute of the session | 1 | 2 | 3 to 6 | 7 to 17 |
-|---|---|---|---|---|
-| Commentary breaks a minute | **403** | **85** | 1 | 10 |
-| Graphics work | 29 ms | 27 ms | 26 ms | 26 ms |
-| Frame rate | 29.5 | 29.6 | 29.9 | 29.9 |
+The proof is one session with build 56. The owner switched the screen from 120 to 60 Hz during a fight, at about 03:05:30:
 
-That session began 6 minutes after the update was installed. What fits best is that **Android itself is busy for a while after an app was updated, or after the device was
-restarted**. It isn't proven, as an app can't see what Android does.
+| Every 10 seconds in the ring | 120 Hz, the last 2 minutes before | 60 Hz, the 14 minutes after |
+|---|---|---|
+| Commentary breaks | 28 to 108 | 0 to 4 |
+| a minute | **more than 400** | **8** |
+| Frame rate, average | 29.5 | 29.9 |
+| Graphics work per picture | 28.4 ms | 26.2 ms |
+| App's main thread (`SDLThread`) | about 21% of a core | about 11% |
 
-| Date, start | Build | Before it | Frame rate | Graphics work | Commentary breaks |
+The game makes 30 pictures a second either way. At 120 Hz the Duo puts each on the screen four times instead of twice, and has no power to spare for that.
+
+These sessions have the same signs (many breaks, the main thread at about 20%). The refresh rate of the others wasn't noted, so for them it is what fits, not what was seen:
+
+| Date, start | Build | Frame rate | Graphics work | Commentary breaks | Fits |
 |---|---|---|---|---|---|
-| Dec 23, 09:47 | 41 | not noted | 26.7 | 34.2 ms | **775 a minute** |
-| Dec 23, 10:14 | 42 | not noted | 29.7 | 26.3 ms | 9 a minute |
-| Dec 24, 04:41 | 48 | updated a minute before | 29.9 | 26.2 ms | 12 a minute |
-| Dec 24, 05:19 | 49 | not noted | 29.9 | 26.2 ms | 11 a minute |
-| Dec 24, 05:54 | 50 | just updated | 29.8 | 27.8 ms | **225 a minute**, 83 in the last |
-| Dec 24, 06:21 | 50 | just restarted | 29.8 | 27.4 ms | **229 a minute** |
-| Dec 24, 06:44 | 51 | just updated | 29.1 | 29.2 ms | **497 a minute** |
-| Dec 24, 10:46 | 52 | updated and restarted, time not noted | 29.0 | 29.8 ms | **399 a minute** |
-| Dec 25, 01:38 | 54 | updated 7 hours before | 29.9 | 24.5 ms | 18 a minute |
-| Dec 25, 02:36 | 55 | updated a minute before | 28.9 | 29.7 ms | **611 a minute** |
-| Dec 25, 02:57 | 56 | updated a minute before | 29.7 | 28.6 ms | **496 in the second minute**, 0 in the last |
-| Dec 25, 03:03 | 56 | updated 6 minutes before | 29.8 | 26.5 ms | **403 in the first minute**, then 8 a minute |
+| Dec 23, 09:47 | 41 | 26.7 | 34.2 ms | **775 a minute** | 120 Hz |
+| Dec 23, 10:14 | 42 | 29.7 | 26.3 ms | 9 a minute | 60 Hz |
+| Dec 24, 04:41 | 48 | 29.9 | 26.2 ms | 12 a minute | 60 Hz |
+| Dec 24, 05:19 | 49 | 29.9 | 26.2 ms | 11 a minute | 60 Hz |
+| Dec 24, 05:54 | 50 | 29.8 | 27.8 ms | **225 a minute** | 120 Hz |
+| Dec 24, 06:21 | 50 | 29.8 | 27.4 ms | **229 a minute** | 120 Hz |
+| Dec 24, 06:44 | 51 | 29.1 | 29.2 ms | **497 a minute** | 120 Hz |
+| Dec 24, 10:46 | 52 | 29.0 | 29.8 ms | **399 a minute** | 120 Hz |
+| Dec 25, 01:38 | 54 | 29.9 | 24.5 ms | 18 a minute | 60 Hz |
+| Dec 25, 02:36 | 55 | 28.9 | 29.7 ms | **611 a minute** | 120 Hz |
+| Dec 25, 02:57 | 56 | 29.7 | 28.6 ms | **167 a minute** | 120 Hz, at least at first |
 
-- **What to do:** after an update or a restart, leave the Duo on for about ten minutes before playing.
-- Build 48 was clean right after its update, so it doesn't happen every time.
-- **Not the reason:** the build, heat, clocks, settings and driver.
-- The Thor never had it, nor the Sony in its two sessions.
+- Builds 50, 51, 52 and 55 were therefore judged too harshly for speed and sound. The orange head of build 50 was real.
+- The Thor and the Sony never showed it.
 
 ## Heat
 

@@ -18,7 +18,7 @@ Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and
 
 | Topic | Where it stands |
 |---|---|
-| **The Duo's slow spells** | Not the build: build 56 was slow for two minutes and then clean in the same session. They come after an update or a restart, probably while Android is busy (`docs/TESTS.md`). **So judge a build on the Duo only from a fight 10 minutes or more after its installation,** and builds 50, 51, 52 and 55 were judged too early for speed and sound (50's orange head is real) |
+| **The Duo's slow spells** | **Solved: the screen at 120 Hz.** The owner switched to 60 Hz in the middle of a session and they stopped at that moment (`docs/TESTS.md`). In a log they show as `SDLThread` at about 20% in the ring instead of 11%. Judge builds on the Duo at 60 Hz only; builds 50, 51, 52 and 55 were judged at 120. Offered to the owner: the app asks Android for 60 Hz during the game, and writes the refresh rate into the log |
 | Sound | No gaps. The Thor refuses Android's low-latency mode. The owner likes "Punch sound: Fleshy" |
 | Crash and lost sound (build 14) | Memory barriers compiled in since the pack of build 17. Not seen again |
 | Freeze when skipping the break between rounds (build 23) | `rwfilesys` writes to address 0 right after the replay files are deleted. Cause unknown: read `[FNC-FAULT]` when it happens again |
@@ -480,7 +480,7 @@ logs. Report FPS and load per variant with device/driver/settings.
 group the changes, push results and docs together with the next build, and look at a running build once or twice instead of every half minute. Without GitHub: a git bundle, `bash scripts/build.sh app` on his PC,
 and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloads\App updates\fisticuffs\logs`). His other two apps are to use the same window.
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
-- `wake-one.patch` (build 55) was taken out for a slow spell it probably didn't cause. It may be tried again if he wants less processor load.
+- `wake-one.patch` (build 55) was taken out for the slow screen setting, which it had nothing to do with. It may be tried again if he wants less processor load.
 - **Parked by the owner, "might be worth revisiting later": the memory saving of build 50** (about 2% on the Thor, nothing on the Duo). When he asks for it, safely: (1) only for
   shapes, the vertex and index requests in `primitive_processor.cpp` and `command_processor.cpp`; texture loads (`texture/cache.cpp`) and copies upload what they need anew, as now; (2) without
   `watch-ahead.patch`; (3) with build 50's check for missed writes; (4) while the game loads, every picture is copied back to its memory, never left out; (5) as a switch that is off. It

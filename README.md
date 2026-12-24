@@ -79,7 +79,7 @@ In a fight in the ring: 30 FPS limit, 720p, referee hidden, profiler on.
 | Temperature, average and most | 71, 91 °C | 72, 80 °C | 67, 76 °C |
 | Sound missing | 0% | 0% | 0% |
 | Short breaks in the commentary | 4 a minute | 18 a minute | 2 a minute |
-| To know | Room to spare | Can be [slow just after an update](docs/TESTS.md#the-duos-slow-spells) | Slows its processor down when warm |
+| To know | Room to spare | [Needs its screen at 60 Hz](docs/TESTS.md#the-duos-slow-spells) | Slows its processor down when warm |
 
 These are the only devices it has been tried on. Others with an Adreno graphics chip may work; on Mali and other chips it is untested.
 
@@ -141,8 +141,8 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 52 | **The experiment is gone.** The engine is build 48's | Sony Xperia 1 V: 29.9 FPS, clean sound. Retroid Pocket Duo: still slow, 29.0 FPS, lowest 20.7, the commentary crackles |
 | 53 | **Build 48 again**, exactly, under a new number | Not released: GitHub was not available. Build 54 has the same engine |
 | 54 | **Updates from your own PC, and logs to it**, over Wi-Fi and without GitHub. The engine is build 48's | **Retroid Pocket Duo: fast again.** 29.9 FPS over 10 minutes in the ring, lowest 29.6, clean commentary; its logs reach the PC over Wi-Fi |
-| 55 | **Less processor work:** a new job wakes one sleeping helper thread, not all of them | Retroid Pocket Duo: slow again, 28.9 FPS, the commentary crackles. Taken out |
-| 56 | **Build 54 again**, exactly, under a new number | **The current version.** Retroid Pocket Duo: 16 minutes in the ring, slow for the first two, then **29.9 FPS** and 26 ms with a clean commentary |
+| 55 | **Less processor work:** a new job wakes one sleeping helper thread, not all of them | Retroid Pocket Duo: 28.9 FPS and a crackling commentary, so it was taken out. Later found: that was the screen at 120 Hz |
+| 56 | **Build 54 again**, exactly, under a new number | **The current version.** Retroid Pocket Duo: **29.9 FPS** and 26 ms for 14 minutes with a clean commentary, once the screen was at 60 Hz instead of 120 |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -306,8 +306,8 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 Seen on the test devices, or not finished:
 
-- **The Retroid Pocket Duo can be slow for the first minutes after an update or a restart:** 27 to 29 FPS, and the commentary crackles. It goes away by itself; give it
-  about ten minutes. Probably Android is busy then. [The numbers](docs/TESTS.md#the-duos-slow-spells).
+- **On the Retroid Pocket Duo, set the screen to 60 Hz.** At 120 Hz the game runs at 27 to 29 FPS there and the commentary crackles.
+  [The numbers](docs/TESTS.md#the-duos-slow-spells).
 - **The commentary breaks off for about 5 ms** now and then: 2 to 18 times a minute, most on the Duo.
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.

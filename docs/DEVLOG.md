@@ -29,9 +29,9 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 ## Build 56
 
 - **Build 54's code, exactly** (owner: "just give me exactly what we had in build 54. That seems to be the sweet spot"). `wake-one.patch` is out; only the build number differs.
-- **Result, Duo, two sessions, 20 minutes in the ring:** slow and crackling at first, then clean for 15 minutes: 29.9 FPS, 26 ms, 8 breaks a minute. Same build, same session, so the slow spells
-  aren't made by a build. They fit the time after an update or a restart ([TESTS.md](TESTS.md#the-duos-slow-spells)). The lead with the refresh rate (build 55) is weaker now: `SDLActivity`'s
-  load falls together with everything else.
+- **Result, Duo, two sessions, 20 minutes in the ring: the cause of the slow spells is found.** Slow and crackling at first, then clean from one moment to the next: 29.9 FPS, 26 ms, 8 breaks a
+  minute. The owner: "I think it runs better on one over the other", 60 Hz or 120 Hz, and he had switched to 60 at that time. No build made the Duo slow; the screen at 120 Hz did
+  ([TESTS.md](TESTS.md#the-duos-slow-spells)).
 - **After it, without a new build of the app** (owner: clean code, a very detailed install guide, all test results): `docs/INSTALL.md` and `docs/TESTS.md` are new, and
   `tools/log_summary.py --fights` makes the tables from the log zips.
 - **A new user could not build the game pack:** since build 31 the build wanted the recompiled code of a pack from before title update 2, which only the owner's PC has. The two addresses

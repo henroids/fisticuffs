@@ -9,8 +9,8 @@ All numbers are from the app's own logs, in a fight in the ring, at the game's o
 
 | | Build 30, 32 | 34 | 35 | 36 | 40 | 41 | 42 | 49, 54 |
 |---|---|---|---|---|---|---|---|---|
-| **Retroid Pocket Duo**, frame rate | 16.3 | 19.5 | 24.7 | 25.5 | 27.8 | slow spell | 29.7 | **29.9** |
-| graphics time per picture | 58.4 ms | 48.5 ms | 37.0 ms | 36.0 ms | 32.9 ms | slow spell | 26.3 ms | **24.5 ms** |
+| **Retroid Pocket Duo**, frame rate | 16.3 | 19.5 | 24.7 | 25.5 | 27.8 | screen at 120 Hz | 29.7 | **29.9** |
+| graphics time per picture | 58.4 ms | 48.5 ms | 37.0 ms | 36.0 ms | 32.9 ms | screen at 120 Hz | 26.3 ms | **24.5 ms** |
 | **AYN Thor**, frame rate (limit: 30) | 29.9 | | 29.9 | 29.9 | 29.9 | 30.0 | 29.9 | **29.9** |
 | graphics time per picture | 24.2 ms | | 20.9 ms | 20.2 ms | 18.3 ms | 15.5 ms | 14.9 ms | **14.6 ms** |
 | graphics chip busy | 76% | | 69% | 67% | 61% | 53% | 51% | **50%** |

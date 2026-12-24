@@ -68,7 +68,7 @@ Vulkan. Numbers come from the app's own logs.
 | **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | 30 FPS, 720p, 21 ms sound buffer, build 46, profiler on | **30 FPS** in the ring (16 before build 33). 26.6 ms of graphics work per picture; 30 FPS needs 33 or less |
 | **Sony Xperia (XQ-DQ62)**, a phone | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | 30 FPS, 720p, 21 ms sound buffer, build 52 | **29.9 FPS** in the ring for 11 minutes, once 28.2; commentary nearly without breaks (17 in all). The phone slows its fast cores from 2.8 to 1.9 GHz as it warms up, and it still holds |
 
-These two are the only devices it has been tried on. Others with an Adreno graphics chip may work; on
+These three are the only devices it has been tried on. Others with an Adreno graphics chip may work; on
 Mali and other chips it is untested.
 
 ### What the settings cost

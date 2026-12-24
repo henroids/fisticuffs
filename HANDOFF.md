@@ -13,12 +13,12 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 56, which is build 54's code):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
+**Status (build 57: build 54's code, and the screen at 60 Hz):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
 Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
 |---|---|
-| **The Duo's slow spells** | **Solved: the screen at 120 Hz.** The owner switched to 60 Hz in the middle of a session and they stopped at that moment (`docs/TESTS.md`). In a log they show as `SDLThread` at about 20% in the ring instead of 11%. Judge builds on the Duo at 60 Hz only; builds 50, 51, 52 and 55 were judged at 120. Offered to the owner: the app asks Android for 60 Hz during the game, and writes the refresh rate into the log |
+| **The Duo's slow spells** | **Solved: the screen at 120 Hz.** The owner switched to 60 Hz in the middle of a session and they stopped at that moment (`docs/TESTS.md`). In a log they show as `SDLThread` at about 20% in the ring instead of 11%. Judge builds on the Duo at 60 Hz only; builds 50, 51, 52 and 55 were judged at 120. Build 57 asks Android for 60 Hz during the game and writes the real rate to `runs/<run>/screen.log` (`ScreenRate`): check that it works on the Duo with 120 Hz set in Android |
 | Sound | No gaps. The Thor refuses Android's low-latency mode. The owner likes "Punch sound: Fleshy" |
 | Crash and lost sound (build 14) | Memory barriers compiled in since the pack of build 17. Not seen again |
 | Freeze when skipping the break between rounds (build 23) | `rwfilesys` writes to address 0 right after the replay files are deleted. Cause unknown: read `[FNC-FAULT]` when it happens again |

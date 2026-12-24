@@ -223,7 +223,6 @@ that you may, but don't have to.
 | Frame rate | 30 | 30 | 30 |
 | Upscaling | FSR 1 | FSR 1 | FSR 1 |
 | Audio buffer | 11 ms | **21 ms** | **21 ms** |
-| The device's screen, in Android's display settings | As it comes | **60 Hz** | As it comes |
 | Everything else | As it comes | As it comes | As it comes |
 
 What every setting does is in the [settings guide](../README.md#settings-guide).
@@ -259,7 +258,7 @@ What every setting does is in the [settings guide](../README.md#settings-guide).
 | Wrong colours | Switch **Direct picture copies** off, then **Draw the scene once**, both under **Settings › Advanced**. Which one helped is worth [a report](../README.md#reporting-problems) |
 | The sound crackles | **Settings › Audio buffer**: one step up |
 | It gets slow after some minutes | The device is too warm. Give it air, take it out of its case |
-| Slow from the start | **Frame rate** at 30, no other app in front or behind, the right driver. On the Retroid Pocket Duo, [set the screen to 60 Hz](TESTS.md#the-duos-slow-spells) |
+| Slow from the start | **Frame rate** at 30, no other app in front or behind, the right driver. The screen at 60 Hz: the app asks for it, but you can also set it in Android's display settings. [Why](TESTS.md#the-duos-slow-spells) |
 
 Still stuck? [Report it](../README.md#reporting-problems) with the zip from **Settings › Export logs to a file**. Never attach the game, the game pack or the title update.
 

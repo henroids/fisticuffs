@@ -54,6 +54,7 @@ public class GameActivity extends SDLActivity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private FramePerformance framePerformance;
+    private ScreenRate screenRate;
     private Ui.Stats fpsView;
     private DeviceStats deviceStats;
     private long fpsLastCount = -1;
@@ -177,7 +178,7 @@ public class GameActivity extends SDLActivity {
         // Before the game opens its log.
         RunArchive.startRun(this, appInfo(this));
         super.onCreate(savedInstanceState);
-        requestFrameGenerationRefreshRate();
+        screenRate = new ScreenRate(this);
         framePerformance = FramePerformance.create(this,
                 GameSettings.get(this, GameSettings.FRAME_RATE, 30), GameActivity::swapCount);
         String touch = touchControls(this);
@@ -370,23 +371,6 @@ public class GameActivity extends SDLActivity {
         handler.postDelayed(this::updateFps, FPS_INTERVAL_MS);
     }
 
-    /**
-     * With frame generation on, the presenter shows the generated and the game
-     * frame a display refresh apart, so the display should refresh at
-     * (generated + 1) x the game's frame rate: 60 Hz for 2x at 30 fps.
-     */
-    private void requestFrameGenerationRefreshRate() {
-        int generated = GameSettings.get(this, GameSettings.FRAME_GENERATION, 0);
-        if (generated <= 0 || !FrameGeneration.hasDll(this)) {
-            return;
-        }
-        float rate = GameSettings.get(this, GameSettings.FRAME_RATE, 30) * (generated + 1);
-        android.view.WindowManager.LayoutParams params = getWindow().getAttributes();
-        params.preferredRefreshRate = rate;
-        getWindow().setAttributes(params);
-        Log.i("FNCReborn", "Frame generation: display refresh rate " + rate + " Hz requested");
-    }
-
     /** App version, device, chip, Android version, GPU and GPU driver, for the log. */
     static String appInfo(Context context) {
         String version;
@@ -450,12 +434,14 @@ public class GameActivity extends SDLActivity {
     protected void onStart() {
         super.onStart();
         setPaused(false);
+        screenRate.start();
     }
 
     @Override
     protected void onStop() {
         // Quitting needs the game's threads.
         setPaused(!isFinishing());
+        screenRate.stop();
         super.onStop();
     }
 

@@ -26,6 +26,14 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 57
+
+- **60 Hz while the game is open** (owner: "yeah do that"), because the Duo was slow with its screen at 120 Hz. `ScreenRate` picks the screen's own mode with 60 Hz and the same
+  resolution (`preferredDisplayModeId`); Android goes back to the user's setting when the game is closed or in the background. For a limit of 40 or 120 FPS it asks for 120 Hz, for 50 for nothing,
+  and with frame generation for the generated rate, as before.
+- **The refresh rate is in the log:** `runs/<run>/screen.log` says what the screen can do, what was asked for, and the real rate at the start and after every change.
+- Nothing else changed. To look for: does `screen.log` say 60 Hz on the Duo with 120 Hz set in Android, is `SDLThread` at about 11% in the ring, and does the Thor need less.
+
 ## Build 56
 
 - **Build 54's code, exactly** (owner: "just give me exactly what we had in build 54. That seems to be the sweet spot"). `wake-one.patch` is out; only the build number differs.

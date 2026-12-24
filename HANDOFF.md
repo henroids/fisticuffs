@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 57: build 54's code, and the screen at 60 Hz):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
+**Status (build 58: build 54's code, the screen at 60 Hz, and the processor test, which is off):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
 Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
@@ -27,7 +27,7 @@ Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and
 | Story fighters unlocked (owner's request) | Works, 16 of them. `fnc_unlock.cpp`: fighters in `boxer_unlockable`. What was sold comes from his own packages; the Legends Pack also needs its commentary files unpacked (see that project's notes) |
 | Stutters | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
 | Graphics work | Copies, moves, clears and the three strips are done (`docs/PERFORMANCE.md`). What remains: an own renderer (5.4) |
-| Processor | The job threads spend a third of their time in the system's sleep and wake calls. `wake-one.patch` (build 55) is out, but probably wasn't guilty |
+| Processor | The job threads spend a third of their time in the system's sleep and wake calls. Build 58 has two savings as a live test in the Back pop-up: A `refresh-when-needed.patch`, B `wake-one.patch` |
 | With the next game pack | `project/src/fnc_perf_log.cpp` asks for the graphics load again and again where the device refuses it; stop after the first refusal, as in `DeviceStats` of build 52 |
 
 Every round
@@ -480,11 +480,9 @@ logs. Report FPS and load per variant with device/driver/settings.
 group the changes, push results and docs together with the next build, and look at a running build once or twice instead of every half minute. Without GitHub: a git bundle, `bash scripts/build.sh app` on his PC,
 and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloads\App updates\fisticuffs\logs`). His other two apps are to use the same window.
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
-- `wake-one.patch` (build 55) was taken out for the slow screen setting, which it had nothing to do with. It may be tried again if he wants less processor load.
-- **Parked by the owner, "might be worth revisiting later": the memory saving of build 50** (about 2% on the Thor, nothing on the Duo). When he asks for it, safely: (1) only for
-  shapes, the vertex and index requests in `primitive_processor.cpp` and `command_processor.cpp`; texture loads (`texture/cache.cpp`) and copies upload what they need anew, as now; (2) without
-  `watch-ahead.patch`; (3) with build 50's check for missed writes; (4) while the game loads, every picture is copied back to its memory, never left out; (5) as a switch that is off. It
-  becomes the default only if on the Duo the heads are right near and far in several fights and the commentary breaks no more often than with the switch off.
+- **Build 58's processor test** (Back pop-up: Off, A, B, A + B) waits for his fights. Compare the stretches between the `[FNC-TEST]` lines of one session: load, `[FNC-GPU]` time, breaks per minute.
+  What is better on the Duo **and** no worse on the Thor becomes the default, with his word; what isn't goes out again, with its part of the switch. A is only for shapes; textures are never kept
+  (build 50 kept them, and a head turned orange). For A the heads must be right near and far in several fights.
 
 **The owner's rule for all changes:** a fix that one device needs and that hurts another goes on that device only (as `GpuDriver.shaderDebug`, Adreno 722). What helps, or
 doesn't hurt, is the default everywhere. So measure each change on both.

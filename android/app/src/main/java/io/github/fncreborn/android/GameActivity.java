@@ -21,6 +21,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
@@ -38,6 +39,9 @@ public class GameActivity extends SDLActivity {
 
     /** Stops the game while it can't be seen (librexruntime.so, clock.cpp). */
     private static native void nativeSetPaused(boolean paused);
+
+    /** Which of SAVINGS is on (librexruntime.so, clock.cpp). */
+    private static native void nativeSetSaving(int saving);
 
     /** Writes the profile in recording builds (FNC_PGO=generate); a no-op otherwise. */
     private static native void nativeWriteProfile();
@@ -63,6 +67,11 @@ public class GameActivity extends SDLActivity {
     private boolean selectHeld;
     private boolean startHeld;
     private Dialog quitDialog;
+
+    // The processor test: two ways to save work, to be compared in the same fight. Each
+    // start of the game begins with "Off".
+    private static final String[] SAVINGS = {"Off", "A", "B", "A + B"};
+    private int saving;
 
     // Frame rate counter: off, the frame rate, or the frame rate with CPU and
     // GPU load and temperatures.
@@ -298,6 +307,10 @@ public class GameActivity extends SDLActivity {
         panel.addView(Ui.text(this, "The game closes. A fight in progress is lost.", 14, Ui.MUTED));
         quitDialog = new Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
         View stay = Ui.button(this, panel, "Keep playing", false, v -> quitDialog.dismiss());
+        Ui.button(this, panel, savingLabel(), false, v -> {
+            setSaving((saving + 1) % SAVINGS.length);
+            ((Button) v).setText(savingLabel());
+        });
         Ui.button(this, panel, "Quit to menu", false, v -> {
             quitDialog.dismiss();
             quitToLauncher();
@@ -310,6 +323,22 @@ public class GameActivity extends SDLActivity {
                 FrameLayout.LayoutParams.MATCH_PARENT);
         hideSystemBars(quitDialog.getWindow());
         stay.requestFocus();
+    }
+
+    private String savingLabel() {
+        return "Processor test: " + SAVINGS[saving];
+    }
+
+    private void setSaving(int next) {
+        try {
+            nativeSetSaving(next);
+        } catch (UnsatisfiedLinkError e) {
+            return;  // The runtime is not loaded yet.
+        }
+        saving = next;
+        if (fpsView != null) {
+            fpsView.set("TEST", SAVINGS[saving]);
+        }
     }
 
     private static void hideSystemBars(Window window) {

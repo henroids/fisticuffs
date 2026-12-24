@@ -26,6 +26,15 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 58
+
+- **The processor test** (owner: "build them in as a toggle or a test, so I can test them one by one back to back"). Back, then "Processor test": Off, A, B, A + B. It works at once, in the
+  same fight (`GameActivity.nativeSetSaving`, `processor-test.patch`), and is off at every start. The stats box shows it as TEST, the log as `[FNC-TEST] processor test: 0` to `3`.
+- **A, memory** (`refresh-when-needed.patch`): build 50's saving, but only for shapes. Textures are looked through every frame as before, because of build 50's orange head. Starts to work 300 frames
+  after the game last took graphics memory, so give it 10 seconds. Tested with the engine's own code against random writes: 500,000 requests, none outdated, 45% fewer pages uploaded.
+- **B, threads** (`wake-one.patch`): build 55's. Tested while being switched 20,000 times a second: 150,000 jobs and as many events, none lost.
+- To look for: load and breaks per minute between the `[FNC-TEST]` lines of one session, on the Duo and the Thor; heads near and far with A.
+
 ## Build 57
 
 - **60 Hz while the game is open** (owner: "yeah do that"), because the Duo was slow with its screen at 120 Hz. `ScreenRate` picks the screen's own mode with 60 Hz and the same

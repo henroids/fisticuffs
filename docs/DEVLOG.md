@@ -26,6 +26,18 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 55
+
+- **The graphics thread on the fastest core: not built, the logs answer it.** In build 54's fight on the Duo the thread was on the fastest core in 24 of 60 samples:
+  29.92 FPS, and 29.92 in the others. It needs 38% of a core on either kind.
+- **SDK `b20cd66` (descriptors used again) and `1a8d419` (locks handed over): not moved here.** Descriptors hardly show in the graphics thread's profile, and the game's threads
+  almost never wait for a lock (138 of some 60,000 samples).
+- **What does show:** 37% of the four job threads' time goes to the system's sleep and wake calls, about half a core together. They wait for events and jobs, and the SDK woke
+  **every** waiting thread for each one, then once more when one of them took it. New: `wake-one.patch` wakes one. An event that stays set still wakes all.
+- **Test** (two cores, the engine's own code): queue with five helpers 57 to 23 us of processor time per job, event 58 to 24 us, sleeps per job 6.4 to 2.0. With one helper no
+  difference. 200,000 jobs with single, alertable, short and several-at-once waits: none lost.
+- **To look for in the log:** the share of `syscall` in the job threads (37%), the app's load (Duo 304%, Thor 221 to 228%), the breaks in the commentary.
+
 ## Build 54
 
 - **Updates from the owner's PC, and logs to it** (owner: "let's just auto update from my PC then"; his GitHub account was suspended right after build 53 was pushed).

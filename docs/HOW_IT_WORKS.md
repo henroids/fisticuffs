@@ -198,6 +198,7 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Free handles** (`free-handles.patch`). The search for a free handle begins at the lowest free one.
 - **The table's own lock** (`table-lock.patch`). Events, files and threads are looked up under a lock of their own, not the engine's
   global one, which the graphics thread holds while it protects memory.
+- **Wake one** (`wake-one.patch`). An event or a job wakes one waiting thread, not every one that waits for it.
 - **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same
   target. It used to go on in the move's, which lacks the other targets.
 - **Less processor work** (`less-processor-work.patch`). Fewer locks, registers copied in runs, and a calmer

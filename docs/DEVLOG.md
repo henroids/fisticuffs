@@ -34,7 +34,9 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
   One port, 28654, open for the own network only and only while the window is open.
 - **Logs** go to `Downloads\App updates\fisticuffs\logs` while the window is open; otherwise to GitHub if there is a key. What wasn't sent goes the next time the app opens.
 - One window for all of the owner's apps: every project has its folder and carries the same `home-share.ps1`. Tested here with the app's own class against the script's C# part
-  (30 MB there, 3 MB back, wrong names refused). Not tested: Windows itself, its firewall and a real Wi-Fi.
+  (30 MB there, 3 MB back, wrong names refused).
+- **Result:** the owner's PC built the app in under 3 minutes, and the Duo's logs arrived there over his Wi-Fi. The Duo ran only the menus for 40 seconds, so nothing about the speed yet.
+  Not seen yet: an update over Wi-Fi. GitHub cleared the account the same day; this build is released there, too.
 - The engine and everything that runs during a fight are build 48's, as in build 53, which was never tried: the test of build 53 below is done with this build.
 
 ## Build 53

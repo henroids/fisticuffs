@@ -163,7 +163,8 @@ The same work takes more of a slower core, so the CPU number rises while the fra
 | 52 | **The experiment is gone.** The engine is build 48's | Sony Xperia 1 V: 29.9 FPS, clean sound. Retroid Pocket Duo: still slow, 29.0 FPS, lowest 20.7, the commentary crackles |
 | 53 | **Build 48 again**, exactly, under a new number | Not released: GitHub was not available. Build 54 has the same engine |
 | 54 | **Updates from your own PC, and logs to it**, over Wi-Fi and without GitHub. The engine is build 48's | **Retroid Pocket Duo: fast again.** 29.9 FPS over 10 minutes in the ring, lowest 29.6, clean commentary; its logs reach the PC over Wi-Fi |
-| 55 | **Less processor work:** a new job wakes one sleeping helper thread, not all of them | Not tried yet |
+| 55 | **Less processor work:** a new job wakes one sleeping helper thread, not all of them | Retroid Pocket Duo: slow again, 28.9 FPS, the commentary crackles. Taken out |
+| 56 | **Build 54 again**, exactly, under a new number | Build 54 is the owner's pick for the Retroid Pocket Duo |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

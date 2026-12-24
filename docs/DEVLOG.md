@@ -26,6 +26,10 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 56
+
+- **Build 54's code, exactly** (owner: "just give me exactly what we had in build 54. That seems to be the sweet spot"). `wake-one.patch` is out; only the build number differs.
+
 ## Build 55
 
 - **The graphics thread on the fastest core: not built, the logs answer it.** In build 54's fight on the Duo the thread was on the fastest core in 24 of 60 samples:
@@ -37,6 +41,13 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - **Test** (two cores, the engine's own code): queue with five helpers 57 to 23 us of processor time per job, event 58 to 24 us, sleeps per job 6.4 to 2.0. With one helper no
   difference. 200,000 jobs with single, alertable, short and several-at-once waits: none lost.
 - **To look for in the log:** the share of `syscall` in the job threads (37%), the app's load (Duo 304%, Thor 221 to 228%), the breaks in the commentary.
+
+- **Result, Duo, under 2 minutes in the ring: slow, and taken out.** 28.9 FPS, lowest 26.4, 29.7 ms of graphics work, 1121 breaks in the commentary, app load 323%.
+- **But these are the signs of builds 50 to 52, and of build 41 on December 23** (26.7 FPS, 34.2 ms, about 775 breaks a minute), 28 minutes before a clean fight with build 42. Build 52's engine
+  was build 48's plus a log line. So the state seems to come and go on the Duo; whether a build sets it off is not proven.
+- **What goes with it in every fight since build 41:** Android's own thread in our app (`SDLActivity`) needs 3.4 to 5.7% of a core in the slow fights and 1.1 to 2.0% in the clean ones (one short
+  clean fight had 3.5%). It runs once per refresh of the screen, so the screen may refresh faster then. The refresh rate isn't in the log. Ruled out: other apps' activity (as many system messages
+  in both), clocks, heat, settings, driver.
 
 ## Build 54
 

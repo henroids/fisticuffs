@@ -39,7 +39,9 @@ fork: turn on Actions, run `bash scripts/make-signing-key.sh` once and save the 
 
 On your own PC, without GitHub: `bash scripts/build.sh app`. It signs with
 `~/fisticuffs-signing.keystore` (another one: `FNC_KEYSTORE=`), so the app installs over the released one,
-and puts `Fisticuffs-<build>.apk` in your Windows Downloads folder. The script deletes an APK that has the game's code in it.
+puts `Fisticuffs-<build>.apk` in your Windows Downloads folder and opens a window that shares it with
+your devices: open Fisticuffs on the same Wi-Fi and tap the version number. To share it again later, open
+`Downloads\App updates\App updates.cmd`. The script deletes an APK that has the game's code in it.
 
 ## Troubleshooting
 

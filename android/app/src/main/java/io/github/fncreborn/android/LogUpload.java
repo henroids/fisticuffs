@@ -15,9 +15,11 @@ import java.util.List;
 import javax.net.ssl.HttpsURLConnection;
 
 /**
- * Sends the logs to the owner's private repository on GitHub. Off until he
- * pastes a fine-grained key that can write to that repository only; the key
- * stays in the app's private storage. What is sent is what "Export logs" saves.
+ * Sends the logs to the owner's PC when its window is open on the same Wi-Fi
+ * (PcShare), and otherwise to his private repository on GitHub if he pasted a
+ * fine-grained key that can write to that repository only; the key stays in the
+ * app's private storage. Off until he turns it on. What is sent is what "Export
+ * logs" saves.
  */
 final class LogUpload {
     static final String REPO = "henroids/fisticuffs-logs";
@@ -31,12 +33,16 @@ final class LogUpload {
     }
 
     static boolean on(Context context) {
+        return prefs(context).getBoolean("on", hasKey(context));
+    }
+
+    static boolean hasKey(Context context) {
         return !prefs(context).getString("key", "").isEmpty();
     }
 
-    /** Sets the key; an empty one turns sending off. */
-    static void setKey(Context context, String key) {
-        prefs(context).edit().putString("key", key).remove("sent").apply();
+    /** Turns sending on or off; without a key only the PC gets logs. */
+    static void set(Context context, boolean on, String key) {
+        prefs(context).edit().putBoolean("on", on).putString("key", key).remove("sent").apply();
     }
 
     /** The newest run and how long its log is; changes when there is something new to send. */
@@ -72,8 +78,21 @@ final class LogUpload {
         ByteArrayOutputStream zip = new ByteArrayOutputStream();
         LogExporter.export(context, appInfo, zip, after);
         String name = LogExporter.fileName();
+        PcShare pc = PcShare.find();
+        if (pc != null) {
+            pc.sendLog(name, zip.toByteArray());
+        } else if (hasKey(context)) {
+            sendToGitHub(context, name, zip.toByteArray());
+        } else {
+            throw new IOException("the App updates window on your PC isn't open, "
+                    + "or the PC isn't on this Wi-Fi.");
+        }
+        prefs(context).edit().putString("sent", newest).apply();
+    }
+
+    private static void sendToGitHub(Context context, String name, byte[] zip) throws IOException {
         byte[] body = ("{\"message\":\"" + name + "\",\"content\":\""
-                + Base64.encodeToString(zip.toByteArray(), Base64.NO_WRAP) + "\"}")
+                + Base64.encodeToString(zip, Base64.NO_WRAP) + "\"}")
                 .getBytes(StandardCharsets.UTF_8);
         HttpsURLConnection http = (HttpsURLConnection) new URL("https://api.github.com/repos/"
                 + REPO + "/contents/logs/" + name).openConnection();
@@ -101,6 +120,5 @@ final class LogUpload {
         } finally {
             http.disconnect();
         }
-        prefs(context).edit().putString("sent", newest).apply();
     }
 }

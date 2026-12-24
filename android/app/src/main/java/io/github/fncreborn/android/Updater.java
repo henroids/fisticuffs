@@ -29,7 +29,8 @@ import java.util.regex.Pattern;
 import javax.net.ssl.HttpsURLConnection;
 
 /**
- * Updates the app from this repository's GitHub releases, which
+ * Updates the app from the owner's PC when it shares one on the same Wi-Fi, and
+ * otherwise from this repository's GitHub releases, which
  * .github/workflows/release-app.yml makes: tag f&lt;build&gt;, one APK without any
  * game code. Android itself refuses an APK signed with another key.
  */
@@ -49,6 +50,7 @@ final class Updater {
         String notes;
         /** The game pack it needs, "" when the release does not say. */
         String packAbi;
+        private PcShare pc;
         private String url;
         private String sha256;
         private long size;
@@ -56,6 +58,36 @@ final class Updater {
 
     /** The newest release above this app's build, or null. Not for the main thread. */
     static Release check() throws IOException {
+        PcShare pc = PcShare.find();
+        JSONObject shared;
+        try {
+            shared = new JSONObject(pc != null ? pc.answer : "{}");
+        } catch (JSONException e) {
+            throw new IOException("The PC's answer could not be read.", e);
+        }
+        if (!shared.has("build")) {
+            try {
+                return checkGitHub();
+            } catch (IOException e) {
+                throw new IOException("No PC on this Wi-Fi shares an update, and GitHub can't be used ("
+                        + e.getMessage() + ")", e);
+            }
+        }
+        try {
+            Release release = new Release();
+            release.build = shared.getInt("build");
+            release.notes = shared.getString("notes");
+            release.packAbi = shared.getString("abi");
+            release.sha256 = shared.getString("sha256");
+            release.size = shared.getLong("size");
+            release.pc = pc;
+            return release.build > BuildConfig.BUILD ? release : null;
+        } catch (JSONException e) {
+            throw new IOException("The PC's answer could not be read.", e);
+        }
+    }
+
+    private static Release checkGitHub() throws IOException {
         HttpsURLConnection http = open(RELEASES);
         String json;
         try (InputStream in = http.getInputStream()) {
@@ -129,8 +161,8 @@ final class Updater {
             throw new IOException(e);
         }
         File apk = new File(folder, "Fisticuffs-" + release.build + ".apk");
-        HttpsURLConnection http = open(release.url);
-        try (InputStream in = http.getInputStream();
+        try (InputStream in = release.pc != null ? release.pc.open()
+                        : open(release.url).getInputStream();
                 OutputStream out = new FileOutputStream(apk)) {
             byte[] buffer = new byte[1 << 16];
             long done = 0;
@@ -148,8 +180,6 @@ final class Updater {
                     percent.accept(now);
                 }
             }
-        } finally {
-            http.disconnect();
         }
         StringBuilder sum = new StringBuilder();
         for (byte value : digest.digest()) {

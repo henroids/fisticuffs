@@ -26,10 +26,21 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 54
+
+- **Updates from the owner's PC, and logs to it** (owner: "let's just auto update from my PC then"; his GitHub account was suspended right after build 53 was pushed).
+  `bash scripts/build.sh app` builds and signs the app, puts it in `Downloads\App updates\fisticuffs` and opens a window that shares it (`tools/home-share.ps1`).
+  The app asks on the Wi-Fi whether a PC has an update (`PcShare`) and looks on GitHub only when none answers. No address to type, no account.
+  One port, 28654, open for the own network only and only while the window is open.
+- **Logs** go to `Downloads\App updates\fisticuffs\logs` while the window is open; otherwise to GitHub if there is a key. What wasn't sent goes the next time the app opens.
+- One window for all of the owner's apps: every project has its folder and carries the same `home-share.ps1`. Tested here with the app's own class against the script's C# part
+  (30 MB there, 3 MB back, wrong names refused). Not tested: Windows itself, its firewall and a real Wi-Fi.
+- The engine and everything that runs during a fight are build 48's, as in build 53, which was never tried: the test of build 53 below is done with this build.
+
 ## Build 53
 
 - **Build 48's code, exactly** (owner: "take me back to build 48 then, and we can work from there"). The app, the patches, the scripts and the project files are
-  the same as in commit `8f065a7`, from which build 48 was released; only the build number differs, because Android refuses an older build over a newer one. Out:
+  the same as in commit `8f065a7`, from which build 48 was released; only the build number differs, so that the updater offers it. Out:
   `core-wait.patch` with its `[FNC-CORES]` line, and build 52's two small changes in the app (the stats box's question for the graphics load, the clean-up of the settings file).
 - **Why:** build 48 ran at 29.9 FPS on the Duo with 34 breaks in the commentary. Fast again: one of those leftovers is the cause, and they come back one at a time.
   Still slow: the code isn't what changed, and the next build measures the whole processor instead of only the app. The owner says that nothing was changed on the Duo.

@@ -161,7 +161,8 @@ The same work takes more of a slower core, so the CPU number rises while the fra
 | 50 | An experiment: memory is only looked through again when needed | 415 pieces per picture became 92, but a head turned orange. Taken out again |
 | 51 | The experiment only as a test | The head is right again. The Retroid Pocket Duo was slow and its commentary crackled with the test off, too |
 | 52 | **The experiment is gone.** The engine is build 48's | Sony Xperia 1 V: 29.9 FPS, clean sound. Retroid Pocket Duo: still slow, 29.0 FPS, lowest 20.7, the commentary crackles |
-| 53 | **Build 48 again**, exactly, under a new number: Android doesn't install an older build over a newer one | Not tried yet |
+| 53 | **Build 48 again**, exactly, under a new number | Not released: GitHub was not available. Build 54 has the same engine |
+| 54 | **Updates from your own PC, and logs to it**, over Wi-Fi and without GitHub. The engine is build 48's | Not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -298,7 +299,7 @@ The build number next to the title checks for updates when you tap it.
 | **Punch sound** | Original · less boom · fleshy | Fleshy: a lighter thump and more slap when a hit lands |
 | **Touch controls** ° | Auto · on · off | Auto shows them until a controller is used |
 | **DLC** ° | | Installs your own DLC packages, see [DLC](#dlc) |
-| **Send logs to GitHub** | Off · on | For the developer: each game's logs go to a private repository, with a key of its own |
+| **Send logs** | Off · on | For the developer: each game's logs go to his PC while its App updates window is open, or to a private repository with a key of its own |
 
 ### Advanced
 

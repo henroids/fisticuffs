@@ -55,6 +55,29 @@ android_sdk() {
         "$ROOT/scripts/install-android-sdk.sh"
     fi
 }
+# Puts the app where tools/home-share.ps1 offers it to the devices, and starts that.
+share_app() {
+    local share="$1/App updates" build="$2"
+    local folder="$share/fisticuffs"
+    mkdir -p "$folder"
+    cp "$ROOT/tools/home-share.ps1" "$share/"
+    printf '@echo off\r\ntitle App updates\r\npowershell -NoProfile -ExecutionPolicy Bypass -File "%%~dp0home-share.ps1"\r\npause\r\n' \
+        > "$share/App updates.cmd"
+    cp "$ROOT/dist/Fisticuffs-app.apk" "$folder/app.apk.new"
+    mv -f "$folder/app.apk.new" "$folder/app.apk"
+    # "What's new": the message of the commit "v<build>: ...". Short, to fit one packet.
+    git -C "$ROOT" log -1 --format='%s%n%n%b' --grep="^v$build:" |
+        python3 -c 'import hashlib, json, re, sys
+app = open(sys.argv[1], "rb").read()
+notes = re.sub(r"^v\d+: *", "", sys.stdin.read().strip())[:700]
+print(json.dumps({"build": int(sys.argv[2]), "abi": sys.argv[3], "size": len(app),
+    "sha256": hashlib.sha256(app).hexdigest(), "notes": notes}))' \
+        "$folder/app.apk" "$build" "$("$ROOT/scripts/pack-ids.sh" | sed -n 's/^abi=//p')" \
+        > "$BUILD/update.json"
+    cp "$BUILD/update.json" "$folder/update.json"
+    # Explorer opens it like a double click. It reports failure even when it worked.
+    (cd "$share" && explorer.exe "$(wslpath -w "$share/App updates.cmd")") || true
+}
 trap finish EXIT
 
 echo "Fisticuffs build $(cat "$ROOT/FISTICUFFS_BUILD") ($(git -C "$ROOT" log -1 --format='%h %s' | cut -c1-90))"
@@ -101,7 +124,10 @@ if [ "$ISO" = app ]; then
     "$BUILD/android/sdk/build-tools/35.0.0/apksigner" verify "$ROOT/dist/Fisticuffs-app.apk"
     step "Done"
     if folder="$(downloads)" && cp "$ROOT/dist/Fisticuffs-app.apk" "$folder/Fisticuffs-$build.apk"; then
-        echo "Fisticuffs-$build.apk is in your Windows Downloads folder. Copy it to the device and open it there."
+        share_app "$folder" "$build"
+        echo "A window called App updates has opened in Windows. Leave it open, and on each"
+        echo "device open Fisticuffs on the same Wi-Fi and tap the version number."
+        echo "By hand: Fisticuffs-$build.apk is in your Windows Downloads folder."
     else
         echo "The app is $ROOT/dist/Fisticuffs-app.apk"
     fi

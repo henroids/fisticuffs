@@ -285,7 +285,7 @@ public class LauncherActivity extends Activity {
         updateRow = Ui.row(this, settings, "Check for updates", v -> checkForUpdate(true));
         packRow = Ui.row(this, settings, "Game pack", v -> pickFile(REQUEST_PICK_PACK));
         dlcRow = Ui.row(this, settings, "DLC", v -> show(DLC));
-        logsRow = Ui.row(this, settings, "Send logs to GitHub", v -> askForLogKey());
+        logsRow = Ui.row(this, settings, "Send logs", v -> askAboutLogs());
         Ui.button(this, settings, "Export logs to a file", false, v -> exportLogs());
 
         Ui.section(this, settings, "About");
@@ -518,33 +518,34 @@ public class LauncherActivity extends Activity {
         });
     }
 
-    /** The key for LogUpload: paste one to turn sending on, or turn it off. */
-    private void askForLogKey() {
+    /** Turns sending logs on or off, with a GitHub key or only to the PC. */
+    private void askAboutLogs() {
         boolean on = LogUpload.on(this);
         android.widget.EditText key = new android.widget.EditText(this);
         key.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        key.setHint(on ? "Paste a new key to replace the saved one" : "github_pat_...");
+        key.setHint("GitHub key, or empty for your PC only");
         android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(this)
-                .setTitle("Send logs to GitHub")
-                .setMessage("After each game its logs go to your private repository "
-                        + LogUpload.REPO + ". Paste a GitHub key that can write to that "
-                        + "repository only. Never sent: game files and saves.")
+                .setTitle("Send logs")
+                .setMessage("After each game its logs go to your PC, while the App updates "
+                        + "window is open there. With a GitHub key that can write to "
+                        + LogUpload.REPO + " they go there when the PC isn't found. "
+                        + "Never sent: game files and saves.")
                 .setView(key)
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Save", (d, which) -> {
+                .setPositiveButton("Turn on", (d, which) -> {
                     String text = key.getText().toString().trim();
-                    if (text.matches("[A-Za-z0-9_]+")) {
-                        LogUpload.setKey(this, text);
+                    if (text.matches("[A-Za-z0-9_]*")) {
+                        LogUpload.set(this, true, text);
                         sendLogs(true);
-                    } else if (!text.isEmpty()) {
+                    } else {
                         message = "That is not a GitHub key. It starts with github_pat_.";
                         refresh();
                     }
                 });
         if (on) {
             dialog.setNeutralButton("Turn off", (d, which) -> {
-                LogUpload.setKey(this, "");
+                LogUpload.set(this, false, "");
                 message = "Logs are no longer sent.";
                 refresh();
             });
@@ -768,8 +769,8 @@ public class LauncherActivity extends Activity {
         packRow.set(pack == GamePack.State.MISSING ? "None" : "Build " + GamePack.build(this),
                 pack == GamePack.State.CURRENT ? "Up to date" : pack == GamePack.State.OLD
                         ? "Works; a newer one can be built on your PC" : "Select the .zip your PC made");
-        logsRow.set(sending ? "On" : "Off", sending ? "After each game, to " + LogUpload.REPO
-                : "Needs a GitHub key");
+        logsRow.set(sending ? "On" : "Off", sending ? "After each game, to your PC"
+                + (LogUpload.hasKey(this) ? " or " + LogUpload.REPO : "") : "To your PC, after each game");
         int frameRate = GameSettings.get(this, GameSettings.FRAME_RATE, 30);
         frameRateButton.set(frameRate + " fps", frameRate == 30
                 ? "The original, recommended"

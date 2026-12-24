@@ -12,19 +12,6 @@
 #include <rex/memory/utils.h>
 #include <rex/ppc.h>
 
-// Where title update 2 has the functions that FNCReborn-TU2 has no address for: found on the
-// PC by tools/find_moved.py. Build 32 can have the addresses here instead.
-#include "moved_functions.h"
-
-#define FNC_JOIN_(a, b) a##b
-#define FNC_JOIN(a, b) FNC_JOIN_(a, b)
-#define FNC_GPU_WAIT FNC_JOIN(sub_, FNC_GPU_WAIT_ADDRESS)
-#define FNC_GPU_WAIT_ORIGINAL FNC_JOIN(__imp__sub_, FNC_GPU_WAIT_ADDRESS)
-#define FNC_NEW_SURFACE FNC_JOIN(sub_, FNC_NEW_SURFACE_ADDRESS)
-#define FNC_NEW_SURFACE_ORIGINAL FNC_JOIN(__imp__sub_, FNC_NEW_SURFACE_ADDRESS)
-#define FNC_TEXT_(a) #a
-#define FNC_TEXT(a) FNC_TEXT_(a)
-
 REXCVAR_DEFINE_DOUBLE(fnc_frame_rate, 60.0, "Game",
                       "Frame rate cap. The retail game runs at 30. Set 30 to restore it.");
 
@@ -41,8 +28,6 @@ REXCVAR_DEFINE_DOUBLE(fnc_frame_rate, 60.0, "Game",
 extern "C" void __imp__sub_827C9378(PPCContext& __restrict ctx, uint8_t* base);
 extern "C" void sub_827C9378(PPCContext& __restrict ctx, uint8_t* base) {
   if (ctx.lr == 0x822A9564 && ctx.f1.f64 == 30.0) {
-    REXLOG_INFO("[FNC-MOVED] GPU wait " FNC_TEXT(FNC_GPU_WAIT_ADDRESS) ", surfaces " FNC_TEXT(
-        FNC_NEW_SURFACE_ADDRESS));
     double rate = REXCVAR_GET(fnc_frame_rate);
     if (rate >= 10.0 && rate <= 240.0 && rate != 30.0) {
       REXLOG_INFO("[FNC-60FPS] frame timer 30 Hz -> {:.0f} Hz (fnc_frame_rate)", rate);
@@ -56,21 +41,21 @@ extern "C" void sub_827C9378(PPCContext& __restrict ctx, uint8_t* base) {
 
 // ---------------------------------------------------------------------------
 // GPU waits without spinning.
-// sub_82CE41A8 (its address in the disc version) is one step of the game's Direct3D wait loops (a fence the GPU
-// has to pass, and five more callers of the same kind): a few no-op pause
-// instructions, a look at what the GPU has written back, and after a while a
-// fallback (sub_82CF4A08). It returns 1 to keep waiting, 0 to stop. The loops
-// call it back to back, so a thread waiting for the emulated GPU keeps a big
-// core at full load (about 60% of the render thread in the ring), which also
-// heats the phone and lowers the clocks of every other thread.
+// sub_82CE8110 is one step of the game's Direct3D wait loops (a fence the GPU has
+// to pass, and five more callers of the same kind): a few no-op pause instructions,
+// a look at what the GPU has written back, and after a while a fallback
+// (sub_82CF4A08). It returns 1 to keep waiting, 0 to stop. The loops call it back to
+// back, so a thread waiting for the emulated GPU keeps a big core at full load
+// (about 60% of the render thread in the ring), which also heats the phone and
+// lowers the clocks of every other thread.
 // After the first steps of a wait, sleep briefly between steps instead.
 // ---------------------------------------------------------------------------
 REXCVAR_DEFINE_BOOL(fnc_gpu_wait_sleep, true, "Game",
                     "Sleep between the steps of the game's GPU wait loops instead of spinning");
 
-extern "C" void FNC_GPU_WAIT_ORIGINAL(PPCContext& __restrict ctx, uint8_t* base);
-extern "C" void FNC_GPU_WAIT(PPCContext& __restrict ctx, uint8_t* base) {
-  FNC_GPU_WAIT_ORIGINAL(ctx, base);
+extern "C" void __imp__sub_82CE8110(PPCContext& __restrict ctx, uint8_t* base);
+extern "C" void sub_82CE8110(PPCContext& __restrict ctx, uint8_t* base) {
+  __imp__sub_82CE8110(ctx, base);
   if (ctx.r3.u32 == 0 || !REXCVAR_GET(fnc_gpu_wait_sleep)) {
     return;
   }
@@ -92,15 +77,14 @@ extern "C" void FNC_GPU_WAIT(PPCContext& __restrict ctx, uint8_t* base) {
 REXCVAR_DEFINE_BOOL(fnc_msaa, false, "Game", "Use the game's original multisample antialiasing")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 
-// sub_82CD9B08 in the disc version. Every D3D surface the game makes, render targets and the default colour and
-// depth buffers alike, comes through this one allocator with its sample count
-// in r6 (0 = single sample, 1 = 2x, 2 = 4x). Asking for single sample here means
+// Every D3D surface the game makes, render targets and the default colour and
+// depth buffers alike, comes through sub_82CDDA70 with its sample count in r6 (0 = single sample, 1 = 2x, 2 = 4x). Asking for single sample here means
 // no multisampled image exists at all, so there is no MSAA pass or resolve
 // afterwards, and the surface the game gets back describes what it really has:
 // the EDRAM ownership word, the strip layout and the resolves are all derived
 // from this object rather than from a constant.
-extern "C" void FNC_NEW_SURFACE_ORIGINAL(PPCContext& __restrict ctx, uint8_t* base);
-extern "C" void FNC_NEW_SURFACE(PPCContext& __restrict ctx, uint8_t* base) {
+extern "C" void __imp__sub_82CDDA70(PPCContext& __restrict ctx, uint8_t* base);
+extern "C" void sub_82CDDA70(PPCContext& __restrict ctx, uint8_t* base) {
   if (!REXCVAR_GET(fnc_msaa) && (ctx.r6.u32 == 1 || ctx.r6.u32 == 2)) {
     static uint32_t logged = 0;
     if (logged < 3) {
@@ -110,6 +94,6 @@ extern "C" void FNC_NEW_SURFACE(PPCContext& __restrict ctx, uint8_t* base) {
     }
     ctx.r6.u64 = 0;
   }
-  FNC_NEW_SURFACE_ORIGINAL(ctx, base);
+  __imp__sub_82CDDA70(ctx, base);
 }
 #endif

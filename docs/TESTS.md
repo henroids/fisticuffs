@@ -1,0 +1,238 @@
+# Test results
+
+Every fight in the ring that a tested device sent a log of, and what the numbers say. How each change works is in
+[PERFORMANCE.md](PERFORMANCE.md), and what was tried when is in the [development log](DEVLOG.md).
+
+- [The devices](#the-devices)
+- [Side by side](#side-by-side)
+- [How it got faster](#how-it-got-faster)
+- [Drivers compared](#drivers-compared)
+- [Settings compared](#settings-compared)
+- [The Duo's slow spells](#the-duos-slow-spells)
+- [Heat](#heat)
+- [All fights](#all-fights)
+- [What was looked at by eye and ear](#what-was-looked-at-by-eye-and-ear)
+- [Not tested](#not-tested)
+- [How it is measured](#how-it-is-measured)
+
+## The devices
+
+| | AYN Thor | Retroid Pocket Duo | Sony Xperia 1 V |
+|---|---|---|---|
+| Kind | Handheld with a fan | Handheld | Phone (XQ-DQ62) |
+| Chip | Snapdragon 8 Gen 2 | Dragonwing Q-7790 | Snapdragon 8 Gen 2 |
+| Graphics chip | Adreno 740 | Adreno 722 | Adreno 740 |
+| Fast cores, as the device allowed | 3.2 and 2.8 GHz, nearly always | 2.8 and 2.4 GHz, always | 3.2 and 2.8 GHz cold, 2.1 and 1.8 GHz warm |
+| Android | 13 | 16 | not noted |
+| Driver | Turnip Gen8 V39 | Turnip Duo v5.1 | Turnip Gen8 V39 |
+| Builds tested | 12 to 50 | 32 to 55 | 52 |
+| Time in the ring | 2 h 41 min | 1 h 55 min | 14 min |
+
+## Side by side
+
+The best confirmed state of each device. 30 FPS limit, 720p, FSR 1, referee hidden, profiler on.
+
+| In the ring | AYN Thor | Retroid Pocket Duo | Sony Xperia 1 V |
+|---|---|---|---|
+| Build | 49 | 54 | 52 |
+| Length | 13.8 min | 10.0 min | 14.3 min |
+| **Frame rate**, average | **29.9** | **29.9** | **29.9** |
+| Lowest 10 seconds | 29.9 | 29.6 | 28.2 |
+| **Graphics work per picture** (30 FPS needs 33 ms or less) | **14.6 ms** | **24.5 ms** | not measured |
+| Graphics chip busy | 50% | the device doesn't tell | the device doesn't tell |
+| **Processor**, 100% is one of 8 cores | **226%** | **304%** | **246%** |
+| Temperature, average and most | 71 and 91 °C | 72 and 80 °C | 67 and 76 °C |
+| Sound missing | 0% | 0% | 0% |
+| Short breaks in the commentary | 4 a minute | 18 a minute | 2 a minute |
+| Room to spare | Much | Some | Much, less when warm |
+
+The engine is the same in builds 48, 52, 53, 54 and 56. Build 49 only watched memory in larger steps, which changed nothing.
+
+## How it got faster
+
+| Graphics work per picture | Before build 33 | Now | |
+|---|---|---|---|
+| AYN Thor | 24.2 ms (build 30) | **14.6 ms** | 40% less |
+| Retroid Pocket Duo | 58.4 ms (build 32) | **24.5 ms** | 58% less, and from 16 to 30 FPS |
+
+| Step | Build | Thor | Duo |
+|---|---|---|---|
+| Finished pictures go straight to where they are shown | 33, 35 | 24.2 → 20.9 ms | 58.4 → 37.0 ms |
+| Nothing is moved that is cleared next | 36 | 20.9 → 20.2 ms | 37.0 → 36.0 ms |
+| Clears without moving pictures there and back | 40 | 19.8 → 18.3 ms | 36.2 → 32.9 ms |
+| The ring is drawn once, not three times | 41 | 18.3 → 15.5 ms | hidden by a slow spell |
+| All parts of a picture are copied the short way | 42 | 15.5 → 14.9 ms | 32.9 → 26.3 ms, with build 41 |
+
+## Drivers compared
+
+Retroid Pocket Duo, build 32, one after the other:
+
+| Driver | Frame rate | Graphics work |
+|---|---|---|
+| **Turnip Duo v5.1** | **16.3** | **58.4 ms** |
+| Turnip Gen8 V39 | 15.6 | 59.5 ms |
+| The system's | 15.2 | 60.9 ms |
+
+With build 43, Turnip Gen8 V39 reached 29.4 FPS and 29.6 ms there. On the Thor and the Sony only Gen8 V39 was tried.
+On the Duo's chip one step of Turnip's shader compiler loses part of a colour (red lights). The app turns that step off there, which costs
+nothing (builds 46 and 47).
+
+## Settings compared
+
+AYN Thor, build 13. Newer builds weren't measured with these:
+
+| Setting | Frame rate | Graphics chip |
+|---|---|---|
+| **30 FPS limit, 720p** | **30** | about 75% busy |
+| 120 FPS limit, 720p | about 42 | 99% busy |
+| 30 FPS limit, 1440p | about 16 to 19 | 96 to 99% busy |
+
+| Compared on the Duo | Result |
+|---|---|
+| Upscaling: FSR 1 and bilinear | The same speed |
+| Turnip rendering: automatic and sysmem (build 37) | 24.7 and 24.5 FPS |
+| Audio buffer: 11 and 21 ms | 21 ms has fewer crackles in the sound effects |
+
+## The Duo's slow spells
+
+Now and then the Retroid Pocket Duo is slow for a whole session, and the commentary crackles. **The cause isn't known.** It came with five builds,
+some of which had the same engine as fast ones:
+
+| Date, start | Build | Frame rate | Graphics work | Commentary breaks | Android's thread in the app |
+|---|---|---|---|---|---|
+| Dec 23, 09:47 | 41 | 26.7 | 34.2 ms | **775 a minute** | 5.7% |
+| Dec 23, 10:14 | 42 | 29.7 | 26.3 ms | 9 a minute | 1.1% |
+| Dec 24, 04:41 | 48 | 29.9 | 26.2 ms | 12 a minute | 1.5% |
+| Dec 24, 05:19 | 49 | 29.9 | 26.2 ms | 11 a minute | 2.0% |
+| Dec 24, 05:54 | 50 | 29.8 | 27.8 ms | **225 a minute** | 3.8% |
+| Dec 24, 06:21, after a restart | 50 | 29.8 | 27.4 ms | **229 a minute** | 3.4% |
+| Dec 24, 06:44 | 51 | 29.1 | 29.2 ms | **497 a minute** | 3.9% |
+| Dec 24, 10:46 | 52 | 29.0 | 29.8 ms | **399 a minute** | 4.0% |
+| Dec 25, 01:38 | 54 | 29.9 | 24.5 ms | 18 a minute | 1.9% |
+| Dec 25, 02:36 | 55 | 28.9 | 29.7 ms | **611 a minute** | 5.5% |
+
+- **Not the reason:** heat, clocks, settings and driver were the same, and other apps weren't busier in the system's own messages.
+- **A lead:** the last column. That thread runs once per refresh of the screen, so the screen may refresh faster in the slow sessions. The log doesn't have
+  the refresh rate yet.
+- The Thor never had it, nor the Sony in its one session.
+
+## Heat
+
+A phone slows itself down as it warms up. Sony Xperia 1 V, build 52, one session, about 2 minutes 40 seconds per column:
+
+| | Start | Second | Third | End |
+|---|---|---|---|---|
+| Frame rate | 29.8 | 29.9 | 29.9 | 29.9 |
+| Most its fast cores may run at | 2.7 GHz | 2.4 GHz | 2.0 GHz | 1.9 GHz |
+| Processor | 228% | 244% | 275% | 285% |
+| Temperature | 71 °C | 70 °C | 67 °C | 66 °C |
+
+The same work takes more of a slower core. The Duo kept its full clocks in every session, at up to 92 °C.
+
+## All fights
+
+One row per build and driver; several fights with the same build are averaged. A dash means that this build or device didn't tell the number.
+
+### AYN Thor
+
+| Build | Driver | Limit | In the ring | FPS | Lowest | Graphics work | Graphics chip | CPU | Temperature | Sound missing | Commentary breaks |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 12 | Turnip Gen8 V39 | 30 | 0.5 min | 29.3 | 28.1 | – | 70% | 212% | 81 °C, at most 84 | 30% | – |
+| 12 | Turnip Gen8 V39 | 60 | 2.0 min | 59.9 | 59.9 | – | 91% | 127% | 86 °C, at most 92 | 28% | – |
+| 13 | Turnip Gen8 V39 | 120 | 0.7 min | 42.0 | 26.9 | – | 85% | 262% | 75 °C, at most 85 | 28% | – |
+| 13 | Turnip Gen8 V39 | 30 | 4.2 min | 29.5 | 19.9 | – | 70% | 219% | 85 °C, at most 94 | 29% | – |
+| 13 | Turnip Gen8 V39 | 30, 1440p | 0.8 min | 18.8 | 14.5 | – | 96% | 207% | 62 °C, at most 69 | 32% | – |
+| 14 | Turnip Gen8 V39 | 30 | 2.7 min | 29.7 | 25.4 | – | 73% | 224% | 74 °C, at most 94 | 0% | – |
+| 15 | Turnip Gen8 V39 | 30 | 6.7 min | 29.9 | 29.3 | – | 76% | 285% | 79 °C, at most 82 | 0% | – |
+| 16 | Turnip Gen8 V39 | 30 | 4.3 min | 29.6 | 21.8 | – | 74% | 273% | 78 °C, at most 84 | 0% | – |
+| 17 | Turnip Gen8 V39 | 30 | 2.3 min | 29.4 | 25.4 | – | 74% | 276% | 73 °C, at most 78 | 1% | – |
+| 18 | Turnip Gen8 V39 | 30 | 3.7 min | 29.4 | 20.8 | – | 70% | 250% | 83 °C, at most 89 | 0% | – |
+| 19 | Turnip Gen8 V39 | 30 | 3.3 min | 18.1 | 6.8 | – | 50% | 239% | 66 °C, at most 76 | 0% | – |
+| 21 | Turnip Gen8 V39 | 30 | 6.2 min | 29.1 | 13.1 | – | 73% | 256% | 77 °C, at most 84 | 1% | – |
+| 23 | Turnip Gen8 V39 | 30 | 1.5 min | 28.8 | 20.1 | – | 70% | 281% | 79 °C, at most 81 | 1% | – |
+| 27 | Turnip Gen8 V39 | 30 | 5.0 min | 28.8 | 20.1 | – | 68% | 280% | 69 °C, at most 75 | 2% | – |
+| 28 | Turnip Gen8 V39 | 30 | 10.3 min | 29.9 | 29.0 | – | 75% | 279% | 90 °C, at most 95 | 0% | – |
+| 29 | Turnip Gen8 V39 | 30 | 24.3 min | 29.8 | 20.0 | – | 74% | 284% | 79 °C, at most 84 | 0% | – |
+| 30 | Turnip Gen8 V39 | 30 | 3.7 min | 29.9 | 29.3 | 24.2 ms | 76% | 289% | 78 °C, at most 94 | 0% | – |
+| 32 | Turnip Gen8 V39 | 30 | 12.2 min | 29.2 | 1.9 | – | 70% | 261% | 91 °C, at most 96 | 0% | – |
+| 35 | Turnip Gen8 V39 | 30 | 5.0 min | 29.9 | 29.6 | 20.9 ms | 69% | 269% | 74 °C, at most 83 | 0% | – |
+| 36 | Turnip Gen8 V39 | 30 | 2.2 min | 29.9 | 29.2 | 20.2 ms | 67% | 274% | 81 °C, at most 83 | 0% | – |
+| 37 | Turnip Gen8 V39 | 30 | 3.2 min | 29.6 | 25.0 | 20.2 ms | 65% | 266% | 75 °C, at most 80 | 0% | – |
+| 39 | Turnip Gen8 V39 | 30 | 2.0 min | 29.9 | 29.9 | 19.8 ms | 66% | 268% | 70 °C, at most 74 | 0% | – |
+| 40 | Turnip Gen8 V39 | 30 | 2.2 min | 29.9 | 29.9 | 18.3 ms | 61% | 265% | 66 °C, at most 71 | 0% | – |
+| 41 | Turnip Gen8 V39 | 30 | 2.0 min | 30.0 | 29.8 | 15.5 ms | 53% | 275% | 60 °C, at most 67 | 0% | 4 a minute |
+| 42 | Turnip Gen8 V39 | 30 | 4.8 min | 29.9 | 29.5 | 14.9 ms | 51% | 250% | 71 °C, at most 77 | 0% | 3 a minute |
+| 46 | Turnip Gen8 V39 | 30 | 8.3 min | 29.9 | 29.9 | 14.6 ms | 50% | 228% | 66 °C, at most 74 | 0% | 4 a minute |
+| 48 | Turnip Gen8 V39 | 30 | 10.5 min | 29.9 | 26.1 | 14.6 ms | 49% | 228% | 64 °C, at most 80 | 0% | 8 a minute |
+| 49 | Turnip Gen8 V39 | 30 | 13.8 min | 29.9 | 29.9 | 14.6 ms | 50% | 226% | 71 °C, at most 91 | 0% | 4 a minute |
+| 50 | Turnip Gen8 V39 | 30 | 12.8 min | 29.9 | 29.9 | 14.5 ms | 49% | 221% | 75 °C, at most 95 | 0% | 6 a minute |
+
+### Retroid Pocket Duo
+
+| Build | Driver | Limit | In the ring | FPS | Lowest | Graphics work | Graphics chip | CPU | Temperature | Sound missing | Commentary breaks |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 32 | Turnip Duo v5.1 | 30 | 5.3 min | 16.3 | 15.6 | 58.4 ms | – | 318% | 73 °C, at most 76 | 0% | – |
+| 32 | Turnip Gen8 V39 | 30 | 1.8 min | 15.6 | 13.9 | 59.5 ms | – | 290% | 72 °C, at most 74 | 0% | – |
+| 32 | system | 30 | 1.5 min | 15.2 | 14.8 | 60.9 ms | – | 322% | 74 °C, at most 76 | 0% | – |
+| 33 | Turnip Duo v5.1 | 30 | 4.3 min | 19.4 | 17.2 | 48.4 ms | – | 312% | 76 °C, at most 80 | 0% | – |
+| 34 | Turnip Duo v5.1 | 30 | 4.3 min | 19.5 | 18.1 | 48.5 ms | – | 337% | 74 °C, at most 76 | 0% | – |
+| 35 | Turnip Duo v5.1 | 30 | 5.7 min | 24.7 | 21.6 | 37.0 ms | – | 313% | 79 °C, at most 83 | 0% | – |
+| 36 | Turnip Duo v5.1 | 30 | 4.8 min | 25.5 | 22.8 | 36.0 ms | – | 334% | 88 °C, at most 92 | 0% | – |
+| 37 | Turnip Duo v5.1 | 30 | 6.8 min | 24.6 | 18.2 | 37.2 ms | – | 325% | 73 °C, at most 78 | 0% | – |
+| 39 | Turnip Duo v5.1 | 30 | 2.2 min | 25.3 | 21.0 | 36.2 ms | – | 327% | 68 °C, at most 74 | 0% | – |
+| 40 | Turnip Duo v5.1 | 30 | 5.7 min | 27.8 | 22.1 | 32.9 ms | – | 337% | 69 °C, at most 77 | 0% | – |
+| 41 | Turnip Duo v5.1 | 30 | 2.3 min | 26.7 | 25.2 | 34.2 ms | – | 337% | 70 °C, at most 74 | 0% | 775 a minute |
+| 42 | Turnip Duo v5.1 | 30 | 1.2 min | 29.7 | 28.8 | 26.3 ms | – | 327% | 63 °C, at most 64 | 0% | 9 a minute |
+| 43 | Turnip Gen8 V39 | 30 | 8.2 min | 29.4 | 24.3 | 29.6 ms | – | 330% | 81 °C, at most 92 | 0% | 26 a minute |
+| 45 | Turnip Duo v5.1 | 30 | 9.8 min | 29.8 | 28.5 | 28.3 ms | – | 337% | 74 °C, at most 78 | 0% | 16 a minute |
+| 46 | Turnip Duo v5.1 | 30 | 7.0 min | 29.8 | 28.8 | 26.8 ms | – | 329% | 72 °C, at most 79 | 0% | 14 a minute |
+| 48 | Turnip Duo v5.1 | 30 | 2.8 min | 29.9 | 29.5 | 26.2 ms | – | 313% | 61 °C, at most 67 | 0% | 12 a minute |
+| 49 | Turnip Duo v5.1 | 30 | 11.3 min | 29.9 | 29.0 | 26.2 ms | – | 329% | 78 °C, at most 84 | 0% | 11 a minute |
+| 50 | Turnip Duo v5.1 | 30 | 8.7 min | 29.8 | 28.2 | 27.7 ms | – | 312% | 75 °C, at most 86 | 0% | 226 a minute |
+| 51 | Turnip Duo v5.1 | 30 | 2.7 min | 29.2 | 27.8 | 29.4 ms | – | 323% | 65 °C, at most 71 | 0% | 554 a minute |
+| 52 | Turnip Duo v5.1 | 30 | 6.7 min | 29.0 | 20.7 | 29.8 ms | – | 321% | 79 °C, at most 84 | 1% | 399 a minute |
+| 54 | Turnip Duo v5.1 | 30 | 10.0 min | 29.9 | 29.6 | 24.5 ms | – | 304% | 72 °C, at most 80 | 0% | 18 a minute |
+| 55 | Turnip Duo v5.1 | 30 | 1.8 min | 28.9 | 26.4 | 29.7 ms | – | 323% | 67 °C, at most 73 | 0% | 611 a minute |
+
+### Sony Xperia 1 V (XQ-DQ62)
+
+| Build | Driver | Limit | In the ring | FPS | Lowest | Graphics work | Graphics chip | CPU | Temperature | Sound missing | Commentary breaks |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 52 | Turnip Gen8 V39 | 30 | 14.3 min | 29.9 | 28.2 | – | – | 246% | 67 °C, at most 76 | 0% | 2 a minute |
+
+- **The lowest 10 seconds** in the older builds are mostly entrances and scenes between the fights, with 900 to 1,700 draws a frame instead of the ring's 800.
+- **Build 19** ran at about 11 FPS for two minutes in one session. The reason is not known, and it didn't come back.
+- **Build 12 at 60 FPS** was a lighter scene, with 400 to 580 draws.
+- **Commentary breaks** are counted since build 41. One lasts about 5 milliseconds.
+
+## What was looked at by eye and ear
+
+By the owner, on the devices:
+
+| Seen or heard | Build | State |
+|---|---|---|
+| Referee hidden, everybody else there | 19, 22 | Works |
+| Picture back after another app was in front | 28 | Works |
+| "I like the fleshy punches. Sounds better." | 25 | Works |
+| 16 story fighters unlocked, with title update 2 | 31 | Works |
+| A face turned orange from a distance (Duo) | 33 | Fixed in 34 |
+| The top third of the picture was blue (both) | 41 | Fixed in 42 |
+| Red lights (Duo) | since the first run there | Fixed in 46 and 47 |
+| A full match looked good to the end (Duo) | 45 | Works |
+| An orange head (Duo) | 50 | That change was taken out |
+
+## Not tested
+
+- Mali, Exynos, MediaTek and Tensor chips, and Snapdragons other than the three above
+- DLC, on-screen controls, frame generation, MSAA, and what else has a ° in the [settings guide](../README.md#settings-guide)
+- 60 FPS since build 13. More than the 30 FPS limit isn't a goal at the moment
+- Champion Mode to its last fight
+
+## How it is measured
+
+- The app writes the frame rate, the load, the clocks and the temperatures to its log every 10 seconds, and the state of the sound every 5.
+- **Graphics work** is the time from the first to the last mark on the graphics chip for one picture, measured by the chip itself (since build 30).
+- **In the ring** is where a frame has 50 or more render passes; menus have about 30.
+- The profiler was on. It costs a little, so without it the numbers are the same or better.
+- The tables come from `python3 tools/log_summary.py --fights <folder with log zips>`. Without `--fights` it shows every 10 seconds of a run.
+- One owner, three devices. Fights differ, so differences of a few percent mean nothing.

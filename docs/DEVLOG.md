@@ -29,6 +29,10 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 ## Build 56
 
 - **Build 54's code, exactly** (owner: "just give me exactly what we had in build 54. That seems to be the sweet spot"). `wake-one.patch` is out; only the build number differs.
+- **After it, without a new build of the app** (owner: clean code, a very detailed install guide, all test results): `docs/INSTALL.md` and `docs/TESTS.md` are new, and
+  `tools/log_summary.py --fights` makes the tables from the log zips.
+- **A new user could not build the game pack:** since build 31 the build wanted the recompiled code of a pack from before title update 2, which only the owner's PC has. The two addresses
+  it looked for are known from his logs and are in `fnc_hooks.cpp` now; the search (`find_moved`) is gone. Same pack ids, so the packs in use stay valid. Not yet built or tried on a device.
 
 ## Build 55
 
@@ -439,8 +443,8 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
   Here only fighters in the game's own table `boxer_unlockable`, which are earned by playing, are
   answered with "unlocked". The log lists them, and those that stay locked (`[FNC-UNLOCK]`).
 - Two functions of ours (waiting for the GPU, and no 4x antialiasing) are not in that project. The PC
-  build compares the recompiled code before and after the update to find them (`tools/find_moved.py`),
-  so this once it needs a PC that has built an earlier pack.
+  build compared the recompiled code before and after the update to find them, which needed a PC that had
+  built an earlier pack. Since December 25 the addresses are in the source, see build 56.
 - The saves are copied to `Fisticuffs/saves-before-title-update-2` before the first start with the update.
 - The search for the unlock tables (builds 23 to 30) is gone.
 

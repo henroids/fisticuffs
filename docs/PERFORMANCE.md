@@ -7,16 +7,16 @@ All numbers are from the app's own logs, in a fight in the ring, at the game's o
 
 ## Results
 
-| | Build 32 | 33, 34 | 35 | 36 |
-|---|---|---|---|---|
-| **Retroid Pocket Duo**, frame rate | 16 | 19.5 | 24.3 | **25.6** |
-| graphics time per picture | 59 ms | 48 ms | 38 ms | 36 ms |
-| **AYN Thor**, frame rate (limit: 30) | 30 | | 30 | 30 |
-| graphics time per picture | 25 ms | | 21 ms | 20 ms |
-| graphics chip busy | 73% | | 69% | 67% |
+| | Build 30, 32 | 34 | 35 | 36 | 40 | 41 | 42 | 49, 54 |
+|---|---|---|---|---|---|---|---|---|
+| **Retroid Pocket Duo**, frame rate | 16.3 | 19.5 | 24.7 | 25.5 | 27.8 | slow spell | 29.7 | **29.9** |
+| graphics time per picture | 58.4 ms | 48.5 ms | 37.0 ms | 36.0 ms | 32.9 ms | slow spell | 26.3 ms | **24.5 ms** |
+| **AYN Thor**, frame rate (limit: 30) | 29.9 | | 29.9 | 29.9 | 29.9 | 30.0 | 29.9 | **29.9** |
+| graphics time per picture | 24.2 ms | | 20.9 ms | 20.2 ms | 18.3 ms | 15.5 ms | 14.9 ms | **14.6 ms** |
+| graphics chip busy | 76% | | 69% | 67% | 61% | 53% | 51% | **50%** |
 
 Drivers: Turnip Duo v5.1 on the Duo, Turnip Gen8 V39 on the Thor. The profiler was on, which costs a
-little. 30 pictures a second leave 33 ms for each.
+little. 30 pictures a second leave 33 ms for each. Every build and device: [TESTS.md](TESTS.md).
 
 ## The problem: the console's video memory
 
@@ -132,7 +132,8 @@ More of that, from the Table Tennis port with the same engine, is in [HANDOFF.md
 - Four copies a frame: two 512x512 pictures for each fighter. The game writes depth there and reads
   it as colour, so its bytes are needed.
 - The moves that are not about clears.
-- The processor: about 3 of 8 cores, partly spent waiting in loops.
+- The processor: 2.3 of 8 cores on the Thor, 3 on the Duo. The four job threads spend a third of their time in the system's sleep and
+  wake calls. Waking one thread per job instead of all halved that in a test, but was taken out with build 55 (see the log).
 
 The next steps, with what other ports of Xbox 360 games do, are in [RESEARCH.md](RESEARCH.md).
 

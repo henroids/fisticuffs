@@ -13,20 +13,22 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 32), Thor:** a steady 30 FPS in the ring, GPU ~75% busy at ~625 MHz, CPU ~2.6
-cores; about 42 FPS without the limit. Steps 1, 2 and 4 of the plan are done.
+**Status (build 56, which is build 54's code):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
+Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
 |---|---|
-| Sound | No gaps; the owner finds it close to the original but still late (build 27). Build 28 has smaller buffers: look for silent frames in "audio stats". The Thor refuses Android's low-latency mode. He likes "Punch sound: Fleshy" |
-| Crash and lost sound (build 14) | Memory barriers compiled in since the pack of build 17. Not seen again in seven runs, the longest with five minutes of fighting; the freeze below may or may not be related |
+| **The Duo's slow spells** | Open. 27 to 29 FPS and a crackling commentary for a whole session, with builds 41, 50, 51, 52 and 55; cause unknown (`docs/TESTS.md`) |
+| Sound | No gaps. The Thor refuses Android's low-latency mode. The owner likes "Punch sound: Fleshy" |
+| Crash and lost sound (build 14) | Memory barriers compiled in since the pack of build 17. Not seen again |
 | Freeze when skipping the break between rounds (build 23) | `rwfilesys` writes to address 0 right after the replay files are deleted. Cause unknown: read `[FNC-FAULT]` when it happens again |
-| Referee: Hidden | Works |
-| Pause in the background | Works; the screen stayed black afterwards (build 27), fixed in 28 and confirmed (build 32) |
-| Title update 2 (build 31) | Codegen from default.xex + default.xexp; manifest and hook addresses from [FNCReborn-TU2](https://github.com/bjarnimaron/FNCReborn-TU2), credited in NOTICE. **Works** (build 32, Thor). **To do with the next game pack** (it changes the pack's source id): put the two addresses of `[FNC-MOVED]`, GPU wait `82CE8110` and surfaces `82CDDA70`, into `fnc_hooks.cpp`, and remove `tools/find_moved.py` and its step in `build.sh`. Until then a PC that never built an earlier pack cannot build one |
+| Referee, pause in the background, camera | Work |
+| Title update 2 (build 31) | Works. Codegen from default.xex + default.xexp; manifest and hook addresses from [FNCReborn-TU2](https://github.com/bjarnimaron/FNCReborn-TU2), credited in NOTICE. The two addresses it doesn't have (GPU wait `82CE8110`, surfaces `82CDDA70`) are in `fnc_hooks.cpp` since December 25; before, only a PC with an older pack's code could build one. A pack built since then hasn't been tried on a device |
 | Story fighters unlocked (owner's request) | Works, 16 of them. `fnc_unlock.cpp`: fighters in `boxer_unlockable`. What was sold comes from his own packages; the Legends Pack also needs its commentary files unpacked (see that project's notes) |
-| Stutters (build 27) | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
-| Less load (owner: wants it on his Retroid Pocket Duo and weaker) | Measured in build 30, Thor, ring, 25 ms of GPU time per frame: **copies and resolves 5.2 ms** (57 stretches), **EDRAM transfers 4.6 ms** (52 passes), the rest spread over some 60 shaders with none above 1.4 ms. Build 33 has F17 (now `fewer-copies-and-moves.patch`, explained in `docs/PERFORMANCE.md`): Duo 16.2 → 19.2 FPS, copies 26 → 17 ms; the orange face it brought (damaged mips) is fixed in 34. Build 35 adds F18 (depth) and strips of tiled frames: Duo 24 FPS (38 ms, copies 7.5), Thor 69% (21 ms, copies 2.1). Build 36 leaves out moves that a draw overwrites: Duo 25.6 FPS, 36 ms; Thor 67%, 20 ms. Build 37 draws the 4x clear rectangles as 1x (`OneSampleRectangle`): no effect in fights, because a 16x16 four-sample draw (VS B6C9863F) switched it off. Build 38 guards per target pitch: `[FNC-MOVE]` should show far fewer moves than 59, and clears "drawn with one" in the ring. Build 38 also has the pass fix, less CPU work (`less-processor-work.patch`) and `[FNC-STRIP]`; not tested. **Duo, build 32, Turnip V39: ~15 FPS, 62 ms of GPU time, copies 26.9 ms, EDRAM transfers ~14 ms**; Turnip Duo v5.1 is the fastest there at 16.2 FPS, Qualcomm's driver has 15.1 (copies 17.7 ms, idle ~15 ms). Next: the moves that remain, and the CPU (Duo: 85 to 90 °C). CPU: the render thread spends 56% of its time in `NtYieldExecution`'s backoff (called from sub_82C64000, disc address), the job threads a quarter in futex calls |
+| Stutters | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
+| Graphics work | Copies, moves, clears and the three strips are done (`docs/PERFORMANCE.md`). What remains: an own renderer (5.4) |
+| Processor | The job threads spend a third of their time in the system's sleep and wake calls. `wake-one.patch` (build 55) is out, but wasn't proven guilty |
+| With the next game pack | `project/src/fnc_perf_log.cpp` asks for the graphics load again and again where the device refuses it; stop after the first refusal, as in `DeviceStats` of build 52 |
 
 Every round
 is in `docs/DEVLOG.md`; keep it, the tables in
@@ -462,7 +464,7 @@ logs. Report FPS and load per variant with device/driver/settings.
 6. **Census** (render-target setups, resolves by kind and who reads them, EDRAM
    transfers, shaders, memexport), then **per-pass and per-shader GPU timing** in a
    fight, in a replay and in Create a Fighter.
-7. **F17/F18 direct copies** limited to GPU-only resolve destinations (5.1 readback
+7. *(Done, builds 33 to 42.)* **F17/F18 direct copies** limited to GPU-only resolve destinations (5.1 readback
    note); screenshots of created fighters, clothing, ropes, replays. Duo on both
    drivers.
 8. **F9 texture hashing** and GPU-command-thread CPU (upstream logs show it as the
@@ -477,17 +479,18 @@ logs. Report FPS and load per variant with device/driver/settings.
 **GitHub:** the owner's account was suspended on December 24 at 11:05 Japan time and cleared the same day: an automatic flag, nothing had to change. Work as before (push, GitHub builds, he updates in the app), but
 group the changes, push results and docs together with the next build, and look at a running build once or twice instead of every half minute. Without GitHub: a git bundle, `bash scripts/build.sh app` on his PC,
 and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloads\App updates\fisticuffs\logs`). His other two apps are to use the same window.
-**Next:** builds 43 to 47 hold: 30 FPS on both, the Thor with less processor load, no wrong textures reported. Builds 48 and 49 brought no lower load that lasted. **The Duo is fast again with build 54 (build 48's engine): 29.9 FPS, lowest 29.6.** Why builds 50 to 52 were slow there is not proven (docs/DEVLOG.md, Build 54); if it comes back with this engine, measure the whole processor, not only the app. **The base is build 54, the owner's pick; build 56 is the same code.** Build 55 (`wake-one.patch`, commit `1bb00f0`) was slow on the Duo and is out. The slow state also came with other builds, build 41 among them. **If the Duo gets slow with build 54 or 56, too:** record the screen's refresh rate, the screens in use, charging and power saving in the log, and try asking Android for 60 Hz (docs/DEVLOG.md, Build 55). Don't add it before that: he wants build 54 as it is. **Parked by the owner, "might be worth revisiting later": the memory saving of build 50** (about 2% on the Thor, nothing on the Duo). When he asks for it, safely: (1) only for shapes, the vertex and index requests in `primitive_processor.cpp` and
-`command_processor.cpp`; texture loads (`texture/cache.cpp`) and copies upload what they need anew, as now, so no texture can depend on it; (2) without `watch-ahead.patch`; (3) with the check for missed writes
-from build 50; (4) while the game loads, every picture is copied back to its memory, never left out: the first orange face (build 34) came from that, and build 50's looked the same; (5) as a switch that is off, and one line in the log with the uploads for shapes and for textures. It becomes the default only if on the Duo the heads are right near and far in
-several fights and the commentary breaks no more often than with the switch off. 
+**Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
+- **If the Duo gets slow with build 54 or 56, too:** write the screen's refresh rate, the screens in use, charging and power saving into the log, and try asking Android for 60 Hz.
+- **Parked by the owner, "might be worth revisiting later": the memory saving of build 50** (about 2% on the Thor, nothing on the Duo). When he asks for it, safely: (1) only for
+  shapes, the vertex and index requests in `primitive_processor.cpp` and `command_processor.cpp`; texture loads (`texture/cache.cpp`) and copies upload what they need anew, as now; (2) without
+  `watch-ahead.patch`; (3) with build 50's check for missed writes; (4) while the game loads, every picture is copied back to its memory, never left out; (5) as a switch that is off. It
+  becomes the default only if on the Duo the heads are right near and far in several fights and the commentary breaks no more often than with the switch off.
+
 **The owner's rule for all changes:** a fix that one device needs and that hurts another goes on that device only (as `GpuDriver.shaderDebug`, Adreno 722). What helps, or
-doesn't hurt, is the default everywhere. So measure each change on both. Checked up to build 46 on both.
+doesn't hurt, is the default everywhere. So measure each change on both.
 **For the owner's Table Tennis port:** keep docs/FOR_BLACK_MESA_TENNIS.md up to date, but only with what raises the frame rate on weaker
 devices or lowers the processor's or graphics chip's load; he calls the rest superfluous. It moves over when the small fixes here are done;
 don't change that repository before he says so. The graphics thread on the fastest core and the SDK's `b20cd66` and `1a8d419` are off the list: the logs show nothing to gain (docs/DEVLOG.md, Build 55).
-**Sound:** build 42 raised the thread that decodes, and the Duo reached 30 FPS. The commentary there breaks off 0 to 4 times in 5 s instead
-of 13 to 154. Which of the two did it is open. If it comes back, compare the holes in `audio stats` with the frame rate.
 **Pinned by the owner:** an own renderer (5.4), after the smaller fixes.
 
 ## 7. References

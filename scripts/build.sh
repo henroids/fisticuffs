@@ -12,7 +12,7 @@
 #
 # For Ubuntu 24.04. The first run installs the build tools (asks for your password),
 # ACCEPTS the Android SDK licences for you (https://developer.android.com/studio/terms),
-# downloads about 10 GB into build/ and takes a few hours. Later runs only redo what
+# needs about 20 GB in build/ and takes one to a few hours. Later runs only redo what
 # changed. Never share the game pack: it contains recompiled code of your copy of the game.
 set -euo pipefail
 
@@ -42,9 +42,9 @@ finish() {
     printf '\n!!! BUILD FAILED. Nothing new was made.\n'
     sleep 1   # let tee write the end of the log
     if folder="$(downloads)" && cp "$LOG" "$folder/fisticuffs-build-log.txt"; then
-        echo "Send Claude: fisticuffs-build-log.txt (in your Windows Downloads folder)"
+        echo "What went wrong is in fisticuffs-build-log.txt, in your Windows Downloads folder"
     else
-        echo "Send Claude: $LOG"
+        echo "What went wrong is in $LOG"
     fi
 }
 android_sdk() {
@@ -172,18 +172,8 @@ sources="$(cd "$BUILD/rexglue-sdk" && {
 } | sha1sum | cut -d' ' -f1)"
 if [ ! -f "$BUILD/generated/sources.cmake" ] ||
         [ "$(cat "$BUILD/.generated-from" 2> /dev/null)" != "$sources" ]; then
-    # The code of the disc version is kept once, to find what the update moved.
-    if [ ! -d "$BUILD/generated-disc" ] &&
-            grep -rqs --include='*.cpp' 'DEFINE_REX_FUNC(sub_82CE41A8)' "$BUILD/generated"; then
-        mv "$BUILD/generated" "$BUILD/generated-disc"
-    fi
     rm -rf "$BUILD/generated" "$BUILD/.generated-from"
     "$ROOT/scripts/setup-linux.sh"
-    [ -d "$BUILD/generated-disc" ] ||
-        fail "This build needs the code of the disc version once. Tell Claude."
-    python3 "$ROOT/tools/find_moved.py" "$BUILD/generated-disc" "$BUILD/generated" \
-        "$BUILD/generated/moved_functions.h" FNC_GPU_WAIT=sub_82CE41A8 \
-        FNC_NEW_SURFACE=sub_82CD9B08 || fail "The update moved something that was not found again"
     echo "$sources" > "$BUILD/.generated-from"
 else
     echo "Up to date"

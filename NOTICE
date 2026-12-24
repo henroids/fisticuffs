@@ -35,9 +35,9 @@ Whompay and is distributed under the same license (Apache License, Version 2.0).
 It adds scripts/build.sh, scripts/stage-sdk.sh, scripts/use_version.sh,
 scripts/pack-ids.sh, scripts/make-signing-key.sh, .github/workflows/release-
 app.yml, patches/series, patches/fisticuffs/, tools/logo/, tools/check_repo.py,
-tools/title_update.py, tools/find_moved.py, project/src/fnc_unlock.cpp,
+tools/title_update.py, tools/home-share.ps1, project/src/fnc_unlock.cpp,
 docs/DEVLOG.md, the app's RunArchive.java, LogExporter.java, BulbBoard.java,
-GamePack.java, Updater.java and LogUpload.java, and its own icon, which replaces
+GamePack.java, Updater.java, PcShare.java and LogUpload.java, and its own icon, which replaces
 the boxing glove icon above. It modifies the Linux and Android build scripts,
 the Android app (its name, application ID and storage folder, GameActivity.java,
 LauncherActivity.java, ControlsActivity.java, Ui.java, Storage.java,

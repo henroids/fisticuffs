@@ -1,6 +1,7 @@
 # Building
 
-There are two parts, built in different places:
+To install the game, follow [INSTALL.md](INSTALL.md); this page is about how the build works. There are two parts,
+built in different places:
 
 | Part | Contents | Built by | Result |
 |---|---|---|---|
@@ -47,7 +48,5 @@ your devices: open Fisticuffs on the same Wi-Fi and tap the version number. To s
 
 - **"This is a different version of the game":** only the disc version for USA and Europe works;
   the hooks refer to fixed addresses in it.
-- **"This build needs the code of the disc version once":** build 31 finds two functions by comparing
-  with an earlier pack's code. Later builds will know them.
 - **It runs out of memory:** give WSL more in `.wslconfig`, or build with `JOBS=2 bash scripts/build.sh`.
 - **To start over:** delete `build` and `dist`.

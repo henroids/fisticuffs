@@ -22,6 +22,9 @@
 > works thanks to [FNCReborn-TU2 by bjarnimaron](https://github.com/bjarnimaron/FNCReborn-TU2). See
 > [How this was made](#how-this-was-made) and [Credits](#credits-and-license).
 
+> [!TIP]
+> **New here? Start with [the step-by-step install guide](docs/INSTALL.md).** It goes from an empty PC to the first fight.
+
 ## Contents
 - [What it adds](#what-it-adds)
 - [Status](#status)
@@ -62,65 +65,40 @@ Vulkan. Numbers come from the app's own logs.
 
 ### Tested devices
 
-| Device | Chip (GPU) | GPU driver | Settings | Result |
-|---|---|---|---|---|
-| **AYN Thor** (reference) | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | All defaults (30 FPS, 720p), build 46, profiler on | **30 FPS** in the ring, never below 29.9. 14.5 ms of graphics work per picture, CPU ~2.3 cores |
-| **Retroid Pocket Duo** | Dragonwing Q-7790 (Adreno 722) | Turnip Duo v5.1 | 30 FPS, 720p, 21 ms sound buffer, build 46, profiler on | **30 FPS** in the ring (16 before build 33). 26.6 ms of graphics work per picture; 30 FPS needs 33 or less |
-| **Sony Xperia 1 V** (XQ-DQ62), a phone | Snapdragon 8 Gen 2 (Adreno 740) | Turnip Gen8 V39 | 30 FPS, 720p, 21 ms sound buffer, build 52 | **29.9 FPS** in the ring for 11 minutes, once 28.2; 17 short breaks in the commentary in all. CPU 2.3 to 2.9 cores, 66 to 71 °C, 76 at most |
+In a fight in the ring: 30 FPS limit, 720p, referee hidden, profiler on.
 
-These three are the only devices it has been tried on. Others with an Adreno graphics chip may work; on
-Mali and other chips it is untested.
-
-### What the settings cost
-
-In the ring on the Thor (Turnip Gen8 V39, build 13; the last two from short runs):
-
-| Setting | Frame rate | Graphics chip | Conclusion |
+| | **AYN Thor** (reference) | **Retroid Pocket Duo** | **Sony Xperia 1 V**, a phone |
 |---|---|---|---|
-| **30 FPS limit, 720p** (default) | **30** | ~75% busy | Steady, with room to get cooler |
-| 120 FPS limit, 720p | about 42 | 99% | What the chip can do today; 60 needs over 40% more |
-| 30 FPS limit, 1440p | about 16 | 99% | Too slow, so the option is gone. The game's own resolution is 720p |
+| Chip | Snapdragon 8 Gen 2 | Dragonwing Q-7790 | Snapdragon 8 Gen 2 |
+| Graphics chip and driver | Adreno 740, Turnip Gen8 V39 | Adreno 722, Turnip Duo v5.1 | Adreno 740, Turnip Gen8 V39 |
+| Build, time in the ring | 49, 13.8 min | 54, 10 min | 52, 14.3 min |
+| **Frame rate**, average and lowest | **29.9**, 29.9 | **29.9**, 29.6 | **29.9**, 28.2 |
+| **Graphics work per picture** (33 ms or less for 30 FPS) | **14.6 ms** | **24.5 ms** | not measured |
+| Graphics chip busy | 50% | the device doesn't tell | the device doesn't tell |
+| Processor, 100% is one of 8 cores | 226% | 304% | 246% |
+| Temperature, average and most | 71, 91 °C | 72, 80 °C | 67, 76 °C |
+| Sound missing | 0% | 0% | 0% |
+| Short breaks in the commentary | 4 a minute | 18 a minute | 2 a minute |
+| To know | Room to spare | Now and then [slow for a session](docs/TESTS.md#the-duos-slow-spells) | Slows its processor down when warm |
 
-### Before and after
+These are the only devices it has been tried on. Others with an Adreno graphics chip may work; on Mali and other chips it is untested.
 
-The same scene (a fight in the ring, 30 FPS limit, 720p) on the Thor, averages from the logs:
+### How it got faster
 
-| | Build 13 (first run) | Build 29 |
-|---|---|---|
-| Frame rate | 29.9 | 29.9 |
-| Effects made in the middle of the game | more than 100 in every game | **none** from the second game on |
-| Sound missing | 28% | **0%** |
-| Sound queued before it plays | 43 ms, and running dry | up to 43 ms; a rare gap while loading |
-| Render passes a frame | 143 | **90** |
-| Graphics chip | 75% busy at 634 MHz | 73% busy at 617 MHz |
-| CPU | 258% of a core | 278% of a core, with all of the sound being made |
-
-Up to build 32 the gains were in sound, stutters and stability. Builds 33 to 41 are mostly about speed, to
-make weaker handhelds possible. The Retroid Pocket Duo in the ring, with Turnip Duo v5.1:
-
-| | Build 32 | Build 34 | Build 35 | Build 36 | Build 40 | Build 42 |
+| Graphics work per picture | Build 30 to 32 | 34 | 36 | 40 | 42 | Best now |
 |---|---|---|---|---|---|---|
-| Frame rate | 16 | 19.5 | 24.3 | 25.6 | 27.5 | **30** |
-| Graphics work per picture | 59 ms | 48 ms | 38 ms | 36 ms | 33 ms | **26.5 ms** |
+| **AYN Thor** | 24.2 ms | | 20.2 ms | 18.3 ms | 14.9 ms | **14.6 ms** |
+| **Retroid Pocket Duo** | 58.4 ms | 48.5 ms | 36.0 ms | 32.9 ms | 26.3 ms | **24.5 ms** |
+| its frame rate | 16.3 | 19.5 | 25.5 | 27.8 | 29.7 | **29.9** |
 
-Most of the work was not drawing, but imitating the console's video memory. How that was found and what
-was done is in **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**.
+Most of the work was not drawing, but imitating the console's video memory. How that was found and what was done is in
+**[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**. The sound got complete, too: in build 13, 28% of it was missing on the Thor.
 
-A phone slows itself down as it warms up. The Sony Xperia 1 V with build 52, one session in the ring, about
-2 minutes 40 seconds per column:
-
-| | Start | Second | Third | End |
-|---|---|---|---|---|
-| Frame rate | 29.8 | 29.9 | 29.9 | 29.9 |
-| Most its fast cores may run at | 2.7 GHz | 2.4 GHz | 2.0 GHz | 1.9 GHz |
-| CPU | 228% of a core | 244% | 275% | 285% |
-| CPU temperature | 71 °C | 70 °C | 67 °C | 66 °C |
-
-The same work takes more of a slower core, so the CPU number rises while the frame rate holds.
+**[All test results](docs/TESTS.md)**: every device with every build, drivers and settings compared, heat, and how it is measured.
 
 ### What each build changed
 
-| Build | Change | Result on the Thor |
+| Build | Change | Result |
 |---|---|---|
 | 13 | First run on a device | 30 FPS, 143 passes and ~795 draws a frame; 28% of the sound was silence |
 | 14 | Enough sound kept ready for Android | **No gaps left** (28% → 0%). But the sound came late, and one run lost it and then crashed |
@@ -164,22 +142,22 @@ The same work takes more of a slower core, so the CPU number rises while the fra
 | 53 | **Build 48 again**, exactly, under a new number | Not released: GitHub was not available. Build 54 has the same engine |
 | 54 | **Updates from your own PC, and logs to it**, over Wi-Fi and without GitHub. The engine is build 48's | **Retroid Pocket Duo: fast again.** 29.9 FPS over 10 minutes in the ring, lowest 29.6, clean commentary; its logs reach the PC over Wi-Fi |
 | 55 | **Less processor work:** a new job wakes one sleeping helper thread, not all of them | Retroid Pocket Duo: slow again, 28.9 FPS, the commentary crackles. Taken out |
-| 56 | **Build 54 again**, exactly, under a new number | Build 54 is the owner's pick for the Retroid Pocket Duo |
+| 56 | **Build 54 again**, exactly, under a new number | **The current version.** Build 54 is the owner's pick for the Retroid Pocket Duo |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
 ## What you need
 
-- **The game:** your own Fight Night Champion (USA, Europe) disc for Xbox 360, as an `.iso`.
-- **Title update 2** for it, your own: a file named `TU_12K228L_000000C000000.00000000000G3`, or a
-  `.zip` with it. Put it in your Windows Downloads folder before you build.
+- **The game:** your own Fight Night Champion (USA, Europe) disc for **Xbox 360**, as an `.iso`. No other version works.
+- **Title update 2** for it (version 0.0.2.3), your own: a file named `TU_12K228L_000000C000000.00000000000G3`, or a
+  `.zip` with it. No other update works. Put it in your Windows Downloads folder before you build.
 - **A device:** Android 13 or newer, ARM64, with Vulkan. Tested on Adreno 740 and 722, with built-in
   controls.
 - **A GPU driver:** a Turnip package. On the AYN Thor and the Sony Xperia 1 V (both Snapdragon 8 Gen 2), Gen8 V39. On the Retroid Pocket Duo,
   Turnip Duo v5.1 was the fastest of three. The Thor's is from
   [StevenMXZ/Adreno-Tools-Drivers](https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases).
 - **A PC, once, for the game pack:** Windows 11 with WSL2 (Ubuntu 24.04) or Ubuntu 24.04, about
-  20 GB of free disk space and 16 GB of memory.
+  30 GB of free disk space and 16 GB of memory (8 can do).
 
 ### Checking your disc
 
@@ -203,6 +181,8 @@ trimmed XISO of the same disc give different hashes). If yours differs, check
 
 ## Installing
 
+**The long version, with every click and what to do when something goes wrong: [docs/INSTALL.md](docs/INSTALL.md).** The short one:
+
 ### 1. Make the game pack on your PC
 
 In Ubuntu, with the path of your own ISO (`C:\Games\FNC.iso` is `/mnt/c/Games/FNC.iso`):
@@ -213,8 +193,8 @@ bash scripts/build.sh "/mnt/c/Games/FNC.iso"
 ```
 
 It asks for your password to install the build tools, accepts the
-[Android SDK licences](https://developer.android.com/studio/terms) for you, and takes about an
-hour the first time. On Windows, `Fisticuffs-game.zip` ends up in your Downloads folder. If it
+[Android SDK licences](https://developer.android.com/studio/terms) for you, and takes one to a few
+hours the first time. On Windows, `Fisticuffs-game.zip` ends up in your Downloads folder. If it
 fails, `fisticuffs-build-log.txt` is there instead. Details: [docs/BUILDING.md](docs/BUILDING.md).
 
 ### 2. Set up the app
@@ -299,7 +279,8 @@ The build number next to the title checks for updates when you tap it.
 | **Audio output** ° | AAudio · OpenSL ES | Android's two sound systems. Only AAudio is tested |
 | **Audio buffer** | 11 · 21 · 43 · 85 ms | Larger tolerates more hiccups and adds delay. Try 21 if the sound crackles |
 | **Punch sound** | Original · less boom · fleshy | Fleshy: a lighter thump and more slap when a hit lands |
-| **Touch controls** ° | Auto · on · off | Auto shows them until a controller is used |
+| **Touch controls** ° | Auto · on · off | Auto shows them until a controller is used. **Touch vibration** next to it is a short buzz per press |
+| **Remap buttons** ° | | Changes what the buttons of a controller do |
 | **DLC** ° | | Installs your own DLC packages, see [DLC](#dlc) |
 | **Send logs** | Off · on | For the developer: each game's logs go to his PC while its App updates window is open, or to a private repository with a key of its own |
 
@@ -314,7 +295,7 @@ The build number next to the title checks for updates when you tap it.
 | **Direct picture copies** | On · off | Less work for the graphics chip. Switch off if something looks wrong |
 | **Draw the scene once** | On · off | The game sends the ring in three strips, each with everything in it. Switch off if something looks wrong |
 | **Performance hints** ° | On · off | Asks Android for higher clocks when frames run late. Always on in the tests, never compared |
-| **Frame generation** ° | Off · 2x · 3x | Frames made up between the real ones, with your own copy of Lossless Scaling's `Lossless.dll`. Adds input lag |
+| **Frame generation** ° | Off · 2x · 3x | Frames made up between the real ones, with your own copy of Lossless Scaling's `Lossless.dll`. Adds input lag. **Mode** and **flow scale** below it trade quality for speed |
 | **Shader storage** | On · off | Prepares the effects of earlier games at the start, for fewer stutters |
 | **Occlusion queries**, **bound render areas**, **GPU submission** ° | | For testing. Leave them as they are |
 | **Profiler**, **record game audio** | Off · on | For finding problems. Costs some speed or space |
@@ -323,13 +304,15 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 ## Known issues
 
-Seen on the two test devices, or not finished:
+Seen on the test devices, or not finished:
 
-- **The commentary still breaks off now and then on the Retroid Pocket Duo**, for about 5 ms, 0 to 4 times in 5 seconds (build 42).
+- **The Retroid Pocket Duo is slow for a whole session now and then:** 27 to 29 FPS, and the commentary crackles. The cause isn't known; it came with
+  several builds. [The numbers](docs/TESTS.md#the-duos-slow-spells).
+- **The commentary breaks off for about 5 ms** now and then: 2 to 18 times a minute, most on the Duo.
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.
 - **A picture is shown twice about every 24 seconds** on the Thor, according to its log.
-- **The processor gets warm:** 80 to 90 °C at its hottest spot during a fight on the two handhelds, up to 76 °C on the Sony phone.
+- **The processor gets warm:** 64 to 90 °C on average during a fight on the handhelds, 95 at most; up to 76 °C on the Sony phone.
 - **Not tried yet:** DLC, on-screen controls, and the settings with a ° in the [settings guide](#settings-guide).
 
 ## Reporting problems
@@ -360,7 +343,7 @@ The code wasn't reviewed by an experienced developer; read it with that in mind.
 | `patches/` | Changes to the SDK: upstream's, and this fork's in `patches/fisticuffs/`; `patches/series` is the order |
 | `scripts/` | `build.sh` makes the game pack; `build-android.sh` is shared with the app's build on GitHub |
 | `tools/` | Disc extractor, title update reader, logo sizes, and `check_repo.py`, which keeps the repository clean |
-| `docs/` | [Building](docs/BUILDING.md), [how the port works](docs/HOW_IT_WORKS.md), [performance](docs/PERFORMANCE.md), [what other ports do](docs/RESEARCH.md), [development log](docs/DEVLOG.md), [notes for Black Mesa Tennis](docs/FOR_BLACK_MESA_TENNIS.md) |
+| `docs/` | [Installing](docs/INSTALL.md), [test results](docs/TESTS.md), [building](docs/BUILDING.md), [how the port works](docs/HOW_IT_WORKS.md), [performance](docs/PERFORMANCE.md), [what other ports do](docs/RESEARCH.md), [development log](docs/DEVLOG.md), [notes for Black Mesa Tennis](docs/FOR_BLACK_MESA_TENNIS.md) |
 | `HANDOFF.md` | Developer notes: rules, findings, plan |
 
 ## Credits and license

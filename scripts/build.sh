@@ -5,8 +5,9 @@
 #
 #   bash scripts/build.sh "/mnt/c/Games/Fight Night Champion.iso"    # first time
 #   bash scripts/build.sh                                            # every time after
+#   bash scripts/build.sh app            # the app instead, signed with your own key
 #
-# It also needs your title update 2: TU_12K228L_000000C000000.00000000000G3 or a .zip with
+# The game pack also needs your title update 2: TU_12K228L_000000C000000.00000000000G3 or a .zip with
 # it, in your Windows Downloads folder or in dist/. Only the first time.
 #
 # For Ubuntu 24.04. The first run installs the build tools (asks for your password),
@@ -38,7 +39,7 @@ downloads() {
 finish() {
     local code=$? folder
     [ "$code" -eq 0 ] && return
-    printf '\n!!! BUILD FAILED. No new game pack was made.\n'
+    printf '\n!!! BUILD FAILED. Nothing new was made.\n'
     sleep 1   # let tee write the end of the log
     if folder="$(downloads)" && cp "$LOG" "$folder/fisticuffs-build-log.txt"; then
         echo "Send Claude: fisticuffs-build-log.txt (in your Windows Downloads folder)"
@@ -46,11 +47,19 @@ finish() {
         echo "Send Claude: $LOG"
     fi
 }
+android_sdk() {
+    if [ -f "$BUILD/android/android-ndk-r27c/build/cmake/android.toolchain.cmake" ] &&
+            [ -d "$BUILD/android/sdk/platforms/android-35" ]; then
+        echo "Already installed"
+    else
+        "$ROOT/scripts/install-android-sdk.sh"
+    fi
+}
 trap finish EXIT
 
 echo "Fisticuffs build $(cat "$ROOT/FISTICUFFS_BUILD") ($(git -C "$ROOT" log -1 --format='%h %s' | cut -c1-90))"
 
-step "1/5 Build tools"
+step "1 Build tools"
 # The X11 and Wayland headers are for the SDK's own Linux build, which provides the
 # recompiler. clang must be 19 or newer; Ubuntu 24.04's plain "clang" is 18.
 packages=(git python3 curl zip unzip rsync cmake ninja-build clang-19 pkg-config openjdk-17-jdk-headless
@@ -76,6 +85,28 @@ if [ -z "${JOBS:-}" ]; then
     echo "$memory_gb GB of memory, $(nproc) cores: $JOBS compilers at a time"
 fi
 export JOBS
+
+if [ "$ISO" = app ]; then
+    build="$(tr -d '[:space:]' < "$ROOT/FISTICUFFS_BUILD")"
+    # Without the key the installed app was signed with, Android refuses the update.
+    key="${FNC_KEYSTORE:-$HOME/fisticuffs-signing.keystore}"
+    [ -f "$key" ] || fail "Your signing key is not there: $key"
+    step "2/3 Android SDK"
+    android_sdk
+    step "3/3 The app"
+    export FNC_SIGNING_PROPERTIES="$BUILD/signing.properties"
+    printf '%s\n' "storeFile=$key" storePassword=fisticuffs keyAlias=fisticuffs \
+        keyPassword=fisticuffs > "$FNC_SIGNING_PROPERTIES"
+    "$ROOT/scripts/build-android.sh" app
+    "$BUILD/android/sdk/build-tools/35.0.0/apksigner" verify "$ROOT/dist/Fisticuffs-app.apk"
+    step "Done"
+    if folder="$(downloads)" && cp "$ROOT/dist/Fisticuffs-app.apk" "$folder/Fisticuffs-$build.apk"; then
+        echo "Fisticuffs-$build.apk is in your Windows Downloads folder. Copy it to the device and open it there."
+    else
+        echo "The app is $ROOT/dist/Fisticuffs-app.apk"
+    fi
+    exit 0
+fi
 
 step "2/5 Game program from your disc"
 if [ ! -f "$GAME/default.xex" ]; then
@@ -133,12 +164,7 @@ else
 fi
 
 step "4/5 Android SDK"
-if [ -f "$BUILD/android/android-ndk-r27c/build/cmake/android.toolchain.cmake" ] &&
-        [ -d "$BUILD/android/sdk/platforms/android-35" ]; then
-    echo "Already installed"
-else
-    "$ROOT/scripts/install-android-sdk.sh"
-fi
+android_sdk
 
 step "5/5 The game pack"
 "$ROOT/scripts/build-android.sh" pack

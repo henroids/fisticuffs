@@ -37,8 +37,9 @@ not apply stops the build.
 fork: turn on Actions, run `bash scripts/make-signing-key.sh` once and save the key as the secret
 `FISTICUFFS_KEYSTORE_B64`. Without the secret the app is only compiled, as a check.
 
-On your own PC: `bash scripts/install-android-sdk.sh`, then `bash scripts/build-android.sh app`,
-which makes `dist/Fisticuffs-app.apk`. The script deletes an APK that has the game's code in it.
+On your own PC, without GitHub: `bash scripts/build.sh app`. It signs with
+`~/fisticuffs-signing.keystore` (another one: `FNC_KEYSTORE=`), so the app installs over the released one,
+and puts `Fisticuffs-<build>.apk` in your Windows Downloads folder. The script deletes an APK that has the game's code in it.
 
 ## Troubleshooting
 

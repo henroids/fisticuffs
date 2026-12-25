@@ -26,6 +26,15 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 59
+
+- **60 Hz, second try.** With 120 Hz set in Android, the Duo ignored build 57's request: `screen.log` says "Asked for: 60 Hz", "Now 120 Hz" and nothing after that; 29.35 FPS, 29.2 ms and 814
+  breaks of the commentary in 1:40 of a fight. Android may take the window's wish (`preferredDisplayModeId`) as met when 120 is a multiple of it.
+- `ScreenRate` now looks after two seconds. If nothing has changed, it takes the window's wish back and asks with the game's surface (`Surface.setFrameRate`, also when it isn't seamless).
+  `screen.log` has every step, and Android's own limits (`min_refresh_rate`, `peak_refresh_rate`) where an app may read them.
+- Looked for and not found: pictures drawn more often than the game makes them. They are not, at any refresh rate, so nothing can be saved there.
+- To look for on the Duo with 120 Hz set in Android: does `screen.log` end with "Now 60 Hz"? If it says "Android keeps 120 Hz", the app can't do it, and the setting has to be made by hand.
+
 ## Build 58
 
 - **The processor test** (owner: "build them in as a toggle or a test, so I can test them one by one back to back"). Back, then "Processor test": Off, A, B, A + B. It works at once, in the

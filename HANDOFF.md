@@ -13,12 +13,12 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 58: build 54's code, the screen at 60 Hz, and the processor test, which is off):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
+**Status (build 59: build 54's code, a request for 60 Hz, and the processor test, which is off):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
 Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
 |---|---|
-| **The Duo's slow spells** | **Solved: the screen at 120 Hz.** The owner switched to 60 Hz in the middle of a session and they stopped at that moment (`docs/TESTS.md`). In a log they show as `SDLThread` at about 20% in the ring instead of 11%. Judge builds on the Duo at 60 Hz only; builds 50, 51, 52 and 55 were judged at 120. Build 57 asks Android for 60 Hz during the game and writes the real rate to `runs/<run>/screen.log` (`ScreenRate`): check that it works on the Duo with 120 Hz set in Android |
+| **The Duo's slow spells** | **Solved: the screen at 120 Hz.** The owner switched to 60 Hz in the middle of a session and they stopped at that moment (`docs/TESTS.md`). In a log they show as `SDLThread` at about 20% in the ring instead of 11%. Judge builds on the Duo at 60 Hz only; builds 50, 51, 52 and 55 were judged at 120. Build 57 asks Android for 60 Hz during the game and writes the real rate to `runs/<run>/screen.log` (`ScreenRate`). On the Duo with 120 Hz set in Android that did nothing. Build 59 also asks with the game's surface: check `screen.log` |
 | Sound | No gaps. The Thor refuses Android's low-latency mode. The owner likes "Punch sound: Fleshy" |
 | Crash and lost sound (build 14) | Memory barriers compiled in since the pack of build 17. Not seen again |
 | Freeze when skipping the break between rounds (build 23) | `rwfilesys` writes to address 0 right after the replay files are deleted. Cause unknown: read `[FNC-FAULT]` when it happens again |
@@ -480,7 +480,7 @@ logs. Report FPS and load per variant with device/driver/settings.
 group the changes, push results and docs together with the next build, and look at a running build once or twice instead of every half minute. Without GitHub: a git bundle, `bash scripts/build.sh app` on his PC,
 and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloads\App updates\fisticuffs\logs`). His other two apps are to use the same window.
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
-- **Build 58's processor test** (Back pop-up: Off, A, B, A + B): on the Duo A saves 4%, B nothing (docs/TESTS.md). Missing: A on the Thor, his word on the heads with A, and which one he wants. Compare the stretches between the `[FNC-TEST]` lines of one session: load, `[FNC-GPU]` time, breaks per minute.
+- **Build 58's processor test** (Back pop-up: Off, A, B, A + B): on the Duo A saves 4%, B nothing (docs/TESTS.md). The heads were fine with A (owner). Missing: A on the Thor. Compare the stretches between the `[FNC-TEST]` lines of one session: load, `[FNC-GPU]` time, breaks per minute.
   What is better on the Duo **and** no worse on the Thor becomes the default, with his word; what isn't goes out again, with its part of the switch. A is only for shapes; textures are never kept
   (build 50 kept them, and a head turned orange). For A the heads must be right near and far in several fights.
 

@@ -187,7 +187,9 @@ public class GameActivity extends SDLActivity {
         // Before the game opens its log.
         RunArchive.startRun(this, appInfo(this));
         super.onCreate(savedInstanceState);
-        screenRate = new ScreenRate(this);
+        if (mSurface != null) {  // Null when SDL could not load the game's libraries.
+            screenRate = new ScreenRate(this, mSurface.getHolder());
+        }
         framePerformance = FramePerformance.create(this,
                 GameSettings.get(this, GameSettings.FRAME_RATE, 30), GameActivity::swapCount);
         String touch = touchControls(this);
@@ -463,14 +465,18 @@ public class GameActivity extends SDLActivity {
     protected void onStart() {
         super.onStart();
         setPaused(false);
-        screenRate.start();
+        if (screenRate != null) {
+            screenRate.start();
+        }
     }
 
     @Override
     protected void onStop() {
         // Quitting needs the game's threads.
         setPaused(!isFinishing());
-        screenRate.stop();
+        if (screenRate != null) {
+            screenRate.stop();
+        }
         super.onStop();
     }
 

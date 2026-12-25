@@ -22,6 +22,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 #include <dlfcn.h>
 
@@ -80,6 +81,11 @@ bool g_eye_valid = false;
 struct BoxerSlot { std::atomic<uint32_t> obj{0}; std::atomic<uint64_t> seen{0}; };
 BoxerSlot g_boxer[2];
 
+// Boxers without a usable position since the last [FNC-BOXER] line, and what the last one had.
+// After a rematch there once were no boxers and no ropes (docs/TESTS.md).
+std::atomic<uint32_t> g_unusable{0};
+std::atomic<float> g_unusable_height{0}, g_unusable_x{0}, g_unusable_y{0}, g_unusable_z{0};
+
 bool BoxerValid(uint8_t* base, uint32_t obj) {
   if (obj < 0x30000000u || obj >= 0xC0000000u) return false;
   float h = RdF(base, obj + 0x08);
@@ -89,7 +95,17 @@ bool BoxerValid(uint8_t* base, uint32_t obj) {
 }
 
 void NoteBoxer(uint8_t* base, uint32_t obj) {
-  if (!BoxerValid(base, obj)) return;
+  if (!BoxerValid(base, obj)) {
+    if (obj >= 0x30000000u && obj < 0xC0000000u) {
+      const V3 head = RdV(base, obj + 0x20);
+      g_unusable_height = RdF(base, obj + 0x08);
+      g_unusable_x = head.x;
+      g_unusable_y = head.y;
+      g_unusable_z = head.z;
+      ++g_unusable;
+    }
+    return;
+  }
   uint64_t now = g_update;
   for (auto& b : g_boxer) {
     if (b.obj.load(std::memory_order_relaxed) == obj) { b.seen.store(now, std::memory_order_relaxed); return; }
@@ -98,6 +114,26 @@ void NoteBoxer(uint8_t* base, uint32_t obj) {
   BoxerSlot& s = g_boxer[0].seen.load() <= g_boxer[1].seen.load() ? g_boxer[0] : g_boxer[1];
   s.obj.store(obj, std::memory_order_relaxed);
   s.seen.store(now, std::memory_order_relaxed);
+}
+
+// About every ten seconds: where the boxers' heads are.
+void LogBoxers(uint8_t* base) {
+  if (g_update % 600 != 0) return;
+  std::string text;
+  for (const auto& b : g_boxer) {
+    const uint32_t obj = b.obj.load();
+    if (!obj || g_update - b.seen.load() > 30) continue;
+    const V3 head = RdV(base, obj + 0x20);
+    text += fmt::format(" ({:.1f} {:.1f} {:.1f})", head.x, head.y, head.z);
+  }
+  const uint32_t unusable = g_unusable.exchange(0);
+  if (text.empty() && !unusable) return;
+  if (unusable) {
+    text += fmt::format("; {} times without a usable position, last ({} {} {}), height {}", unusable,
+                        g_unusable_x.load(), g_unusable_y.load(), g_unusable_z.load(),
+                        g_unusable_height.load());
+  }
+  REXLOG_INFO("[FNC-BOXER] heads{}", text);
 }
 
 uint32_t ReadBackPresses() {
@@ -137,6 +173,7 @@ extern "C" void sub_82317E58(PPCContext& __restrict ctx, uint8_t* base) {
 extern "C" void __imp__sub_8231D2B0(PPCContext& __restrict ctx, uint8_t* base);
 extern "C" void sub_8231D2B0(PPCContext& __restrict ctx, uint8_t* base) {
   ++g_update;
+  LogBoxers(base);
   if (!REXCVAR_GET(fnc_fp_enable)) {
     __imp__sub_8231D2B0(ctx, base);
     return;

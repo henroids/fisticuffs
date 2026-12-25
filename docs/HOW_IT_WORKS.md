@@ -145,6 +145,7 @@ table of it.
 | `[FNC-GPU]` | Profiler: the graphics chip's time per frame, by effect (vertex and pixel shader) |
 | `[FNC-STRIP]` | Profiler: how many draws come again for another strip of the scene |
 | `[FNC-REF]` | The referee is being hidden |
+| `[FNC-BOXER]` | Where the boxers' heads are (feet), and how often one had no usable position |
 | `[FNC-UNLOCK]` | Which locked fighters are from the story, and unlocked |
 | `[FNC-DLC]` | What happened to each DLC package |
 
@@ -200,8 +201,6 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
   global one, which the graphics thread holds while it protects memory.
 - **Shapes stay** (`refresh-when-needed.patch`). What the graphics chip has of the game's shapes is used in the next frame,
   too, unless the game writes to it. It used to be looked through again every frame.
-- **Quiet controller** (`quiet-controller.patch`). The main thread looks for controller news four times a second, not each
-  time the game asks: Android reports buttons and sticks by itself.
 - **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same
   target. It used to go on in the move's, which lacks the other targets.
 - **Less processor work** (`less-processor-work.patch`). Fewer locks, registers copied in runs, and a calmer

@@ -38,6 +38,7 @@ REXCVAR_DEFINE_INT32(fnc_perf_log, FNC_PERF_LOG_DEFAULT, "Game",
 #include <vector>
 
 #include <dirent.h>
+#include <pthread.h>
 #include <sys/resource.h>
 #include <unistd.h>
 
@@ -119,6 +120,14 @@ long long ReadNumber(const char* path) {
   return value;
 }
 
+// Whether the device lets an app read the graphics chip's load. Asked once: Android writes a
+// line to the system log for each refusal.
+bool GpuReadable() {
+  static const bool readable =
+      ReadNumber("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage") >= 0;
+  return readable;
+}
+
 // CPU and GPU clocks: current against the highest the system allows right
 // now, which a power saving or thermal limit lowers.
 std::string DeviceClocks() {
@@ -142,13 +151,13 @@ std::string DeviceClocks() {
                   text.empty() ? "" : ", ", policy, current / 1e6, allowed / 1e6, highest / 1e6);
     text += item;
   }
-  long long gpu_busy = ReadNumber("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage");
-  long long gpu_clock = ReadNumber("/sys/class/kgsl/kgsl-3d0/gpuclk");
-  long long gpu_max = ReadNumber("/sys/class/kgsl/kgsl-3d0/max_gpuclk");
-  if (gpu_busy >= 0 || gpu_clock >= 0) {
+  if (GpuReadable()) {
+    long long busy = ReadNumber("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage");
+    long long clock = ReadNumber("/sys/class/kgsl/kgsl-3d0/gpuclk");
+    long long highest = ReadNumber("/sys/class/kgsl/kgsl-3d0/max_gpuclk");
     char item[96];
     std::snprintf(item, sizeof(item), "%sgpu %lld%% busy, %.0f MHz (limit %.0f)",
-                  text.empty() ? "" : ", ", gpu_busy, gpu_clock / 1e6, gpu_max / 1e6);
+                  text.empty() ? "" : ", ", busy, clock / 1e6, highest / 1e6);
     text += item;
   }
   return text;
@@ -218,6 +227,9 @@ struct GpuLoad {
   int samples = 0;
 
   void Sample() {
+    if (!GpuReadable()) {
+      return;
+    }
     long long percent = ReadNumber("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage");
     long long hertz = ReadNumber("/sys/class/kgsl/kgsl-3d0/gpuclk");
     if (percent < 0 || hertz < 0) {
@@ -367,7 +379,9 @@ void Start() {
     settings += std::string(", TU_DEBUG=") + turnip;
   }
   REXLOG_INFO("[FNC-PERF] settings: {}", settings);
-  std::thread(Run, interval).detach();
+  std::thread thread(Run, interval);
+  pthread_setname_np(thread.native_handle(), "FNC perf log");
+  thread.detach();
 }
 
 }  // namespace fnc_perf

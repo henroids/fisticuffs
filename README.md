@@ -159,7 +159,8 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 58 | **A processor test in the Back pop-up:** two ways to save work, A (memory) and B (threads), switched while you play. Off at every start, and then it is build 57 | Duo: A saves about 4% of the processor load, B nothing. Thor: 1 to 3% with A. 29.9 FPS in all of them |
 | 59 | **A second way to get 60 Hz.** The app checks after two seconds whether the screen has changed, and if not, the game's picture asks for it | Duo: no, it stays at 120 Hz. Its Android allows nothing else |
 | 60 | **Less work for the processor:** shapes stay with the graphics chip from one picture to the next (test A of build 58, now always on), and the main thread isn't woken for the controller any more. Test B and the test button are gone | Duo: runs, but the controller change saved nothing |
-| 61 | **Logs are only sent with the button,** never by themselves. The game itself is build 60's | Not tried yet |
+| 61 | **Logs are only sent with the button,** never by themselves. The game itself is build 60's | Duo: 29.9 FPS at 280% with the profiler off, the lowest load so far with this engine |
+| 62 | **Clean-up, with a new game pack:** the log says where the boxers are, and a device that refuses to tell its graphics load is asked only once. The controller change of build 60 and the second way to 60 Hz are gone: neither helped | Not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -326,7 +327,7 @@ Seen on the test devices, or not finished:
 - **On the Retroid Pocket Duo the screen has to be at 60 Hz.** At 120 Hz the game runs at 27 to 29 FPS there and the commentary crackles. Set it in Android; the app can't.
   [The numbers](docs/TESTS.md#the-duos-slow-spells).
 - **Turn the profiler off to play.** It takes 6 to 25% of a processor core for itself. [The numbers](docs/TESTS.md#what-measuring-costs).
-- **Once, after a rematch, there were no boxers and no ropes,** only the ring, the crowd and the commentary (Duo, build 61). Restarting the game helped. The cause isn't known.
+- **Once, after a rematch, there were no boxers and no ropes,** only the ring, the crowd and the commentary (Duo, build 61). Restarting the game helped. The cause isn't known. The log of build 62's game pack says where the boxers are, in case it happens again.
 - **The commentary breaks off for about 5 ms** now and then: 2 to 18 times a minute, most on the Duo.
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.

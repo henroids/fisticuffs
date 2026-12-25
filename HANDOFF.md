@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 61, the game as in build 60: build 54's code, a request for 60 Hz, and two savings for the processor):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
+**Status (build 62, planned as the last: build 54's code, a request for 60 Hz, shapes kept between frames):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
 Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
@@ -27,8 +27,7 @@ Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and
 | Story fighters unlocked (owner's request) | Works, 16 of them. `fnc_unlock.cpp`: fighters in `boxer_unlockable`. What was sold comes from his own packages; the Legends Pack also needs its commentary files unpacked (see that project's notes) |
 | Stutters | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
 | Graphics work | Copies, moves, clears and the three strips are done (`docs/PERFORMANCE.md`). What remains: an own renderer (5.4) |
-| Processor | The job threads spend a third of their time in the system's sleep and wake calls. Build 60 keeps shapes between frames (`refresh-when-needed.patch`) and leaves the main thread alone (`quiet-controller.patch`). Waking one thread instead of all saved nothing in the game |
-| With the next game pack | `project/src/fnc_perf_log.cpp` asks for the graphics load again and again where the device refuses it; stop after the first refusal, as in `DeviceStats` of build 52 |
+| Processor | The job threads spend a third of their time in the system's sleep and wake calls. Build 60 keeps shapes between frames (`refresh-when-needed.patch`). Waking one thread instead of all saved nothing in the game |
 
 Every round
 is in `docs/DEVLOG.md`; keep it, the tables in
@@ -481,16 +480,15 @@ logs. Report FPS and load per variant with device/driver/settings.
 group the changes, push results and docs together with the next build, and look at a running build once or twice instead of every half minute. Without GitHub: a git bundle, `bash scripts/build.sh app` on his PC,
 and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloads\App updates\fisticuffs\logs`). His other two apps are to use the same window.
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
-- **First: a fight on the Thor with the profiler off.** The Duo is done: 280% instead of about 300. Open is only whether it stands 120 Hz now. `SDLThread` in the log is the profiler's own thread (10 to 25% of a core on the Duo), not the main thread,
+- **First: a fight on the Thor with the profiler off.** The Duo is done: 280% instead of about 300. Open is only whether it stands 120 Hz now. `SDLThread` in logs up to pack 32 is the profiler's own thread (10 to 25% of a core on the Duo), not the main thread,
   and its interruptions cost the game something, too. Load and frame rate are logged without it. Turn it on only to look for something.
 - **No boxers and no ropes after a rematch** (Duo, build 61, run `2026-12-25_11-23-24`, once, not seen again). First fight 11:24:10 to 11:26:20, rematch at 11:27:13, bug until he quit at 11:28:05, also
   after another restart of the fight at 11:27:45. What the log says: frames, passes and draws as in a good fight (58 and about 530), so the game did send them; the simulation's load was normal; bass 0.00,
   so nobody hit anybody; no error. **Most likely their positions were invalid numbers (NaN):** boxers and ropes are what the physics moves. That is an inference, it isn't in the log.
   Not the cause: build 60's kept shapes (0 of 300 frames when the rematch began), the hidden referee (the graphics thread would have had less to do), the camera mod (not on).
-  FNC Reborn had vanishing fighters from 0/0 (`vmaddfp`, docs/HOW_IT_WORKS.md); look for another case like it. **With the next game pack:** a line in the log when a boxer's head has no valid position
-  (`NoteBoxer` in `player_camera.cpp` sees it each update).
-- **To take out with the next build that is made anyway** (group it, no build just for this): `quiet-controller.patch` (no measured use) and the surface's request in `ScreenRate` (the Duo's Android allows
-  only 120 Hz when 120 is chosen). The window's request and `screen.log` stay.
+  FNC Reborn had vanishing fighters from 0/0 (`vmaddfp`, docs/HOW_IT_WORKS.md); look for another case like it. Build 62's pack writes the heads' positions to the log
+  (`[FNC-BOXER]`): look there first if it happens again.
+- **Build 62 waits for its game pack** (`bash scripts/build.sh` on his PC, the first since the clean-up of December 25), then one fight per device with the profiler off. Then the final numbers go into README and TESTS.
 
 **The owner's rule for all changes:** a fix that one device needs and that hurts another goes on that device only (as `GpuDriver.shaderDebug`, Adreno 722). What helps, or
 doesn't hurt, is the default everywhere. So measure each change on both.

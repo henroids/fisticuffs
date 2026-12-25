@@ -54,4 +54,3 @@ fisticuffs/textures-in-use.patch
 fisticuffs/free-handles.patch
 fisticuffs/table-lock.patch
 fisticuffs/refresh-when-needed.patch
-fisticuffs/quiet-controller.patch

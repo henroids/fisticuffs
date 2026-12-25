@@ -29,6 +29,10 @@ final class DeviceStats {
     private final Context context;
     private final int cores = Runtime.getRuntime().availableProcessors();
     private final List<File> chipZones = new ArrayList<>();
+    // The first of the files above that this device lets an app read, or null. Found once:
+    // Android writes a line to its log for each refusal.
+    private final File gpuBusy;
+    private final boolean gpuCounters = read(new File(GPU_BUSY_COUNTERS)) != null;
     private File fan;
     private float fanMost;
     private long lastCpuTicks = -1;
@@ -36,6 +40,7 @@ final class DeviceStats {
 
     DeviceStats(Context context) {
         this.context = context.getApplicationContext();
+        gpuBusy = firstReadable(GPU_BUSY_PERCENT);
         findFan();
         for (File zone : list("/sys/class/thermal")) {
             String type = read(new File(zone, "type"));
@@ -154,19 +159,23 @@ final class DeviceStats {
         return percent;
     }
 
-    private static Integer gpuPercent() {
-        for (String path : GPU_BUSY_PERCENT) {
-            String value = read(new File(path));
-            if (value != null) {
-                try {
-                    return Integer.parseInt(value.replace("%", "").trim());
-                } catch (NumberFormatException ignored) {
-                    // Try the next source.
-                }
+    private static File firstReadable(String[] paths) {
+        for (String path : paths) {
+            File file = new File(path);
+            if (read(file) != null) {
+                return file;
             }
         }
+        return null;
+    }
+
+    private Integer gpuPercent() {
+        Float percent = gpuBusy != null ? number(read(gpuBusy).replace("%", "").trim()) : null;
+        if (percent != null) {
+            return Math.round(percent);
+        }
         // Adreno: "busy total" since the last read.
-        String counters = read(new File(GPU_BUSY_COUNTERS));
+        String counters = gpuCounters ? read(new File(GPU_BUSY_COUNTERS)) : null;
         if (counters != null) {
             String[] parts = counters.trim().split("\\s+");
             try {

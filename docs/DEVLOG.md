@@ -26,6 +26,19 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 62
+
+The last build that is planned. The app and the game pack are both new, but either works with the other's previous version (same `abi`).
+
+- **Game pack:**
+  - `[FNC-BOXER]`, about every ten seconds of a fight: where both heads are, and how often a boxer had no usable position (`player_camera.cpp`). For the rematch without boxers and ropes, which happened once.
+    It explains, it doesn't repair.
+  - `fnc_perf_log.cpp` asks once whether it may read the graphics chip's load. The Duo refuses, and Android wrote a line to its log for every try.
+  - The profiler's thread and the performance log's have names of their own. The profiler's was `SDLThread`, and was taken for the app's main thread for days.
+- **App:** `DeviceStats` asks once, too. The surface's request for 60 Hz (build 59) is gone, the window's stays, and so does `screen.log`.
+- **Engine:** `quiet-controller.patch` (build 60) is out: it changed no number. The rest is as in build 61.
+- To look for: does the pack build at all with the cleaned-up `build.sh` (none was built since December 25), `[FNC-BOXER]` in the ring, no `avc: denied` for `gpu_busy_percentage` in `logcat.txt` after the start.
+
 ## Build 61
 
 - **No logs by themselves any more** (owner: "to avoid getting flagged by GitHub, don't have the app automatically send logs"). They go out only with "Send logs": the newest run and all that weren't

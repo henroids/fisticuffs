@@ -39,6 +39,7 @@ REXCVAR_DEFINE_BOOL(fnc_profile, false, "Game",
 #include <dirent.h>
 #include <dlfcn.h>
 #include <link.h>
+#include <pthread.h>
 #include <sys/syscall.h>
 #include <sys/uio.h>
 #include <ucontext.h>
@@ -441,7 +442,10 @@ void Start(const void* func_mappings) {
   }
   REXLOG_INFO("[FNC-PROF] profiling the busiest threads ({} game functions indexed)",
               g_fns.size());
-  std::thread(Run).detach();
+  // Without a name of its own it has the one of the thread that starts it.
+  std::thread thread(Run);
+  pthread_setname_np(thread.native_handle(), "FNC profiler");
+  thread.detach();
 }
 
 }  // namespace fnc_posix_prof

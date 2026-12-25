@@ -33,8 +33,5 @@ source="$({
     (cd "$SDK_SRC" && find src/codegen src/rexglue -type f -print0 | files)
     (cd "$ROOT" && find project config/fnc_manifest.toml -type f -print0 | files)
 } | id)"
-# Pack 32 does the same: since then only the way to two addresses changed. Goes when
-# the id next changes.
-[ "$source" != 030ef238dd889691 ] || source=1abc6bace3e03802
 echo "abi=$abi"
 echo "source=$source"

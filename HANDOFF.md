@@ -482,7 +482,7 @@ and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloa
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
 - **First: a fight on the Thor with the profiler off.** The Duo is done: 280 and 300% in two fights. Open is only whether it stands 120 Hz now. `SDLThread` in logs up to pack 32 is the profiler's own thread (10 to 25% of a core on the Duo), not the main thread,
   and its interruptions cost the game something, too. Load and frame rate are logged without it. Turn it on only to look for something.
-- **No boxers and no ropes after a rematch** (Duo, build 61, run `2026-12-25_11-23-24`, once, not seen again). First fight 11:24:10 to 11:26:20, rematch at 11:27:13, bug until he quit at 11:28:05, also
+- **No boxers and no ropes after a rematch** (Duo, build 61, run `2026-12-25_11-23-24`, once, not seen again; a rematch with build 62 and its pack on the Duo was fine). First fight 11:24:10 to 11:26:20, rematch at 11:27:13, bug until he quit at 11:28:05, also
   after another restart of the fight at 11:27:45. What the log says: frames, passes and draws as in a good fight (58 and about 530), so the game did send them; the simulation's load was normal; bass 0.00,
   so nobody hit anybody; no error. **Most likely their positions were invalid numbers (NaN):** boxers and ropes are what the physics moves. That is an inference, it isn't in the log.
   Not the cause: build 60's kept shapes (0 of 300 frames when the rematch began), the hidden referee (the graphics thread would have had less to do), the camera mod (not on).

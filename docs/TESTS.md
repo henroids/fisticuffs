@@ -312,7 +312,7 @@ By the owner, on the devices:
 | A full match looked good to the end (Duo) | 45 | Works |
 | An orange head (Duo) | 50 | That change was taken out |
 | Heads fine with test A (Duo) | 58 | On for all since 60 |
-| No boxers and no ropes after a rematch (Duo) | 61 | Once. Cause not known |
+| No boxers and no ropes after a rematch (Duo) | 61 | Once. Cause not known. A rematch with build 62 was fine |
 
 ## Not tested
 

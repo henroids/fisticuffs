@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Keeps the repository clean. Run by GitHub on every push and before every app build.
 
-Stops at: unused Java members, imports and classes; resources, scripts and tools that
-nothing uses; broken links and paths in the docs; a build without an entry in
+Stops at: files of the game, apps and keys; an engine patch that docs/HOW_IT_WORKS.md doesn't
+explain; unused Java members, imports and classes; resources, scripts and tools that nothing uses; broken links and paths in the docs; a build without an entry in
 docs/DEVLOG.md or the README table; leftover markers; shell scripts that shellcheck complains about.
 """
 import re
@@ -20,6 +20,18 @@ TEXT = {".java", ".cpp", ".h", ".py", ".sh", ".md", ".yml", ".gradle", ".xml", "
         ".patch", ".properties", ""}
 text = {f: (ROOT / f).read_text(errors="replace") for f in files if f.suffix in TEXT}
 UPSTREAM = {f for f in text if f.suffix == ".patch" and f.parent.name == "patches"}
+
+
+# --- Nothing of the game, nothing built from it, no keys. .gitignore can be overruled by accident.
+FORBIDDEN = {".iso", ".xex", ".xexp", ".big", ".viv", ".vp6", ".apk", ".aab", ".so", ".a", ".dll", ".exe",
+             ".zip", ".7z", ".rar", ".jks", ".keystore", ".pem"}
+MAGIC = (b"XEX1", b"XEX2", b"LIVE", b"PIRS", b"CON ", b"\x7fELF", b"MZ", b"PK\x03\x04")
+for f in files:
+    with open(ROOT / f, "rb") as content:
+        start = content.read(4)
+    if f.suffix.lower() in FORBIDDEN or start.startswith(MAGIC) \
+            or f.name.lower().startswith(("fisticuffs-game", "libmain", "tu_")):
+        problems.append(f"{f}: must never be in the repository (game file, app, archive or key)")
 
 
 def java_code(source):
@@ -87,6 +99,13 @@ if not re.search(rf"^## Build {build}\b", text.get(Path("docs/DEVLOG.md"), ""), 
     problems.append(f"docs/DEVLOG.md: no entry for build {build}")
 if not re.search(rf"^\| (\d+, )?{build} \|", text.get(Path("README.md"), ""), re.M):
     problems.append(f"README.md: build {build} is not in the table of what each build changed")
+
+# --- Every engine patch is explained.
+explained = text.get(Path("docs/HOW_IT_WORKS.md"), "")
+for line in text[Path("patches/series")].split("\n"):
+    name = line.partition("#")[0].strip().rpartition("/")[2]
+    if name and f"`{name}`" not in explained:
+        problems.append(f"docs/HOW_IT_WORKS.md: doesn't explain {name}")
 
 # --- Leftovers.
 for f, t in text.items():

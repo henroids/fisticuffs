@@ -259,7 +259,7 @@ What every setting does is in the [settings guide](../README.md#settings-guide).
 | *This disc image is a different game or a different release* | See [the version you need](#the-game-exactly-this-version) |
 | *Not enough free space* | It needs 5.5 GB besides the disc image |
 | Black screen, or it closes at the start | The driver. Tap **Driver** and try another one, or **System driver** |
-| Wrong colours | Switch **Direct picture copies** off, then **Draw the scene once**, both under **Settings › Advanced**. Which one helped is worth [a report](../README.md#reporting-problems) |
+| Wrong colours | Switch **Direct picture copies** off, then **Draw the scene once**, both under **Settings › Advanced**, or go through [the whole list](HOW_IT_WORKS.md#changes-that-could-affect-the-picture). Which one helped is worth [a report](../README.md#reporting-problems) |
 | The sound crackles | **Settings › Audio buffer**: one step up |
 | It gets slow after some minutes | The device is too warm. Give it air, take it out of its case |
 | Slow from the start | **Frame rate** at 30, no other app in front or behind, the right driver. Set the screen to 60 Hz in Android's display settings. The app can't do that on the Duo. [Why](TESTS.md#the-duos-slow-spells) |

@@ -97,6 +97,25 @@ In `patches/rexglue-sdk.patch`, `src/codegen/builders/vector.cpp`:
   reads the skipped memory after all, that destination goes the long way again
   (`vulkan_direct_copies`, `copy_tracker.h`).
 
+## Changes that could affect the picture
+
+These leave work out, or do it another way. If a venue or a fighter looks wrong, switch them off one at a time, from the top. Each switch counts from the
+next start of the game. Those marked "file" are lines in `Fisticuffs/FNCReborn.toml`.
+
+| Change | What could look wrong | Switch it off | Seen on the owner's devices |
+|---|---|---|---|
+| Direct picture copies, and overwritten moves left out (`fewer-copies-and-moves.patch`, `quick-copies.patch`, `strips-together.patch`) | Wrong colours, an old picture on a screen, clothes or skin | **Settings › Advanced › Direct picture copies**. The moves: file, `vulkan_skip_overwritten_moves = false` | A face was orange in build 33 and the top third blue in 41. Both fixed in the next build |
+| The scene drawn once instead of in three strips (`scene-once.patch`) | Something missing or doubled in one third of the picture | **Settings › Advanced › Draw the scene once** | Fine since 42 |
+| Shapes stay from one frame to the next (`refresh-when-needed.patch`) | Shapes that are missing, frozen or torn | File: `clear_memory_page_state = true` | Heads fine on the Duo in build 58. Once in 61 there were no boxers and no ropes after a rematch; the log says this wasn't active yet when that fight began. Build 50 did it for textures, too, and a head turned orange |
+| A draw checks only the textures it uses (`textures-in-use.patch`) | A wrong or old texture | No switch | Fine since 42 |
+| Drawing only inside the game's own limits (`rexglue-sdk-vulkan-bound-draw-area.patch`) | Something cut off at an edge | **Settings › Advanced › Bound render areas** | On in all tests, nothing seen |
+| Unchanged memory isn't sent again (`rexglue-sdk-vulkan-render-passes.patch`) | An old shape or texture | File: `vulkan_shared_memory_skip_unchanged = false` | On in all tests, nothing seen |
+| Texture readback on "careful" (`rexglue-sdk-vulkan-smart-readback.patch`) | Clothes and skin of created fighters | **Settings › Advanced › Texture readback**: full | On in all tests, nothing seen. The other choices are untested here |
+| Occlusion queries are not asked (`rexglue-sdk-android-perf-defaults.patch`) | Something shows that should be hidden | Switch **on**: **Settings › Advanced › Occlusion queries** | Off in all tests, nothing seen |
+| The referee is hidden (`hide-referee.patch`), only if you chose it | Somebody else missing | **Settings › Referee** | Fine in 19 and 22 |
+
+Upscaling and the graphics driver change the whole picture, not one thing in it. Red lights, flicker and black screens were the driver's doing: try another one first.
+
 ## Input
 
 - **Controller drop-outs.** A pad that disconnects for a moment and comes back
@@ -159,6 +178,30 @@ The game pack is made from the disc's program with title update 2, and holds the
 `boxer_unlockable`, so one that is earned by playing, is unlocked. The setting is
 `fnc_unlock_story` in the settings file.
 
+## The SDK patches of the port
+
+From FNC Reborn (`rexglue-sdk.patch`) and FNC Reborn Android. They come before this fork's own, in the order of `patches/series`:
+
+| Patch | What it does |
+|---|---|
+| `rexglue-sdk-posix-vulkan.patch` | Makes the engine right on Linux and Android: texture brightness, noticing writes to memory, waits, the clock |
+| `rexglue-sdk-vulkan-smart-readback.patch` | The "careful" readback, see [GPU](#gpu) |
+| `rexglue-sdk-fsr1.patch` | FSR 1 and CAS upscaling |
+| `rexglue-sdk-vulkan-render-passes.patch` | Unchanged memory isn't sent again, which halved the passes per frame. The timer for graphics work |
+| `rexglue-sdk-utility-drives.patch` | The console's drives for instant replays |
+| `rexglue-sdk-android.patch` | Android itself, remapped buttons, the sound options |
+| `rexglue-sdk-audio-pacing.patch` | Hands the game's sound back at an even pace |
+| `rexglue-sdk-touch-pad.patch` | The on-screen controls |
+| `rexglue-sdk-optional-vertex-stores.patch` | Runs on chips that can't write memory from vertex shaders |
+| `rexglue-sdk-frame-generation.patch` | The connection for frame generation |
+| `rexglue-sdk-android-idle-waits.patch` | The main and graphics threads sleep when there is nothing to do |
+| `rexglue-sdk-early-submission.patch` | Sends the graphics work in parts. An experiment, off |
+| `rexglue-sdk-vulkan-message-limit.patch` | Repeated messages of the driver aren't all written to the log |
+| `rexglue-sdk-vulkan-transfer-area.patch`, `rexglue-sdk-vulkan-bounded-transfers.patch` | Measure moves and clears, and can limit their size. Off |
+| `rexglue-sdk-vulkan-bound-draw-area.patch` | Passes only as big as what is drawn |
+| `rexglue-sdk-android-perf-defaults.patch` | Android's starting values |
+| `rexglue-sdk-dlc-license.patch`, `rexglue-sdk-live-profile.patch` | DLC from your own packages counts as bought |
+
 ## This fork's SDK patches
 
 In `patches/fisticuffs/`, each with its reason and measurement at the top:
@@ -188,6 +231,9 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
   start. On Android the SDK read its own files from the end and found nothing.
 - **Hidden referee** (`hide-referee.patch`). Leaves out the draws of his vertex shaders, and those of
   his shadows, which use the same vertices. The game still runs him.
+- **Fewer copies and moves** (`fewer-copies-and-moves.patch`). Finished pictures go straight into the texture that shows them, and what a draw replaces anyway is
+  neither moved nor cleared the long way; see [PERFORMANCE.md](PERFORMANCE.md#copies).
+- **Graphics timer** (`gpu-time.patch`). With the profiler on, the log says which draws take the graphics chip's time.
 - **Scene once** (`scene-once.patch`). The scene comes in three strips, each with all of its draws. It is drawn
   once at full height; see [PERFORMANCE.md](PERFORMANCE.md#strips).
 - **Quick copies** (`quick-copies.patch`). Pictures as wide as the screen or half of it are watched for 9 frames

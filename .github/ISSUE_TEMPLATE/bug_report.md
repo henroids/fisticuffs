@@ -9,6 +9,13 @@ about: Something doesn't work or looks wrong
 
 **Device and GPU driver** (e.g. AYN Thor, Turnip Gen8 V39):
 
+**Build** (the number next to the title in the app), and since which build, if you know:
+
+**Settings you changed:**
+
+**If something looks wrong:** is it still there with *Settings > Advanced > Direct picture copies* and
+*Draw the scene once* off?
+
 **Screenshot:**
 
 **Logs:** attach the zip from *Settings > Export logs to a file*, or for the PC build

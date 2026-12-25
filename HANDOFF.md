@@ -481,8 +481,14 @@ logs. Report FPS and load per variant with device/driver/settings.
 group the changes, push results and docs together with the next build, and look at a running build once or twice instead of every half minute. Without GitHub: a git bundle, `bash scripts/build.sh app` on his PC,
 and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloads\App updates\fisticuffs\logs`). His other two apps are to use the same window.
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
-- **First: a fight on the Duo and one on the Thor with the profiler off,** the Duo at 120 Hz, too. `SDLThread` in the log is the profiler's own thread (10 to 25% of a core on the Duo), not the main thread,
-  and what its interruptions cost isn't known. Load and frame rate are logged without it. Turn it on only to look for something.
+- **First: a fight on the Thor with the profiler off.** The Duo is done: 280% instead of about 300. Open is only whether it stands 120 Hz now. `SDLThread` in the log is the profiler's own thread (10 to 25% of a core on the Duo), not the main thread,
+  and its interruptions cost the game something, too. Load and frame rate are logged without it. Turn it on only to look for something.
+- **No boxers and no ropes after a rematch** (Duo, build 61, run `2026-12-25_11-23-24`, once, not seen again). First fight 11:24:10 to 11:26:20, rematch at 11:27:13, bug until he quit at 11:28:05, also
+  after another restart of the fight at 11:27:45. What the log says: frames, passes and draws as in a good fight (58 and about 530), so the game did send them; the simulation's load was normal; bass 0.00,
+  so nobody hit anybody; no error. **Most likely their positions were invalid numbers (NaN):** boxers and ropes are what the physics moves. That is an inference, it isn't in the log.
+  Not the cause: build 60's kept shapes (0 of 300 frames when the rematch began), the hidden referee (the graphics thread would have had less to do), the camera mod (not on).
+  FNC Reborn had vanishing fighters from 0/0 (`vmaddfp`, docs/HOW_IT_WORKS.md); look for another case like it. **With the next game pack:** a line in the log when a boxer's head has no valid position
+  (`NoteBoxer` in `player_camera.cpp` sees it each update).
 - **To take out with the next build that is made anyway** (group it, no build just for this): `quiet-controller.patch` (no measured use) and the surface's request in `ScreenRate` (the Duo's Android allows
   only 120 Hz when 120 is chosen). The window's request and `screen.log` stay.
 

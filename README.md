@@ -326,6 +326,7 @@ Seen on the test devices, or not finished:
 - **On the Retroid Pocket Duo the screen has to be at 60 Hz.** At 120 Hz the game runs at 27 to 29 FPS there and the commentary crackles. Set it in Android; the app can't.
   [The numbers](docs/TESTS.md#the-duos-slow-spells).
 - **Turn the profiler off to play.** It takes 6 to 25% of a processor core for itself. [The numbers](docs/TESTS.md#what-measuring-costs).
+- **Once, after a rematch, there were no boxers and no ropes,** only the ring, the crowd and the commentary (Duo, build 61). Restarting the game helped. The cause isn't known.
 - **The commentary breaks off for about 5 ms** now and then: 2 to 18 times a minute, most on the Duo.
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.

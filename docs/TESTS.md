@@ -141,12 +141,14 @@ calls `SDLThread`, and that takes:
 | In the ring | Profiler on | Profiler off |
 |---|---|---|
 | AYN Thor | 6 to 7% of a core | not measured |
-| Retroid Pocket Duo, 60 Hz | 8 to 15% | not measured |
+| Retroid Pocket Duo, 60 Hz | 8 to 15% | the thread isn't there |
 | Retroid Pocket Duo, 120 Hz | 10 to 25% | not measured |
 | Sony Xperia 1 V | not measured | the thread isn't there |
 
-- What the interruptions cost the game comes on top and isn't known. **So turn the profiler off to play.** Frame rate, load and temperatures are in the log without it.
-- All numbers of the Thor and the Duo on this page are with the profiler on, those of the Sony with it off.
+- **The Duo with build 61 and the profiler off:** 280 ± 2% of a core in a fight of 7 minutes, 29.9 FPS (lowest 29.4), 6 commentary breaks a minute, 66 °C on average and 70 at most. With it on, the same
+  engine took 293 to 311% in builds 58 and 60. The fights differ, so the exact gain isn't known.
+- **So turn the profiler off to play.** Frame rate, load and temperatures are in the log without it.
+- All other numbers of the Thor and the Duo on this page are with the profiler on, those of the Sony with it off.
 - That thread was first taken for the app's main thread. Build 60 therefore stopped waking the main thread for the controller, and the number stayed the same: 10 to 11% at 60 Hz.
 
 ## The Duo's slow spells
@@ -280,6 +282,7 @@ One row per build and driver; several fights with the same build are averaged. A
 | 56 | Turnip Duo v5.1 | 30 | 19.8 min | 29.8 | 28.2 | 26.9 ms | – | 295% | 78 °C, at most 87 | 0% | 63 a minute |
 | 58 | Turnip Duo v5.1 | 30 | 13.5 min | 29.9 | 27.3 | 24.7 ms | – | 307% | 77 °C, at most 82 | 0% | 63 a minute, nearly all at 120 Hz |
 | 60 | Turnip Duo v5.1 | 30 | 4.3 min | 29.7 | 28.4 | 26.8 ms | – | 314% | 66 °C, at most 69 | 0% | 402 a minute at 120 Hz, 30 at 60 Hz |
+| 61, profiler off | Turnip Duo v5.1 | 30 | 7.0 min | 29.9 | 29.4 | – | – | **280%** | 66 °C, at most 70 | 0% | 6 a minute |
 
 ### Sony Xperia 1 V (XQ-DQ62)
 
@@ -308,6 +311,7 @@ By the owner, on the devices:
 | A full match looked good to the end (Duo) | 45 | Works |
 | An orange head (Duo) | 50 | That change was taken out |
 | Heads fine with test A (Duo) | 58 | On for all since 60 |
+| No boxers and no ropes after a rematch (Duo) | 61 | Once. Cause not known |
 
 ## Not tested
 
@@ -315,7 +319,7 @@ By the owner, on the devices:
 - DLC, on-screen controls, frame generation, MSAA, and what else has a ° in the [settings guide](../README.md#settings-guide)
 - 60 FPS since build 13. More than the 30 FPS limit isn't a goal at the moment
 - Champion Mode to its last fight
-- The Thor and the Duo with the profiler off, and the Thor's screen at 120 Hz
+- The Thor with the profiler off, the Duo's screen at 120 Hz with it off, and the Thor's at 120 Hz
 
 ## How it is measured
 

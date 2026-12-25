@@ -41,7 +41,9 @@ The last build that is planned. The app and the game pack are both new, but eith
   in the game's own threads, but within what they did with the old one. Refusals for `gpu_busy_percentage`: 3 at the start, before some 290 a minute. `[FNC-BOXER]` has both heads all through the fight.
 - **How `[FNC-BOXER]` looks when all is well:** in menus and while loading "1200 times without a usable position, last (0 0 0), height 4", with no heads. That is the empty place holder. In a fight two heads within about 10 feet
   of the middle and 4 to 5.5 high, and no such note.
-- Left: the Thor and the Sony.
+- **Result on the Sony, with the old game pack (32):** 29.9 FPS for 15 minutes in the ring, lowest 29.3, 4 commentary breaks a minute, no errors. So the app works with old packs, as meant.
+  The phone lowered its fast cores from 2.8 to 1.2 GHz as it warmed up, and the load rose from 212 to 310%; the frame rate didn't fall ([TESTS.md](TESTS.md#heat)).
+- Left: the Thor.
 
 ## Build 61
 

@@ -14,7 +14,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
 **Status (build 62, planned as the last: build 54's code, a request for 60 Hz, shapes kept between frames):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
-Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
+Duo 24.5 ms and 304%, Sony 265%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
 |---|---|
@@ -488,7 +488,7 @@ and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloa
   Not the cause: build 60's kept shapes (0 of 300 frames when the rematch began), the hidden referee (the graphics thread would have had less to do), the camera mod (not on).
   FNC Reborn had vanishing fighters from 0/0 (`vmaddfp`, docs/HOW_IT_WORKS.md); look for another case like it. Build 62's pack writes the heads' positions to the log
   (`[FNC-BOXER]`): look there first if it happens again.
-- **Build 62 with its game pack works on the Duo** (December 25). Left: one fight on the Thor and one on the Sony with it, profiler off. Then the final numbers go into README and TESTS.
+- **Build 62 with its game pack works on the Duo** (December 25). On the Sony build 62 was tried with the old pack 32 (December 26): fine. Left: one fight on the Thor with the new pack, profiler off.
 
 - **From the Sunflower Seeds chat's list (December 25):** taken over are the check for private data, `tests/`, and "Faults we have seen" in
   `docs/HOW_IT_WORKS.md`. For the next change to a shader: run it old against new on a computer with Mesa's software driver (lavapipe) and compare the results.

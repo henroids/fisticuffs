@@ -40,8 +40,8 @@ Every fight in the ring that a tested device sent a log of, and what the numbers
 | Fast cores, as the device allowed | 3.2 and 2.8 GHz, nearly always | 2.8 and 2.4 GHz, always | 3.2 and 2.8 GHz cold, 2.1 and 1.8 GHz warm |
 | Android | 13 | 16 | not noted |
 | Driver | Turnip Gen8 V39 | Turnip Duo v5.1 | Turnip Gen8 V39 |
-| Builds tested | 12 to 58 | 32 to 62 | 52 |
-| Time in the ring | 2 h 47 min | 2 h 51 min | 14 min |
+| Builds tested | 12 to 58 | 32 to 62 | 52, 62 |
+| Time in the ring | 2 h 47 min | 2 h 51 min | 30 min |
 
 ## Side by side
 
@@ -49,16 +49,16 @@ The best confirmed state of each device. 30 FPS limit, 720p, FSR 1, referee hidd
 
 | In the ring | AYN Thor | Retroid Pocket Duo | Sony Xperia 1 V |
 |---|---|---|---|
-| Build | 49 | 54 | 52 |
-| Length | 13.8 min | 10.0 min | 14.3 min |
+| Build | 49 | 54 | 62, old game pack |
+| Length | 13.8 min | 10.0 min | 15.2 min |
 | **Frame rate**, average | **29.9** | **29.9** | **29.9** |
-| Lowest 10 seconds | 29.9 | 29.6 | 28.2 |
+| Lowest 10 seconds | 29.9 | 29.6 | 29.3 |
 | **Graphics work per picture** (30 FPS needs 33 ms or less) | **14.6 ms** | **24.5 ms** | not measured |
 | Graphics chip busy | 50% | the device doesn't tell | the device doesn't tell |
-| **Processor**, 100% is one of 8 cores | **226%** | **304%** | **246%** |
-| Temperature, average and most | 71 and 91 °C | 72 and 80 °C | 67 and 76 °C |
+| **Processor**, 100% is one of 8 cores | **226%** | **304%** | **265%** |
+| Temperature, average and most | 71 and 91 °C | 72 and 80 °C | 66 and 73 °C |
 | Sound missing | 0% | 0% | 0% |
-| Short breaks in the commentary | 4 a minute | 18 a minute | 2 a minute |
+| Short breaks in the commentary | 4 a minute | 18 a minute | 4 a minute |
 | Room to spare | Much | Some | Much, less when warm |
 
 The engine is the same in builds 48, 52, 53, 54 and 56. Build 49 only watched memory in larger steps, which changed nothing.
@@ -212,6 +212,17 @@ A phone slows itself down as it warms up. Sony Xperia 1 V, build 52, one session
 | Processor | 228% | 244% | 275% | 285% |
 | Temperature | 71 °C | 70 °C | 67 °C | 66 °C |
 
+The same phone with build 62, 15 minutes in the ring, about 2 minutes 30 seconds per column:
+
+| | Start | Second | Third | Fourth | Fifth | End |
+|---|---|---|---|---|---|---|
+| Frame rate | 29.9 | 29.9 | 29.9 | 29.9 | 30.0 | 29.9 |
+| Most its fast cores may run at | 2.8 GHz | 2.6 GHz | 2.1 GHz | 1.8 GHz | 1.7 GHz | 1.4 GHz, 1.2 at the lowest |
+| Processor | 212% | 226% | 262% | 278% | 310% | 301%, 376 at most |
+| Temperature | 65 °C | 70 °C | 68 °C | 65 °C | 66 °C | 64 °C |
+
+So it still holds 30 FPS at half its speed. How much longer a fight could go on isn't known.
+
 The same work takes more of a slower core. The Duo kept its full clocks in every session, at up to 92 °C.
 
 ## All fights
@@ -290,6 +301,7 @@ One row per build and driver; several fights with the same build are averaged. A
 | Build | Driver | Limit | In the ring | FPS | Lowest | Graphics work | Graphics chip | CPU | Temperature | Sound missing | Commentary breaks |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 52 | Turnip Gen8 V39 | 30 | 14.3 min | 29.9 | 28.2 | – | – | 246% | 67 °C, at most 76 | 0% | 2 a minute |
+| 62, old game pack (32) | Turnip Gen8 V39 | 30 | 15.2 min | 29.9 | 29.3 | – | – | 265% | 66 °C, at most 73 | 0% | 4 a minute |
 
 - **The lowest 10 seconds** in the older builds are mostly entrances and scenes between the fights, with 900 to 1,700 draws a frame instead of the ring's 800.
 - **Build 19** ran at about 11 FPS for two minutes in one session. The reason is not known, and it didn't come back.

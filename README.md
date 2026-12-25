@@ -144,7 +144,7 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 55 | **Less processor work:** a new job wakes one sleeping helper thread, not all of them | Retroid Pocket Duo: 28.9 FPS and a crackling commentary, so it was taken out. Later found: that was the screen at 120 Hz |
 | 56 | **Build 54 again**, exactly, under a new number | **The current version.** Retroid Pocket Duo: **29.9 FPS** and 26 ms for 14 minutes with a clean commentary, once the screen was at 60 Hz instead of 120 |
 | 57 | **The screen goes to 60 Hz while you play,** and back to your own setting afterwards. The log has the real refresh rate. The game itself is build 56's | Not tried yet |
-| 58 | **A processor test in the Back pop-up:** two ways to save work, A (memory) and B (threads), switched while you play. Off at every start, and then it is build 57 | Not tried yet |
+| 58 | **A processor test in the Back pop-up:** two ways to save work, A (memory) and B (threads), switched while you play. Off at every start, and then it is build 57 | Duo: A saves about 4% of the processor load, B nothing. 29.9 FPS in all of them |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

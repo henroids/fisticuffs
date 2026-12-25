@@ -250,3 +250,19 @@ By the owner, on the devices:
 - The profiler was on. It costs a little, so without it the numbers are the same or better.
 - The tables come from `python3 tools/log_summary.py --fights <folder with log zips>`. Without `--fights` it shows every 10 seconds of a run.
 - One owner, three devices. Fights differ, so differences of a few percent mean nothing.
+
+## The processor test
+
+Build 58 on the Retroid Pocket Duo, December 25: one session, switched every two minutes or so, screen at 60 Hz. In the ring, without the first seconds after each switch.
+
+| In this order | FPS | Load, % of a core | Graphics work | `GPU Commands` thread | Uploads per frame | Commentary breaks | Processor |
+|---|---|---|---|---|---|---|---|
+| Off | 29.9 | 307 ± 3 | 24.2 ms | 39% | 355 | 13 | 73 °C |
+| A (memory) | 29.9 | **293 ± 1** | 23.7 ms | 34% | 88 | 6 | 76 °C |
+| B (threads) | 29.9 | 315 ± 4 | 24.5 ms | 40% | 362 | 6 | 79 °C |
+| A + B | 29.9 | 302 ± 2 | 23.7 ms | 34% | 93 | 7 | 79 °C |
+| Off | 29.9 | 311 ± 3 | 24.0 ms | 38% | 334 | 4 | 81 °C |
+| A (shorter) | 30.0 | 301 ± 4 | 24.1 ms | 36% | 135 | 5 | 80 °C |
+
+- **A saves about 4%**, and its check found no missed write. **B saves nothing** in the game, although it did in a test on its own.
+- The ± is the standard error. The device got warmer over the session, so compare a part with its neighbours.

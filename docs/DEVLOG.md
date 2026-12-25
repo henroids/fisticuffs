@@ -33,7 +33,7 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - **A, memory** (`refresh-when-needed.patch`): build 50's saving, but only for shapes. Textures are looked through every frame as before, because of build 50's orange head. Starts to work 300 frames
   after the game last took graphics memory, so give it 10 seconds. Tested with the engine's own code against random writes: 500,000 requests, none outdated, 45% fewer pages uploaded.
 - **B, threads** (`wake-one.patch`): build 55's. Tested while being switched 20,000 times a second: 150,000 jobs and as many events, none lost.
-- To look for: load and breaks per minute between the `[FNC-TEST]` lines of one session, on the Duo and the Thor; heads near and far with A.
+- **Result on the Duo** (December 25, one session, 60 Hz): A takes 4% off the load, B nothing. [The table](TESTS.md#the-processor-test). Left: the Thor, and the heads near and far with A.
 
 ## Build 57
 

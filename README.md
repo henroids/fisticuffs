@@ -79,7 +79,7 @@ In a fight in the ring: 30 FPS limit, 720p, referee hidden, profiler on (off on 
 | Temperature, average and most | 71, 91 °C | 72, 80 °C | 66, 73 °C |
 | Sound missing | 0% | 0% | 0% |
 | Short breaks in the commentary | 4 a minute | 18 a minute | 4 a minute |
-| To know | Room to spare | [Needs its screen at 60 Hz](docs/TESTS.md#the-duos-slow-spells) | Slows its processor down when warm |
+| To know | Room to spare | [Needs its screen at 60 Hz](docs/TESTS.md#the-duos-slow-spells) | [Too warm after about 35 minutes of play](docs/TESTS.md#heat): give it a break |
 
 These are the only devices it has been tried on. Others with an Adreno graphics chip may work; on Mali and other chips it is untested.
 
@@ -160,7 +160,7 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 59 | **A second way to get 60 Hz.** The app checks after two seconds whether the screen has changed, and if not, the game's picture asks for it | Duo: no, it stays at 120 Hz. Its Android allows nothing else |
 | 60 | **Less work for the processor:** shapes stay with the graphics chip from one picture to the next (test A of build 58, now always on), and the main thread isn't woken for the controller any more. Test B and the test button are gone | Duo: runs, but the controller change saved nothing |
 | 61 | **Logs are only sent with the button,** never by themselves. The game itself is build 60's | Duo: 29.9 FPS at 280% with the profiler off |
-| 62 | **Clean-up, with a new game pack:** the log says where the boxers are, and a device that refuses to tell its graphics load is asked only once. The controller change of build 60 and the second way to 60 Hz are gone: neither helped | Duo: the new game pack works. 29.9 FPS, 300%, 6 short sound breaks a minute. Sony, still with the old game pack: 29.9 FPS for 15 minutes, 265% |
+| 62 | **Clean-up, with a new game pack:** the log says where the boxers are, and a device that refuses to tell its graphics load is asked only once. The controller change of build 60 and the second way to 60 Hz are gone: neither helped | Duo: the new game pack works. 29.9 FPS, 300%, 6 short sound breaks a minute. Sony: 29.9 FPS for 15 minutes, 265%; in the next session, on the warm phone, down to 13 FPS at times |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -332,7 +332,7 @@ Seen on the test devices, or not finished:
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.
 - **A picture is shown twice about every 24 seconds** on the Thor, according to its log.
-- **The processor gets warm:** 64 to 90 °C on average during a fight on the handhelds, 95 at most; up to 76 °C on the Sony phone.
+- **The processor gets warm:** 64 to 90 °C on average during a fight on the handhelds, 95 at most; up to 77 °C on the Sony phone. After about 35 minutes the phone slowed itself so far that the game fell below 30 FPS at times. A break to cool down is the remedy; [the numbers](docs/TESTS.md#heat).
 - **Not tried yet:** DLC, on-screen controls, and the settings with a ° in the [settings guide](#settings-guide).
 
 ## Reporting problems

@@ -41,7 +41,7 @@ Every fight in the ring that a tested device sent a log of, and what the numbers
 | Android | 13 | 16 | not noted |
 | Driver | Turnip Gen8 V39 | Turnip Duo v5.1 | Turnip Gen8 V39 |
 | Builds tested | 12 to 58 | 32 to 62 | 52, 62 |
-| Time in the ring | 2 h 47 min | 2 h 51 min | 30 min |
+| Time in the ring | 2 h 47 min | 2 h 51 min | 48 min |
 
 ## Side by side
 
@@ -221,7 +221,19 @@ The same phone with build 62, 15 minutes in the ring, about 2 minutes 30 seconds
 | Processor | 212% | 226% | 262% | 278% | 310% | 301%, 376 at most |
 | Temperature | 65 °C | 70 °C | 68 °C | 65 °C | 66 °C | 64 °C |
 
-So it still holds 30 FPS at half its speed. How much longer a fight could go on isn't known.
+So it still holds 30 FPS at half its speed.
+
+**The limit came in the next session**, four minutes later, on the same warm phone (build 62, new game pack, 18 minutes in the ring):
+
+| | First 13 minutes | Last 5 minutes |
+|---|---|---|
+| Frame rate | 29.9, lowest 28.1 | 25.1, lowest 12.7 |
+| Most its big cores may run at | 2.6 GHz falling to 0.9 | 0.9 GHz, 0.5 at the lowest |
+| Most its small cores may run at | 2.0 GHz | Between 2.0 and 0.3 GHz |
+| Temperature | 68 °C | 67 °C |
+
+It held 30 FPS even with the big cores at a third of their speed. It fell to 13 to 25 FPS, and the commentary crackled, each time the phone slowed its small cores to about 1 GHz or less as well,
+and was back at 30 as soon as it let go. That began after about 35 minutes of play in all. At the same clocks the new and the old game pack took about the same load (263 and 270% at 2.0 GHz, 298 and 282% at 1.8), so it was the heat, not the pack.
 
 The same work takes more of a slower core. The Duo kept its full clocks in every session, at up to 92 °C.
 
@@ -302,6 +314,7 @@ One row per build and driver; several fights with the same build are averaged. A
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 52 | Turnip Gen8 V39 | 30 | 14.3 min | 29.9 | 28.2 | – | – | 246% | 67 °C, at most 76 | 0% | 2 a minute |
 | 62, old game pack (32) | Turnip Gen8 V39 | 30 | 15.2 min | 29.9 | 29.3 | – | – | 265% | 66 °C, at most 73 | 0% | 4 a minute |
+| 62, new game pack, phone already warm | Turnip Gen8 V39 | 30 | 18.2 min | 28.5 | 12.7 | – | – | 409% | 67 °C, at most 77 | 0% | 101 a minute, most in the last 5 minutes |
 
 - **The lowest 10 seconds** in the older builds are mostly entrances and scenes between the fights, with 900 to 1,700 draws a frame instead of the ring's 800.
 - **Build 19** ran at about 11 FPS for two minutes in one session. The reason is not known, and it didn't come back.

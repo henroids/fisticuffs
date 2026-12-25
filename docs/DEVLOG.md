@@ -43,6 +43,8 @@ The last build that is planned. The app and the game pack are both new, but eith
   of the middle and 4 to 5.5 high, and no such note.
 - **Result on the Sony, with the old game pack (32):** 29.9 FPS for 15 minutes in the ring, lowest 29.3, 4 commentary breaks a minute, no errors. So the app works with old packs, as meant.
   The phone lowered its fast cores from 2.8 to 1.2 GHz as it warmed up, and the load rose from 212 to 310%; the frame rate didn't fall ([TESTS.md](TESTS.md#heat)).
+- **The Sony again, with the new pack,** four minutes after that session: 29.9 FPS for 13 minutes, then drops to 13 to 25 whenever the phone slowed its small cores too. Heat, not the pack: same load at the same clocks.
+  Both heads in the log all through the fight.
 - Left: the Thor.
 
 ## Build 61

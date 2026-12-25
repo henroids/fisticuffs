@@ -488,7 +488,7 @@ and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloa
   Not the cause: build 60's kept shapes (0 of 300 frames when the rematch began), the hidden referee (the graphics thread would have had less to do), the camera mod (not on).
   FNC Reborn had vanishing fighters from 0/0 (`vmaddfp`, docs/HOW_IT_WORKS.md); look for another case like it. Build 62's pack writes the heads' positions to the log
   (`[FNC-BOXER]`): look there first if it happens again.
-- **Build 62 with its game pack works on the Duo** (December 25). On the Sony build 62 was tried with the old pack 32 (December 26): fine. Left: one fight on the Thor with the new pack, profiler off.
+- **Build 62 with its game pack works on the Duo** (December 25). On the Sony it works with the old pack 32 and with the new one (December 26); after about 35 minutes of play the phone gets too warm for a steady 30 FPS. Left: one fight on the Thor with the new pack, profiler off.
 
 - **From the Sunflower Seeds chat's list (December 25):** taken over are the check for private data, `tests/`, and "Faults we have seen" in
   `docs/HOW_IT_WORKS.md`. For the next change to a shader: run it old against new on a computer with Mesa's software driver (lavapipe) and compare the results.

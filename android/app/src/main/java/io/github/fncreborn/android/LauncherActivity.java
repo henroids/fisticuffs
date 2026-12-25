@@ -106,7 +106,6 @@ public class LauncherActivity extends Activity {
     private static boolean updateChecked;
     private static Updater.Release update;
     private boolean updating;
-    private final Runnable sendNewLogs = this::sendNewLogs;
     private boolean exporting;
     private Ui.Row frameRateButton;
     private Ui.Row refereeButton;
@@ -161,7 +160,7 @@ public class LauncherActivity extends Activity {
         settingsButton = page.stripButton(this, "Settings", v -> show(SETTINGS));
         exportButton = page.stripButton(this, "Export logs", v -> {
             if (LogUpload.on(this)) {
-                sendLogs(true);
+                sendLogs();
             } else {
                 exportLogs();
             }
@@ -527,17 +526,17 @@ public class LauncherActivity extends Activity {
         key.setHint("GitHub key, or empty for your PC only");
         android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(this)
                 .setTitle("Send logs")
-                .setMessage("After each game its logs go to your PC, while the App updates "
-                        + "window is open there. With a GitHub key that can write to "
-                        + LogUpload.REPO + " they go there when the PC isn't found. "
-                        + "Never sent: game files and saves.")
+                .setMessage("Send logs on the first page then sends them to your PC, while the "
+                        + "App updates window is open there. With a GitHub key that can write "
+                        + "to " + LogUpload.REPO + " they go there when the PC isn't found. "
+                        + "Nothing is sent by itself. Never sent: game files and saves.")
                 .setView(key)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Turn on", (d, which) -> {
                     String text = key.getText().toString().trim();
                     if (text.matches("[A-Za-z0-9_]*")) {
                         LogUpload.set(this, true, text);
-                        sendLogs(true);
+                        sendLogs();
                     } else {
                         message = "That is not a GitHub key. It starts with github_pat_.";
                         refresh();
@@ -553,33 +552,18 @@ public class LauncherActivity extends Activity {
         dialog.show();
     }
 
-    /** Back from a game: its log goes up once nothing has written to it for a while. */
-    private void sendNewLogs() {
-        handler.removeCallbacks(sendNewLogs);
-        if (exporting || !LogUpload.pending(this)) {
-            return;
-        }
-        if (LogUpload.settled(this)) {
-            sendLogs(false);
-        } else {
-            handler.postDelayed(sendNewLogs, LogUpload.SETTLED_MS / 2);
-        }
-    }
-
-    private void sendLogs(boolean asked) {
+    private void sendLogs() {
         if (exporting) {
             return;
         }
         exporting = true;
-        if (asked) {
-            message = "Sending the logs...";
-        }
+        message = "Sending the logs...";
         refresh();
         String appInfo = GameActivity.appInfo(this);
         new Thread(() -> {
             String result = "Logs sent.";
             try {
-                LogUpload.send(this, appInfo, asked);
+                LogUpload.send(this, appInfo);
             } catch (IOException | RuntimeException e) {
                 result = "Logs not sent: " + reason(e);
             }
@@ -674,13 +658,6 @@ public class LauncherActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refresh();
-        sendNewLogs();
-    }
-
-    @Override
-    protected void onPause() {
-        handler.removeCallbacks(sendNewLogs);
-        super.onPause();
     }
 
     private void refresh() {
@@ -769,8 +746,8 @@ public class LauncherActivity extends Activity {
         packRow.set(pack == GamePack.State.MISSING ? "None" : "Build " + GamePack.build(this),
                 pack == GamePack.State.CURRENT ? "Up to date" : pack == GamePack.State.OLD
                         ? "Works; a newer one can be built on your PC" : "Select the .zip your PC made");
-        logsRow.set(sending ? "On" : "Off", sending ? "After each game, to your PC"
-                + (LogUpload.hasKey(this) ? " or " + LogUpload.REPO : "") : "To your PC, after each game");
+        logsRow.set(sending ? "On" : "Off", sending ? "With the button, to your PC"
+                + (LogUpload.hasKey(this) ? " or " + LogUpload.REPO : "") : "A button that sends them to your PC");
         int frameRate = GameSettings.get(this, GameSettings.FRAME_RATE, 30);
         frameRateButton.set(frameRate + " fps", frameRate == 30
                 ? "The original, recommended"

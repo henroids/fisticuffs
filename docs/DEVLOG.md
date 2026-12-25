@@ -26,6 +26,11 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 61
+
+- **No logs by themselves any more** (owner: "to avoid getting flagged by GitHub, don't have the app automatically send logs"). They go out only with "Send logs": the newest run and all that weren't
+  sent yet, where the button used to send every run each time. The code that waited for a game's log to be complete is gone.
+
 ## Build 60
 
 - **Test A is on for all, B and the button are gone** (`refresh-when-needed.patch` stays, `wake-one.patch` and `processor-test.patch` are out). The Duo needed 4% less, the Thor 1 to 3%, no missed

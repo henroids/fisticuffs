@@ -18,13 +18,11 @@ import javax.net.ssl.HttpsURLConnection;
  * Sends the logs to the owner's PC when its window is open on the same Wi-Fi
  * (PcShare), and otherwise to his private repository on GitHub if he pasted a
  * fine-grained key that can write to that repository only; the key stays in the
- * app's private storage. Off until he turns it on. What is sent is what "Export
- * logs" saves.
+ * app's private storage. Off until he turns it on, and then only when he presses
+ * "Send logs": nothing is sent by itself.
  */
 final class LogUpload {
     static final String REPO = "henroids/fisticuffs-logs";
-    /** A log written to more recently than this may be of a game still running. */
-    static final long SETTLED_MS = 20_000;
 
     private LogUpload() {}
 
@@ -45,36 +43,14 @@ final class LogUpload {
         prefs(context).edit().putBoolean("on", on).putString("key", key).remove("sent").apply();
     }
 
-    /** The newest run and how long its log is; changes when there is something new to send. */
-    private static String newest(Context context) {
+    /** Sends the newest run and all that were not sent yet. Not for the main thread. */
+    static void send(Context context, String appInfo) throws IOException {
         List<File> runs = RunArchive.runs(context);
-        long length = 0;
-        for (File log : RunArchive.currentLogs(context)) {
-            length += log.length();
-        }
-        return (runs.isEmpty() ? "" : runs.get(runs.size() - 1).getName()) + "|" + length;
-    }
-
-    static boolean pending(Context context) {
-        return on(context) && !RunArchive.runs(context).isEmpty()
-                && !newest(context).equals(prefs(context).getString("sent", ""));
-    }
-
-    static boolean settled(Context context) {
-        for (File log : RunArchive.currentLogs(context)) {
-            if (System.currentTimeMillis() - log.lastModified() < SETTLED_MS) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /** Sends the runs that were not sent yet, or all of them. Not for the main thread. */
-    static void send(Context context, String appInfo, boolean everything) throws IOException {
-        String sent = prefs(context).getString("sent", ""), newest = newest(context);
-        // A run sent while it was the newest is complete unless its log grew since;
-        // then it is still the newest, whose log always goes along.
-        String after = everything || sent.isEmpty() ? null : sent.substring(0, sent.indexOf('|'));
+        String newest = runs.isEmpty() ? "" : runs.get(runs.size() - 1).getName();
+        // Up to build 60 the length of the log followed the name.
+        String sent = prefs(context).getString("sent", "").split("\\|")[0];
+        // The newest run's log always goes along, so a run that was sent is complete.
+        String after = sent.isEmpty() ? null : sent;
         ByteArrayOutputStream zip = new ByteArrayOutputStream();
         LogExporter.export(context, appInfo, zip, after);
         String name = LogExporter.fileName();

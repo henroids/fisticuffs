@@ -26,6 +26,15 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 60
+
+- **Test A is on for all, B and the button are gone** (`refresh-when-needed.patch` stays, `wake-one.patch` and `processor-test.patch` are out). The Duo needed 4% less, the Thor 1 to 3%, no missed
+  write on either, and the heads were fine on the Duo (owner). [The tables](TESTS.md#the-processor-test).
+- **The controller doesn't wake the main thread any more** (`quiet-controller.patch`). Owner: "if it's wasted work, then it should be fixed whether it's 120hz or 60hz". Each time the game asked for the
+  controller's state, the engine had the main thread run SDL's whole look for news (`SDL_PumpEvents`). On Android buttons and sticks arrive by themselves (`Android_OnPadDown`, `Android_OnJoy`), so it now
+  looks four times a second, for new pads and rumble. The touch controls and pads that SDL reads over USB still need each look and get it.
+- To look for: `SDLThread` in the `[FNC-PERF]` line. In the ring it was 8 to 15% on the Duo at 60 Hz, 12 to 25% at 120 Hz and 6 to 7% on the Thor. If it hasn't fallen, that wasn't the cause.
+
 ## Build 59
 
 - **60 Hz, second try.** With 120 Hz set in Android, the Duo ignored build 57's request: `screen.log` says "Asked for: 60 Hz", "Now 120 Hz" and nothing after that; 29.35 FPS, 29.2 ms and 814

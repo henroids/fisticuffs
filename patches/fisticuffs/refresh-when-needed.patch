@@ -1,8 +1,7 @@
-# A test, off unless clear_memory_page_state is off (the processor test in the pop-up of the
-# Back button). After every frame the engine forgets which memory the graphics chip has a copy
-# of, and looks through all of it again: some 420 pieces a frame in the ring. The game's writes
-# are noticed anyway, page by page. With the test, requests for shapes (vertices and indices)
-# go on with what is there from earlier frames. Textures and everything else are looked through
+# After every frame the engine forgot which memory the graphics chip has a copy of, and looked
+# through all of it again: some 360 pieces a frame in the ring. The game's writes are noticed
+# anyway, page by page. So requests for shapes (vertices and indices) go on with what is there
+# from earlier frames, about 80 pieces a frame. Textures and everything else are looked through
 # as before: build 50 kept those, too, and once a face was orange.
 #
 # What isn't noticed is a write to memory that was only just taken. So nothing is kept until
@@ -94,12 +93,14 @@
                       VkAccessFlags& access_mask) const;
 --- a/src/graphics/command_processor.cpp
 +++ b/src/graphics/command_processor.cpp
-@@ -41,8 +41,8 @@
+@@ -40,9 +40,9 @@
+ 
  REXCVAR_DEFINE_BOOL(vsync, true, "GPU", "Enable vertical sync");
  
- REXCVAR_DEFINE_BOOL(clear_memory_page_state, true, "GPU",
+-REXCVAR_DEFINE_BOOL(clear_memory_page_state, true, "GPU",
 -                    "Refresh page-valid state from GPU-written memory at frame end. "
 -                    "Disable for minor CPU overhead reduction, but may break memory coherency.")
++REXCVAR_DEFINE_BOOL(clear_memory_page_state, false, "GPU",
 +                    "Forget after every frame which memory the graphics chip has, and look through "
 +                    "all of it again. Off: not for shapes (SharedMemory::EndFrame)")
      .lifecycle(rex::cvar::Lifecycle::kHotReload);

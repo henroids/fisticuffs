@@ -1,0 +1,75 @@
+# Each time the game asked for the controller's state, the main thread was woken to look for news.
+# On Android a pad's buttons and sticks arrive by themselves, so there was nothing to find. It
+# now looks four times a second, except for pads that need it: the touch controls, and those SDL
+# reads over USB.
+--- a/src/input/sdl/sdl_input_driver.cpp
++++ b/src/input/sdl/sdl_input_driver.cpp
+@@ -9,7 +9,9 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <algorithm>
+ #include <array>
++#include <atomic>
+ #include <filesystem>
+ #include <string>
+ #include <string_view>
+@@ -20,6 +22,7 @@
+ #include <rex/input/flags.h>
+ #include <rex/input/sdl/sdl_input_driver.h>
+ #include <rex/logging.h>
++#include <rex/platform.h>
+ #include <rex/ui/virtual_key.h>
+ 
+ REXCVAR_DEFINE_STRING(hid_mappings_file, "gamecontrollerdb.txt", "Input",
+@@ -35,6 +38,16 @@
+ 
+ namespace {
+ 
++// Whether SDL has to look for a pad's news itself: with the touch controls, and with those SDL
++// reads over USB, which have a path. Android reports all others as they happen.
++std::atomic<bool> pads_need_pump{false};
++
++bool NeedPump(const auto& controllers) {
++  return std::ranges::any_of(controllers, [](const auto& controller) {
++    return controller.is_virtual || SDL_GetGamepadPath(controller.sdl);
++  });
++}
++
+ // The inputs pad_button_map can name: the digital buttons and the two
+ // triggers, which count as pressed past a third of their travel when they
+ // stand in for a button.
+@@ -582,6 +595,7 @@
+   state.is_virtual = SDL_IsJoystickVirtual(SDL_GetJoystickID(SDL_GetGamepadJoystick(controller)));
+   UpdateXCapabilities(state);
+   controllers_.push_back(state);
++  pads_need_pump = NeedPump(controllers_);
+ 
+   const int ordinal = static_cast<int>(controllers_.size()) - 1;
+   SDL_SetGamepadPlayerIndex(controller, ordinal);
+@@ -598,6 +612,7 @@
+   }
+   SDL_CloseGamepad(controllers_.at(*idx).sdl);
+   controllers_.erase(controllers_.begin() + static_cast<ptrdiff_t>(*idx));
++  pads_need_pump = NeedPump(controllers_);
+ 
+   // LEDs only. Guest user assignment does not shift, because InputSystem holds
+   // each device's ordinal.
+@@ -785,6 +800,17 @@
+ }
+ 
+ void SDLInputDriver::QueueControllerUpdate() {
++#if REX_PLATFORM_ANDROID
++  // The game asks several times a frame, and each time the main thread woke up for nothing. Now
++  // and then is enough for new pads and for rumble that ends.
++  constexpr uint64_t kPumpIntervalMs = 250;
++  static std::atomic<uint64_t> last_pump{0};
++  const uint64_t now = SDL_GetTicks();
++  if (!pads_need_pump && now - last_pump < kPumpIntervalMs) {
++    return;
++  }
++  last_pump = now;
++#endif
+   // Pump SDL events to ensure controller state is up to date.
+   bool is_queued = false;
+   sdl_pumpevents_queued_.compare_exchange_strong(is_queued, true);

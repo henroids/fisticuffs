@@ -264,5 +264,14 @@ Build 58 on the Retroid Pocket Duo, December 25: one session, switched every two
 | Off | 29.9 | 311 ± 3 | 24.0 ms | 38% | 334 | 4 | 81 °C |
 | A (shorter) | 30.0 | 301 ± 4 | 24.1 ms | 36% | 135 | 5 | 80 °C |
 
-- **A saves about 4%**, and its check found no missed write. **B saves nothing** in the game, although it did in a test on its own.
+The same on the AYN Thor, December 25, also at 60 Hz:
+
+| In this order | FPS | Load, % of a core | Graphics work | Uploads per frame | Commentary breaks | Processor |
+|---|---|---|---|---|---|---|
+| Off | 29.9 | 235 | 14.7 ms | 359 | 4 | 69 °C |
+| A (memory) | 29.9 | **229** | 14.5 ms | 79 | 3 | 70 °C |
+| Off | 29.9 | 230 | 14.5 ms | 357 | 6 | 72 °C |
+
+- **On the Thor A changes little:** 1 to 3% less load, nothing worse.
+- **A saves about 4% on the Duo**, and its check found no missed write. **B saves nothing** in the game, although it did in a test on its own.
 - The ± is the standard error. The device got warmer over the session, so compare a part with its neighbours.

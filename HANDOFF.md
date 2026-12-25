@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 59: build 54's code, a request for 60 Hz, and the processor test, which is off):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
+**Status (build 60: build 54's code, a request for 60 Hz, and two savings for the processor):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
 Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
@@ -27,7 +27,7 @@ Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and
 | Story fighters unlocked (owner's request) | Works, 16 of them. `fnc_unlock.cpp`: fighters in `boxer_unlockable`. What was sold comes from his own packages; the Legends Pack also needs its commentary files unpacked (see that project's notes) |
 | Stutters | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
 | Graphics work | Copies, moves, clears and the three strips are done (`docs/PERFORMANCE.md`). What remains: an own renderer (5.4) |
-| Processor | The job threads spend a third of their time in the system's sleep and wake calls. Build 58 has two savings as a live test in the Back pop-up: A `refresh-when-needed.patch`, B `wake-one.patch` |
+| Processor | The job threads spend a third of their time in the system's sleep and wake calls. Build 60 keeps shapes between frames (`refresh-when-needed.patch`) and leaves the main thread alone (`quiet-controller.patch`). Waking one thread instead of all saved nothing in the game |
 | With the next game pack | `project/src/fnc_perf_log.cpp` asks for the graphics load again and again where the device refuses it; stop after the first refusal, as in `DeviceStats` of build 52 |
 
 Every round
@@ -480,9 +480,8 @@ logs. Report FPS and load per variant with device/driver/settings.
 group the changes, push results and docs together with the next build, and look at a running build once or twice instead of every half minute. Without GitHub: a git bundle, `bash scripts/build.sh app` on his PC,
 and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloads\App updates\fisticuffs\logs`). His other two apps are to use the same window.
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
-- **Build 58's processor test** (Back pop-up: Off, A, B, A + B): on the Duo A saves 4%, B nothing (docs/TESTS.md). The heads were fine with A (owner). Missing: A on the Thor. Compare the stretches between the `[FNC-TEST]` lines of one session: load, `[FNC-GPU]` time, breaks per minute.
-  What is better on the Duo **and** no worse on the Thor becomes the default, with his word; what isn't goes out again, with its part of the switch. A is only for shapes; textures are never kept
-  (build 50 kept them, and a head turned orange). For A the heads must be right near and far in several fights.
+- **Build 60 is to be checked on the Duo and the Thor:** `SDLThread` in the ring (before: 8 to 15% and 6 to 7%), the controller (delay, rumble, connecting one during the game), heads near and far,
+  `[FNC-WATCH]` without "was missed", and in `screen.log` whether the Duo goes to 60 Hz with 120 Hz set in Android (build 59's second way).
 
 **The owner's rule for all changes:** a fix that one device needs and that hurts another goes on that device only (as `GpuDriver.shaderDebug`, Adreno 722). What helps, or
 doesn't hurt, is the default everywhere. So measure each change on both.

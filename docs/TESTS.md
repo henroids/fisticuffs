@@ -3,17 +3,32 @@
 Every fight in the ring that a tested device sent a log of, and what the numbers say. How each change works is in
 [PERFORMANCE.md](PERFORMANCE.md), and what was tried when is in the [development log](DEVLOG.md).
 
+- [Best settings for each device](#best-settings-for-each-device)
 - [The devices](#the-devices)
 - [Side by side](#side-by-side)
 - [How it got faster](#how-it-got-faster)
 - [Drivers compared](#drivers-compared)
 - [Settings compared](#settings-compared)
+- [The processor test](#the-processor-test)
+- [What measuring costs](#what-measuring-costs)
 - [The Duo's slow spells](#the-duos-slow-spells)
 - [Heat](#heat)
 - [All fights](#all-fights)
 - [What was looked at by eye and ear](#what-was-looked-at-by-eye-and-ear)
 - [Not tested](#not-tested)
 - [How it is measured](#how-it-is-measured)
+
+## Best settings for each device
+
+| Setting | AYN Thor | Retroid Pocket Duo | Sony Xperia 1 V | Why |
+|---|---|---|---|---|
+| Driver | Turnip Gen8 V39 | Turnip Duo v5.1 | Turnip Gen8 V39 | [The fastest on the Duo](#drivers-compared); the only one tried on the others |
+| Frame rate | 30 | 30 | 30 | What the game was made for. All three hold it |
+| Upscaling | FSR 1 | FSR 1 | FSR 1 | Sharper, and as fast as bilinear on the Duo |
+| Audio buffer | 11 ms | **21 ms** | **21 ms** | Fewer crackles on the Duo. The Thor does well with less |
+| Screen, in Android's settings | 60 Hz | **60 Hz, set by hand** | as it comes | [At 120 Hz the Duo crackles](#the-duos-slow-spells). The Thor was tested at 60 |
+| Profiler | **Off** | **Off** | **Off** | [It costs processor time](#what-measuring-costs) |
+| Everything else | as it comes | as it comes | as it comes | |
 
 ## The devices
 
@@ -25,12 +40,12 @@ Every fight in the ring that a tested device sent a log of, and what the numbers
 | Fast cores, as the device allowed | 3.2 and 2.8 GHz, nearly always | 2.8 and 2.4 GHz, always | 3.2 and 2.8 GHz cold, 2.1 and 1.8 GHz warm |
 | Android | 13 | 16 | not noted |
 | Driver | Turnip Gen8 V39 | Turnip Duo v5.1 | Turnip Gen8 V39 |
-| Builds tested | 12 to 50 | 32 to 56 | 52 |
-| Time in the ring | 2 h 41 min | 2 h 15 min | 14 min |
+| Builds tested | 12 to 58 | 32 to 60 | 52 |
+| Time in the ring | 2 h 47 min | 2 h 33 min | 14 min |
 
 ## Side by side
 
-The best confirmed state of each device. 30 FPS limit, 720p, FSR 1, referee hidden, profiler on.
+The best confirmed state of each device. 30 FPS limit, 720p, FSR 1, referee hidden, profiler on (off on the Sony).
 
 | In the ring | AYN Thor | Retroid Pocket Duo | Sony Xperia 1 V |
 |---|---|---|---|
@@ -93,10 +108,51 @@ AYN Thor, build 13. Newer builds weren't measured with these:
 | Turnip rendering: automatic and sysmem (build 37) | 24.7 and 24.5 FPS |
 | Audio buffer: 11 and 21 ms | 21 ms has fewer crackles in the sound effects |
 
+## The processor test
+
+Build 58 on the Retroid Pocket Duo, December 25: one session, switched every two minutes or so, screen at 60 Hz. In the ring, without the first seconds after each switch.
+
+| In this order | FPS | Load, % of a core | Graphics work | `GPU Commands` thread | Uploads per frame | Commentary breaks | Processor |
+|---|---|---|---|---|---|---|---|
+| Off | 29.9 | 307 ± 3 | 24.2 ms | 39% | 355 | 13 | 73 °C |
+| A (memory) | 29.9 | **293 ± 1** | 23.7 ms | 34% | 88 | 6 | 76 °C |
+| B (threads) | 29.9 | 315 ± 4 | 24.5 ms | 40% | 362 | 6 | 79 °C |
+| A + B | 29.9 | 302 ± 2 | 23.7 ms | 34% | 93 | 7 | 79 °C |
+| Off | 29.9 | 311 ± 3 | 24.0 ms | 38% | 334 | 4 | 81 °C |
+| A (shorter) | 30.0 | 301 ± 4 | 24.1 ms | 36% | 135 | 5 | 80 °C |
+
+The same on the AYN Thor, December 25, also at 60 Hz:
+
+| In this order | FPS | Load, % of a core | Graphics work | Uploads per frame | Commentary breaks | Processor |
+|---|---|---|---|---|---|---|
+| Off | 29.9 | 235 | 14.7 ms | 359 | 4 | 69 °C |
+| A (memory) | 29.9 | **229** | 14.5 ms | 79 | 3 | 70 °C |
+| Off | 29.9 | 230 | 14.5 ms | 357 | 6 | 72 °C |
+
+- **On the Thor A changes little:** 1 to 3% less load, nothing worse.
+- **A saves about 4% on the Duo**, and its check found no missed write. **B saves nothing** in the game, although it did in a test on its own.
+- The ± is the standard error. The device got warmer over the session, so compare a part with its neighbours.
+
+## What measuring costs
+
+The profiler (**Settings > Advanced > Diagnostics**) looks at seven threads 250 times a second and interrupts them to see where they are. It has a thread of its own, which the log
+calls `SDLThread`, and that takes:
+
+| In the ring | Profiler on | Profiler off |
+|---|---|---|
+| AYN Thor | 6 to 7% of a core | not measured |
+| Retroid Pocket Duo, 60 Hz | 8 to 15% | not measured |
+| Retroid Pocket Duo, 120 Hz | 10 to 25% | not measured |
+| Sony Xperia 1 V | not measured | the thread isn't there |
+
+- What the interruptions cost the game comes on top and isn't known. **So turn the profiler off to play.** Frame rate, load and temperatures are in the log without it.
+- All numbers of the Thor and the Duo on this page are with the profiler on, those of the Sony with it off.
+- That thread was first taken for the app's main thread. Build 60 therefore stopped waking the main thread for the controller, and the number stayed the same: 10 to 11% at 60 Hz.
+
 ## The Duo's slow spells
 
-**Set the Retroid Pocket Duo's screen to 60 Hz.** At 120 Hz the game is slower there and the commentary crackles. It took from December 23 to 25 to find, because the log doesn't
-have the refresh rate, and builds were blamed for it.
+**Set the Retroid Pocket Duo's screen to 60 Hz.** At 120 Hz the game is slower there and the commentary crackles. It took from December 23 to 25 to find, because the log didn't
+have the refresh rate before build 57, and builds were blamed for it.
 
 The proof is one session with build 56. The owner switched the screen from 120 to 60 Hz during a fight, at about 03:05:30:
 
@@ -106,11 +162,23 @@ The proof is one session with build 56. The owner switched the screen from 120 t
 | a minute | **more than 400** | **8** |
 | Frame rate, average | 29.5 | 29.9 |
 | Graphics work per picture | 28.4 ms | 26.2 ms |
-| App's main thread (`SDLThread`) | about 21% of a core | about 11% |
+| Profiler's thread (`SDLThread`) | about 21% of a core | about 11% |
 
-The game makes 30 pictures a second either way. At 120 Hz the Duo puts each on the screen four times instead of twice, and has no power to spare for that.
+It happened again with build 60, in one fight, with the switch at 11:12:28:
 
-These sessions have the same signs (many breaks, the main thread at about 20%). The refresh rate of the others wasn't noted, so for them it is what fits, not what was seen:
+| In the ring | 120 Hz, 2 minutes | 60 Hz, 2 minutes |
+|---|---|---|
+| Commentary breaks a minute | **402** | **30** |
+| Frame rate, average and lowest | 29.55 and 28.4 | 29.92 and 29.5 |
+| Graphics work per picture | 28.5 ms | 25.1 ms |
+| Processor | 320% | 311% |
+
+**The app can't do it for you on the Duo.** With 120 Hz chosen, its Android allows nothing else: the lowest and the highest rate are both 120 (`min_refresh_rate`, `peak_refresh_rate`).
+Builds 57 to 60 asked in two ways, and it stayed at 120 both times.
+
+The game makes 30 pictures a second either way, and the app draws each of them once. What else Android does at 120 Hz isn't known. With the profiler off it may matter less; that isn't tried yet.
+
+These sessions have the same signs (many breaks, the profiler's thread at about 20%). The refresh rate of the others wasn't noted, so for them it is what fits, not what was seen:
 
 | Date, start | Build | Frame rate | Graphics work | Commentary breaks | Fits |
 |---|---|---|---|---|---|
@@ -125,6 +193,8 @@ These sessions have the same signs (many breaks, the main thread at about 20%). 
 | Dec 25, 01:38 | 54 | 29.9 | 24.5 ms | 18 a minute | 60 Hz |
 | Dec 25, 02:36 | 55 | 28.9 | 29.7 ms | **611 a minute** | 120 Hz |
 | Dec 25, 02:57 | 56 | 29.7 | 28.6 ms | **167 a minute** | 120 Hz, at least at first |
+| Dec 25, 10:13 | 58 | 29.9 | 24.1 ms | 3 a minute | 60 Hz, in the log |
+| Dec 25, 10:37 | 58 | 29.4 | 29.2 ms | **about 490 a minute** | 120 Hz, in the log |
 
 - Builds 50, 51, 52 and 55 were therefore judged too harshly for speed and sound. The orange head of build 50 was real.
 - The Thor and the Sony never showed it.
@@ -179,6 +249,7 @@ One row per build and driver; several fights with the same build are averaged. A
 | 48 | Turnip Gen8 V39 | 30 | 10.5 min | 29.9 | 26.1 | 14.6 ms | 49% | 228% | 64 °C, at most 80 | 0% | 8 a minute |
 | 49 | Turnip Gen8 V39 | 30 | 13.8 min | 29.9 | 29.9 | 14.6 ms | 50% | 226% | 71 °C, at most 91 | 0% | 4 a minute |
 | 50 | Turnip Gen8 V39 | 30 | 12.8 min | 29.9 | 29.9 | 14.5 ms | 49% | 221% | 75 °C, at most 95 | 0% | 6 a minute |
+| 58 | Turnip Gen8 V39 | 30 | 6.2 min | 29.9 | 29.9 | 14.6 ms | 50% | 231% | 70 °C, at most 75 | 0% | 2 a minute |
 
 ### Retroid Pocket Duo
 
@@ -207,6 +278,8 @@ One row per build and driver; several fights with the same build are averaged. A
 | 54 | Turnip Duo v5.1 | 30 | 10.0 min | 29.9 | 29.6 | 24.5 ms | – | 304% | 72 °C, at most 80 | 0% | 18 a minute |
 | 55 | Turnip Duo v5.1 | 30 | 1.8 min | 28.9 | 26.4 | 29.7 ms | – | 323% | 67 °C, at most 73 | 0% | 611 a minute |
 | 56 | Turnip Duo v5.1 | 30 | 19.8 min | 29.8 | 28.2 | 26.9 ms | – | 295% | 78 °C, at most 87 | 0% | 63 a minute |
+| 58 | Turnip Duo v5.1 | 30 | 13.5 min | 29.9 | 27.3 | 24.7 ms | – | 307% | 77 °C, at most 82 | 0% | 63 a minute, nearly all at 120 Hz |
+| 60 | Turnip Duo v5.1 | 30 | 4.3 min | 29.7 | 28.4 | 26.8 ms | – | 314% | 66 °C, at most 69 | 0% | 402 a minute at 120 Hz, 30 at 60 Hz |
 
 ### Sony Xperia 1 V (XQ-DQ62)
 
@@ -234,6 +307,7 @@ By the owner, on the devices:
 | Red lights (Duo) | since the first run there | Fixed in 46 and 47 |
 | A full match looked good to the end (Duo) | 45 | Works |
 | An orange head (Duo) | 50 | That change was taken out |
+| Heads fine with test A (Duo) | 58 | On for all since 60 |
 
 ## Not tested
 
@@ -241,37 +315,13 @@ By the owner, on the devices:
 - DLC, on-screen controls, frame generation, MSAA, and what else has a ° in the [settings guide](../README.md#settings-guide)
 - 60 FPS since build 13. More than the 30 FPS limit isn't a goal at the moment
 - Champion Mode to its last fight
+- The Thor and the Duo with the profiler off, and the Thor's screen at 120 Hz
 
 ## How it is measured
 
 - The app writes the frame rate, the load, the clocks and the temperatures to its log every 10 seconds, and the state of the sound every 5.
 - **Graphics work** is the time from the first to the last mark on the graphics chip for one picture, measured by the chip itself (since build 30).
 - **In the ring** is where a frame has 50 or more render passes; menus have about 30.
-- The profiler was on. It costs a little, so without it the numbers are the same or better.
+- The profiler was on, except on the Sony. [It costs processor time](#what-measuring-costs), so without it the numbers are the same or better.
 - The tables come from `python3 tools/log_summary.py --fights <folder with log zips>`. Without `--fights` it shows every 10 seconds of a run.
 - One owner, three devices. Fights differ, so differences of a few percent mean nothing.
-
-## The processor test
-
-Build 58 on the Retroid Pocket Duo, December 25: one session, switched every two minutes or so, screen at 60 Hz. In the ring, without the first seconds after each switch.
-
-| In this order | FPS | Load, % of a core | Graphics work | `GPU Commands` thread | Uploads per frame | Commentary breaks | Processor |
-|---|---|---|---|---|---|---|---|
-| Off | 29.9 | 307 ± 3 | 24.2 ms | 39% | 355 | 13 | 73 °C |
-| A (memory) | 29.9 | **293 ± 1** | 23.7 ms | 34% | 88 | 6 | 76 °C |
-| B (threads) | 29.9 | 315 ± 4 | 24.5 ms | 40% | 362 | 6 | 79 °C |
-| A + B | 29.9 | 302 ± 2 | 23.7 ms | 34% | 93 | 7 | 79 °C |
-| Off | 29.9 | 311 ± 3 | 24.0 ms | 38% | 334 | 4 | 81 °C |
-| A (shorter) | 30.0 | 301 ± 4 | 24.1 ms | 36% | 135 | 5 | 80 °C |
-
-The same on the AYN Thor, December 25, also at 60 Hz:
-
-| In this order | FPS | Load, % of a core | Graphics work | Uploads per frame | Commentary breaks | Processor |
-|---|---|---|---|---|---|---|
-| Off | 29.9 | 235 | 14.7 ms | 359 | 4 | 69 °C |
-| A (memory) | 29.9 | **229** | 14.5 ms | 79 | 3 | 70 °C |
-| Off | 29.9 | 230 | 14.5 ms | 357 | 6 | 72 °C |
-
-- **On the Thor A changes little:** 1 to 3% less load, nothing worse.
-- **A saves about 4% on the Duo**, and its check found no missed write. **B saves nothing** in the game, although it did in a test on its own.
-- The ± is the standard error. The device got warmer over the session, so compare a part with its neighbours.

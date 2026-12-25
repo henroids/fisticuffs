@@ -38,7 +38,11 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - **The controller doesn't wake the main thread any more** (`quiet-controller.patch`). Owner: "if it's wasted work, then it should be fixed whether it's 120hz or 60hz". Each time the game asked for the
   controller's state, the engine had the main thread run SDL's whole look for news (`SDL_PumpEvents`). On Android buttons and sticks arrive by themselves (`Android_OnPadDown`, `Android_OnJoy`), so it now
   looks four times a second, for new pads and rumble. The touch controls and pads that SDL reads over USB still need each look and get it.
-- To look for: `SDLThread` in the `[FNC-PERF]` line. In the ring it was 8 to 15% on the Duo at 60 Hz, 12 to 25% at 120 Hz and 6 to 7% on the Thor. If it hasn't fallen, that wasn't the cause.
+- **Result on the Duo:** `SDLThread` is at 10 to 11% at 60 Hz, as before. **It is the profiler's own thread,** which has the name of the thread that started it: it reads the state of seven threads 250 times
+  a second (`fnc_profiler_posix.cpp`), sleeps in `sleep_for` in its samples, and isn't there on the Sony, where the profiler was off. So `quiet-controller.patch` has no measured use.
+- **60 Hz by itself is impossible on the Duo:** `min_refresh_rate` and `peak_refresh_rate` are both 120, and neither the window nor the surface got it changed. 402 commentary breaks a minute before
+  the owner switched, 30 after.
+- What was to look for: `SDLThread` in the `[FNC-PERF]` line. In the ring it was 8 to 15% on the Duo at 60 Hz, 12 to 25% at 120 Hz and 6 to 7% on the Thor. If it hasn't fallen, that wasn't the cause.
 
 ## Build 59
 

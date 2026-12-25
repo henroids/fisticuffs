@@ -56,4 +56,4 @@ The numbers have gaps: what isn't about speed was taken out.
 | 16 | Turnip on the Adreno 722 without early preambles | `GpuDriver.shaderDebug` (`IR3_SHADER_DEBUG=noearlypreamble`) | Cures red lights on the Duo at no cost (builds 44 to 47) | Worth a try with Turnip on the Duo, where it crashed there. Not for the Thor |
 | 17 | Looking up an event or file takes a lock of its own | `table-lock.patch` | Less waiting in the profile, no lower load that lasted (builds 48 and 49) | Maybe |
 | 19 | Shapes stay with the graphics chip from one frame to the next | `refresh-when-needed.patch` (build 60) | 360 pieces a frame became 80 to 90; 4% less load on the Duo, 1 to 3% on the Thor | Yes |
-| 20 | The controller doesn't wake the main thread each time the game asks | `quiet-controller.patch` (build 60) | Not measured yet; the thread took 8 to 15% of a core on the Duo | If its log shows `SDLThread` that high |
+| 20 | Play with the profiler off | `fnc_profiler_posix.cpp` | Its own thread takes 6 to 7% of a core on the Thor and 8 to 25% on the Duo, plus the interruptions | If its app has a sampling profiler that is on |

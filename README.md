@@ -65,7 +65,7 @@ Vulkan. Numbers come from the app's own logs.
 
 ### Tested devices
 
-In a fight in the ring: 30 FPS limit, 720p, referee hidden, profiler on.
+In a fight in the ring: 30 FPS limit, 720p, referee hidden, profiler on (off on the Sony).
 
 | | **AYN Thor** (reference) | **Retroid Pocket Duo** | **Sony Xperia 1 V**, a phone |
 |---|---|---|---|
@@ -82,6 +82,18 @@ In a fight in the ring: 30 FPS limit, 720p, referee hidden, profiler on.
 | To know | Room to spare | [Needs its screen at 60 Hz](docs/TESTS.md#the-duos-slow-spells) | Slows its processor down when warm |
 
 These are the only devices it has been tried on. Others with an Adreno graphics chip may work; on Mali and other chips it is untested.
+
+### Best settings for each device
+
+| | AYN Thor | Retroid Pocket Duo | Sony Xperia 1 V |
+|---|---|---|---|
+| Driver | Turnip Gen8 V39 | Turnip Duo v5.1 | Turnip Gen8 V39 |
+| Frame rate and upscaling | 30, FSR 1 | 30, FSR 1 | 30, FSR 1 |
+| Audio buffer | 11 ms | **21 ms** | **21 ms** |
+| Screen, in Android's settings | 60 Hz | **60 Hz** | As it comes |
+| Profiler | Off | Off | Off |
+
+[Why, and all measurements](docs/TESTS.md#best-settings-for-each-device).
 
 ### How it got faster
 
@@ -145,8 +157,8 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 56 | **Build 54 again**, exactly, under a new number | **The current version.** Retroid Pocket Duo: **29.9 FPS** and 26 ms for 14 minutes with a clean commentary, once the screen was at 60 Hz instead of 120 |
 | 57 | **The screen goes to 60 Hz while you play,** and back to your own setting afterwards. The log has the real refresh rate. The game itself is build 56's | Duo: no, the screen stayed at 120 Hz |
 | 58 | **A processor test in the Back pop-up:** two ways to save work, A (memory) and B (threads), switched while you play. Off at every start, and then it is build 57 | Duo: A saves about 4% of the processor load, B nothing. Thor: 1 to 3% with A. 29.9 FPS in all of them |
-| 59 | **A second way to get 60 Hz.** The app checks after two seconds whether the screen has changed, and if not, the game's picture asks for it | Not tried yet |
-| 60 | **Less work for the processor:** shapes stay with the graphics chip from one picture to the next (test A of build 58, now always on), and the main thread isn't woken for the controller any more. Test B and the test button are gone | Not tried yet |
+| 59 | **A second way to get 60 Hz.** The app checks after two seconds whether the screen has changed, and if not, the game's picture asks for it | Duo: no, it stays at 120 Hz. Its Android allows nothing else |
+| 60 | **Less work for the processor:** shapes stay with the graphics chip from one picture to the next (test A of build 58, now always on), and the main thread isn't woken for the controller any more. Test B and the test button are gone | Duo: runs, but the controller change saved nothing |
 | 61 | **Logs are only sent with the button,** never by themselves. The game itself is build 60's | Not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
@@ -303,7 +315,7 @@ The build number next to the title checks for updates when you tap it.
 | **Frame generation** ° | Off · 2x · 3x | Frames made up between the real ones, with your own copy of Lossless Scaling's `Lossless.dll`. Adds input lag. **Mode** and **flow scale** below it trade quality for speed |
 | **Shader storage** | On · off | Prepares the effects of earlier games at the start, for fewer stutters |
 | **Occlusion queries**, **bound render areas**, **GPU submission** ° | | For testing. Leave them as they are |
-| **Profiler**, **record game audio** | Off · on | For finding problems. Costs some speed or space |
+| **Profiler**, **record game audio** | Off · on | For finding problems. Leave both off to play: they cost speed or space |
 
 All settings are also in `Fisticuffs/FNCReborn.toml`.
 
@@ -311,8 +323,9 @@ All settings are also in `Fisticuffs/FNCReborn.toml`.
 
 Seen on the test devices, or not finished:
 
-- **On the Retroid Pocket Duo the screen has to be at 60 Hz.** At 120 Hz the game runs at 27 to 29 FPS there and the commentary crackles. Set it yourself for now:
-  build 57 asked Android for it, but the Duo stayed at 120 Hz. Build 59 asks in a second way, not tried yet. [The numbers](docs/TESTS.md#the-duos-slow-spells).
+- **On the Retroid Pocket Duo the screen has to be at 60 Hz.** At 120 Hz the game runs at 27 to 29 FPS there and the commentary crackles. Set it in Android; the app can't.
+  [The numbers](docs/TESTS.md#the-duos-slow-spells).
+- **Turn the profiler off to play.** It takes 6 to 25% of a processor core for itself. [The numbers](docs/TESTS.md#what-measuring-costs).
 - **The commentary breaks off for about 5 ms** now and then: 2 to 18 times a minute, most on the Duo.
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.

@@ -18,7 +18,7 @@ Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and
 
 | Topic | Where it stands |
 |---|---|
-| **The Duo's slow spells** | **Solved: the screen at 120 Hz.** The owner switched to 60 Hz in the middle of a session and they stopped at that moment (`docs/TESTS.md`). In a log they show as `SDLThread` at about 20% in the ring instead of 11%. Judge builds on the Duo at 60 Hz only; builds 50, 51, 52 and 55 were judged at 120. Build 57 asks Android for 60 Hz during the game and writes the real rate to `runs/<run>/screen.log` (`ScreenRate`). On the Duo with 120 Hz set in Android that did nothing. Build 59 also asks with the game's surface: check `screen.log` |
+| **The Duo's slow spells** | **Solved: the screen at 120 Hz.** The owner switched to 60 Hz in the middle of a session and they stopped at that moment (`docs/TESTS.md`). In a log they show as `SDLThread` at about 20% in the ring instead of 11%. Judge builds on the Duo at 60 Hz only; builds 50, 51, 52 and 55 were judged at 120. Build 57 asks Android for 60 Hz during the game and writes the real rate to `runs/<run>/screen.log` (`ScreenRate`). On the Duo with 120 Hz set in Android nothing helps, also not build 59's request with the game's surface: he has to set 60 Hz himself |
 | Sound | No gaps. The Thor refuses Android's low-latency mode. The owner likes "Punch sound: Fleshy" |
 | Crash and lost sound (build 14) | Memory barriers compiled in since the pack of build 17. Not seen again |
 | Freeze when skipping the break between rounds (build 23) | `rwfilesys` writes to address 0 right after the replay files are deleted. Cause unknown: read `[FNC-FAULT]` when it happens again |
@@ -481,8 +481,10 @@ logs. Report FPS and load per variant with device/driver/settings.
 group the changes, push results and docs together with the next build, and look at a running build once or twice instead of every half minute. Without GitHub: a git bundle, `bash scripts/build.sh app` on his PC,
 and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloads\App updates\fisticuffs\logs`). His other two apps are to use the same window.
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
-- **Build 60 is to be checked on the Duo and the Thor:** `SDLThread` in the ring (before: 8 to 15% and 6 to 7%), the controller (delay, rumble, connecting one during the game), heads near and far,
-  `[FNC-WATCH]` without "was missed", and in `screen.log` whether the Duo goes to 60 Hz with 120 Hz set in Android (build 59's second way).
+- **First: a fight on the Duo and one on the Thor with the profiler off,** the Duo at 120 Hz, too. `SDLThread` in the log is the profiler's own thread (10 to 25% of a core on the Duo), not the main thread,
+  and what its interruptions cost isn't known. Load and frame rate are logged without it. Turn it on only to look for something.
+- **To take out with the next build that is made anyway** (group it, no build just for this): `quiet-controller.patch` (no measured use) and the surface's request in `ScreenRate` (the Duo's Android allows
+  only 120 Hz when 120 is chosen). The window's request and `screen.log` stay.
 
 **The owner's rule for all changes:** a fix that one device needs and that hurts another goes on that device only (as `GpuDriver.shaderDebug`, Adreno 722). What helps, or
 doesn't hurt, is the default everywhere. So measure each change on both.

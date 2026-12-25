@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keeps the repository clean. Run by GitHub on every push and before every app build.
 
-Stops at: files of the game, apps and keys; an engine patch that docs/HOW_IT_WORKS.md doesn't
+Stops at: files of the game, apps and keys; private data; an engine patch that docs/HOW_IT_WORKS.md doesn't
 explain; unused Java members, imports and classes; resources, scripts and tools that nothing uses; broken links and paths in the docs; a build without an entry in
 docs/DEVLOG.md or the README table; leftover markers; shell scripts that shellcheck complains about.
 """
@@ -34,13 +34,28 @@ for f in files:
         problems.append(f"{f}: must never be in the repository (game file, app, archive or key)")
 
 
+# --- Nothing private: the docs are written from logs and screenshots. The guide's made-up user is Sam.
+PRIVATE = {
+    "a folder with a user's name": r"(?:/home/|/Users/|[A-Za-z]:\\{1,2}Users\\{1,2})(?!Sam\b|claude\b|runner\b)\w[\w.-]*",
+    "an address in a home network": r"\b(?:192\.168|10\.\d+|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+\b",
+    "an e-mail address": r"\b(?!noreply@)[\w.+-]+@(?!users\.noreply\.)[\w-]+\.[A-Za-z][\w.]+",
+    "a key": r"\b(?:gh[a-z]_|github_pat_)\w{20,}|-----BEGIN [A-Z ]*PRIVATE KEY",
+}
+for f, t in text.items():
+    for number, line in enumerate(t.split("\n"), 1):
+        for what, pattern in PRIVATE.items():
+            # Authors of other projects give their address in the copyright line.
+            if re.search(pattern, line) and not (what == "an e-mail address" and "opyright" in line):
+                problems.append(f"{f}:{number}: {what}")
+
+
 def java_code(source):
     """The source without comments and strings."""
     return re.sub(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"', '""', source, flags=re.S)
 
 
 # --- Java: a member, import or class whose name appears nowhere else.
-java = {f: java_code(t) for f, t in text.items() if f.suffix == ".java"}
+java = {f: java_code(t) for f, t in text.items() if f.suffix == ".java" and f.parts[0] != "tests"}
 everything = "\n".join(java.values())
 other = "\n".join(t for f, t in text.items() if f.suffix in {".xml", ".cpp"})
 count = lambda name, where: len(re.findall(rf"\b{re.escape(name)}\b", where))

@@ -168,6 +168,27 @@ table of it.
 | `[FNC-UNLOCK]` | Which locked fighters are from the story, and unlocked |
 | `[FNC-DLC]` | What happened to each DLC package |
 
+## Faults we have seen
+
+What it looks like, what it was, and the build that fixed it. "Open" means that it can still happen. What a player can do is in the
+[install guide](INSTALL.md); which shortcut to turn off for a wrong picture is [above](#changes-that-could-affect-the-picture).
+
+| What you see, or what the log says | Cause | Fixed in build | More |
+|---|---|---|---|
+| Red and blue swapped in the top third of the picture (both handhelds) | Two ways of copying left the two colors in different order, and the first strip of the scene went another way than the others | 42 | [42](DEVLOG.md#build-42) |
+| Red lights flare on the Duo, gold on the console | Turnip's shader translation loses a value on the Adreno 722. One driver switch, `noearlypreamble`, prevents it | 46, one switch since 47 | [46](DEVLOG.md#build-46), [47](DEVLOG.md#build-47) |
+| Orange face, from a distance all of it, from close by only the edges (build 33) | Likely: a copy back to memory was left out, and the game made the small versions of the skin's texture from old bytes. The fix worked | 34 | [34](DEVLOG.md#build-34), [35](DEVLOG.md#build-35) |
+| Orange head, the same look (build 50) | Not known. It came with not looking through textures every frame. Now that is done for shapes only | 51, shapes only since 58 | [51](DEVLOG.md#build-51), [58](DEVLOG.md#build-58) |
+| Black screen after another app covered the game, sound goes on; `BufferQueue has been abandoned` | Android throws the window's surface away, and the game drew to the old one | 28 | [28](DEVLOG.md#build-28) |
+| No boxers and no ropes after a rematch; the commentary runs | Not known. Seen once, on the Duo in build 61. Look at `[FNC-BOXER]` | Open | [62](DEVLOG.md#build-62) |
+| Duo at 27 to 29 FPS, and the commentary crackles | The screen at 120 Hz. Has to be set to 60 Hz in Android; the app asks for it, but Android doesn't follow | Open, a setting | [57](DEVLOG.md#build-57), [56](DEVLOG.md#build-56) |
+| About 28% of the sound is silence (`audio stats` far below 187.5 frames a second) | Android empties two buffers almost at once, and the queue was shorter than that | 14 | [14](DEVLOG.md#build-14) |
+| No sound at all, then a crash minutes later (build 14) | Probably the memory barriers that were left out when the game was recompiled. Not seen since | 17, with a new game pack | [17](DEVLOG.md#build-17) |
+| Sound comes late | Android's music path and long queues | 17 and 28 | [17](DEVLOG.md#build-17), [28](DEVLOG.md#build-28) |
+| Freeze when the break between rounds is skipped (build 23) | A write to an empty address by the game's file thread, repeated forever. Why is not known. The app now closes and writes `[FNC-FAULT]` | Open, seen once | [24](DEVLOG.md#build-24) |
+| Crash on quitting | Android stops an app that asks for the ID of a thread that has ended | 16 | [16](DEVLOG.md#build-16) |
+| Single long pictures, `[FNC-SLOW]` with new effects | The graphics chip's code for an effect was made anew in every game, as nothing was kept | 29 | [29](DEVLOG.md#build-29), [30](DEVLOG.md#build-30) |
+
 ## Title update 2
 
 The game pack is made from the disc's program with title update 2, and holds the update

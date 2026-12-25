@@ -63,9 +63,9 @@ renderer branch `1262a42`).
 
 ## 2. Owner and working rules (carried over from the Table Tennis project)
 
-- **Owner:** Henry (GitHub `henroids`). Not a programmer. He builds in **Windows 11 →
+- **Owner:** `@henroids` on GitHub; his real name stays out of all public files. Not a programmer. He builds in **Windows 11 →
   WSL2 Ubuntu 24.04**, tests on his own devices, and sends back log zips and
-  screenshots. The assistant writes all code, commits and pushes; Henry only pulls,
+  screenshots. The assistant writes all code, commits and pushes; the owner only pulls,
   builds, installs and tests.
 - **Legal rules (strict):**
   - Never put game code or data in the repo: no ISO, XEX, `.big` files, generated
@@ -489,6 +489,9 @@ and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloa
   FNC Reborn had vanishing fighters from 0/0 (`vmaddfp`, docs/HOW_IT_WORKS.md); look for another case like it. Build 62's pack writes the heads' positions to the log
   (`[FNC-BOXER]`): look there first if it happens again.
 - **Build 62 with its game pack works on the Duo** (December 25). Left: one fight on the Thor and one on the Sony with it, profiler off. Then the final numbers go into README and TESTS.
+
+- **From the Sunflower Seeds chat's list (December 25):** taken over are the check for private data, `tests/`, and "Faults we have seen" in
+  `docs/HOW_IT_WORKS.md`. For the next change to a shader: run it old against new on a computer with Mesa's software driver (lavapipe) and compare the results.
 
 **The owner's rule for all changes:** a fix that one device needs and that hurts another goes on that device only (as `GpuDriver.shaderDebug`, Adreno 722). What helps, or
 doesn't hurt, is the default everywhere. So measure each change on both.

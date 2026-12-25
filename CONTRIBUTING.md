@@ -25,5 +25,7 @@ version belong in [FNC Reborn](https://github.com/whompay/FNCReborn).
   message with that number (`v3: ...`): `scripts/use_version.sh` looks for it.
 - Android app changes go in `android/`.
 - Run `python3 tools/check_repo.py`: GitHub does too, and stops at unused code and files,
-  broken links in the documents, and a build without an entry in `docs/DEVLOG.md`.
+  broken links in the documents, private data, and a build without an entry in `docs/DEVLOG.md`.
+- `bash tests/run.sh` tests updates, the game pack, the disc installer and the log tool on a computer. GitHub
+  runs it too. The file says what it needs. The tests use made-up files, never the game's.
 - Keep comments short and factual: what a hook does and why it is needed.

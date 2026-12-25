@@ -1,7 +1,7 @@
 # Development log
 
 Every build of this fork: what was wrong, what changed, what the logs showed. Claude writes a
-build, Henry plays it on his own devices, and the app's logs come back. Numbers are from those
+build, the owner plays it on his own devices, and the app's logs come back. Numbers are from those
 logs. Unless a row says otherwise: AYN Thor (Adreno 740), Turnip Gen8 V39, all default settings,
 a fight in the ring at the 30 FPS limit.
 

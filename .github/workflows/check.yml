@@ -1,4 +1,4 @@
-# Unused code and files, broken links and undocumented builds (tools/check_repo.py).
+# The repository is clean (tools/check_repo.py) and the app's own code works (tests/).
 name: Check
 
 on: [push, pull_request]
@@ -12,3 +12,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/check_repo.py
+      - run: sudo apt-get update && sudo apt-get install -y libandroid-json-java
+      - run: bash tests/run.sh

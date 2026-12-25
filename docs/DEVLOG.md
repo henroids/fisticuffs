@@ -37,7 +37,11 @@ The last build that is planned. The app and the game pack are both new, but eith
   - The profiler's thread and the performance log's have names of their own. The profiler's was `SDLThread`, and was taken for the app's main thread for days.
 - **App:** `DeviceStats` asks once, too. The surface's request for 60 Hz (build 59) is gone, the window's stays, and so does `screen.log`.
 - **Engine:** `quiet-controller.patch` (build 60) is out: it changed no number. The rest is as in build 61.
-- To look for: does the pack build at all with the cleaned-up `build.sh` (none was built since December 25), `[FNC-BOXER]` in the ring, no `avc: denied` for `gpu_busy_percentage` in `logcat.txt` after the start.
+- **Result on the Duo:** the pack builds with the cleaned-up `build.sh` and works. 29.9 FPS for 8 minutes, 6 commentary breaks a minute, 300% of a core. That is 20% more than the fight before with the old pack, all of it
+  in the game's own threads, but within what they did with the old one. Refusals for `gpu_busy_percentage`: 3 at the start, before some 290 a minute. `[FNC-BOXER]` has both heads all through the fight.
+- **How `[FNC-BOXER]` looks when all is well:** in menus and while loading "1200 times without a usable position, last (0 0 0), height 4", with no heads. That is the empty place holder. In a fight two heads within about 10 feet
+  of the middle and 4 to 5.5 high, and no such note.
+- Left: the Thor and the Sony.
 
 ## Build 61
 

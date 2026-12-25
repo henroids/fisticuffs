@@ -40,8 +40,8 @@ Every fight in the ring that a tested device sent a log of, and what the numbers
 | Fast cores, as the device allowed | 3.2 and 2.8 GHz, nearly always | 2.8 and 2.4 GHz, always | 3.2 and 2.8 GHz cold, 2.1 and 1.8 GHz warm |
 | Android | 13 | 16 | not noted |
 | Driver | Turnip Gen8 V39 | Turnip Duo v5.1 | Turnip Gen8 V39 |
-| Builds tested | 12 to 58 | 32 to 60 | 52 |
-| Time in the ring | 2 h 47 min | 2 h 33 min | 14 min |
+| Builds tested | 12 to 58 | 32 to 62 | 52 |
+| Time in the ring | 2 h 47 min | 2 h 51 min | 14 min |
 
 ## Side by side
 
@@ -145,8 +145,8 @@ calls `SDLThread`, and that takes:
 | Retroid Pocket Duo, 120 Hz | 10 to 25% | not measured |
 | Sony Xperia 1 V | not measured | the thread isn't there |
 
-- **The Duo with build 61 and the profiler off:** 280 ± 2% of a core in a fight of 7 minutes, 29.9 FPS (lowest 29.4), 6 commentary breaks a minute, 66 °C on average and 70 at most. With it on, the same
-  engine took 293 to 311% in builds 58 and 60. The fights differ, so the exact gain isn't known.
+- **The Duo with the profiler off:** 280 ± 2% of a core in a fight of 7 minutes (build 61), and 300 ± 2% in one of 8 minutes (build 62). With it on, the same engine took 293 to 314% in builds 58 and 60.
+  Fights differ by more than the profiler costs, so there is no exact gain to give. The simulation alone took 52 to 67% of a core in fights with one and the same game pack.
 - **So turn the profiler off to play.** Frame rate, load and temperatures are in the log without it.
 - All other numbers of the Thor and the Duo on this page are with the profiler on, those of the Sony with it off.
 - That thread was first taken for the app's main thread. Build 60 therefore stopped waking the main thread for the controller, and the number stayed the same: 10 to 11% at 60 Hz.
@@ -283,6 +283,7 @@ One row per build and driver; several fights with the same build are averaged. A
 | 58 | Turnip Duo v5.1 | 30 | 13.5 min | 29.9 | 27.3 | 24.7 ms | – | 307% | 77 °C, at most 82 | 0% | 63 a minute, nearly all at 120 Hz |
 | 60 | Turnip Duo v5.1 | 30 | 4.3 min | 29.7 | 28.4 | 26.8 ms | – | 314% | 66 °C, at most 69 | 0% | 402 a minute at 120 Hz, 30 at 60 Hz |
 | 61, profiler off | Turnip Duo v5.1 | 30 | 7.0 min | 29.9 | 29.4 | – | – | **280%** | 66 °C, at most 70 | 0% | 6 a minute |
+| 62, new game pack, profiler off | Turnip Duo v5.1 | 30 | 8.0 min | 29.9 | 29.1 | – | – | 300% | 63 °C, at most 68 | 0% | 6 a minute |
 
 ### Sony Xperia 1 V (XQ-DQ62)
 

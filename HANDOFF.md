@@ -23,7 +23,7 @@ Duo 24.5 ms and 304%, Sony 246%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and
 | Crash and lost sound (build 14) | Memory barriers compiled in since the pack of build 17. Not seen again |
 | Freeze when skipping the break between rounds (build 23) | `rwfilesys` writes to address 0 right after the replay files are deleted. Cause unknown: read `[FNC-FAULT]` when it happens again |
 | Referee, pause in the background, camera | Work |
-| Title update 2 (build 31) | Works. Codegen from default.xex + default.xexp; manifest and hook addresses from [FNCReborn-TU2](https://github.com/bjarnimaron/FNCReborn-TU2), credited in NOTICE. The two addresses it doesn't have (GPU wait `82CE8110`, surfaces `82CDDA70`) are in `fnc_hooks.cpp` since December 25; before, only a PC with an older pack's code could build one. A pack built since then hasn't been tried on a device |
+| Title update 2 (build 31) | Works. Codegen from default.xex + default.xexp; manifest and hook addresses from [FNCReborn-TU2](https://github.com/bjarnimaron/FNCReborn-TU2), credited in NOTICE. The two addresses it doesn't have (GPU wait `82CE8110`, surfaces `82CDDA70`) are in `fnc_hooks.cpp` since December 25; before, only a PC with an older pack's code could build one. Pack 62, built that way, works on the Duo |
 | Story fighters unlocked (owner's request) | Works, 16 of them. `fnc_unlock.cpp`: fighters in `boxer_unlockable`. What was sold comes from his own packages; the Legends Pack also needs its commentary files unpacked (see that project's notes) |
 | Stutters | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
 | Graphics work | Copies, moves, clears and the three strips are done (`docs/PERFORMANCE.md`). What remains: an own renderer (5.4) |
@@ -480,7 +480,7 @@ logs. Report FPS and load per variant with device/driver/settings.
 group the changes, push results and docs together with the next build, and look at a running build once or twice instead of every half minute. Without GitHub: a git bundle, `bash scripts/build.sh app` on his PC,
 and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloads\App updates\fisticuffs\logs`). His other two apps are to use the same window.
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
-- **First: a fight on the Thor with the profiler off.** The Duo is done: 280% instead of about 300. Open is only whether it stands 120 Hz now. `SDLThread` in logs up to pack 32 is the profiler's own thread (10 to 25% of a core on the Duo), not the main thread,
+- **First: a fight on the Thor with the profiler off.** The Duo is done: 280 and 300% in two fights. Open is only whether it stands 120 Hz now. `SDLThread` in logs up to pack 32 is the profiler's own thread (10 to 25% of a core on the Duo), not the main thread,
   and its interruptions cost the game something, too. Load and frame rate are logged without it. Turn it on only to look for something.
 - **No boxers and no ropes after a rematch** (Duo, build 61, run `2026-12-25_11-23-24`, once, not seen again). First fight 11:24:10 to 11:26:20, rematch at 11:27:13, bug until he quit at 11:28:05, also
   after another restart of the fight at 11:27:45. What the log says: frames, passes and draws as in a good fight (58 and about 530), so the game did send them; the simulation's load was normal; bass 0.00,
@@ -488,7 +488,7 @@ and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloa
   Not the cause: build 60's kept shapes (0 of 300 frames when the rematch began), the hidden referee (the graphics thread would have had less to do), the camera mod (not on).
   FNC Reborn had vanishing fighters from 0/0 (`vmaddfp`, docs/HOW_IT_WORKS.md); look for another case like it. Build 62's pack writes the heads' positions to the log
   (`[FNC-BOXER]`): look there first if it happens again.
-- **Build 62 waits for its game pack** (`bash scripts/build.sh` on his PC, the first since the clean-up of December 25), then one fight per device with the profiler off. Then the final numbers go into README and TESTS.
+- **Build 62 with its game pack works on the Duo** (December 25). Left: one fight on the Thor and one on the Sony with it, profiler off. Then the final numbers go into README and TESTS.
 
 **The owner's rule for all changes:** a fix that one device needs and that hurts another goes on that device only (as `GpuDriver.shaderDebug`, Adreno 722). What helps, or
 doesn't hurt, is the default everywhere. So measure each change on both.

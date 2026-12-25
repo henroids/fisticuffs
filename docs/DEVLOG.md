@@ -45,7 +45,8 @@ The last build that is planned. The app and the game pack are both new, but eith
   The phone lowered its fast cores from 2.8 to 1.2 GHz as it warmed up, and the load rose from 212 to 310%; the frame rate didn't fall ([TESTS.md](TESTS.md#heat)).
 - **The Sony again, with the new pack,** four minutes after that session: 29.9 FPS for 13 minutes, then drops to 13 to 25 whenever the phone slowed its small cores too. Heat, not the pack: same load at the same clocks.
   Both heads in the log all through the fight.
-- Left: the Thor.
+- **Result on the Thor, new pack, profiler still on:** 29.9 FPS for 11 minutes and never below, 14.6 ms of graphics work, 224% of a core, 4 commentary breaks a minute, no errors, full clocks throughout.
+  The same as builds 49 and 60 within the usual spread. So build 62 and its pack work on all three devices.
 
 ## Build 61
 

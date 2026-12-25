@@ -65,20 +65,20 @@ Vulkan. Numbers come from the app's own logs.
 
 ### Tested devices
 
-In a fight in the ring: 30 FPS limit, 720p, referee hidden, profiler on (off on the Sony).
+In a fight in the ring: 30 FPS limit, 720p, referee hidden. Profiler on for the Thor, off for the others.
 
 | | **AYN Thor** (reference) | **Retroid Pocket Duo** | **Sony Xperia 1 V**, a phone |
 |---|---|---|---|
 | Chip | Snapdragon 8 Gen 2 | Dragonwing Q-7790 | Snapdragon 8 Gen 2 |
 | Graphics chip and driver | Adreno 740, Turnip Gen8 V39 | Adreno 722, Turnip Duo v5.1 | Adreno 740, Turnip Gen8 V39 |
-| Build, time in the ring | 49, 13.8 min | 54, 10 min | 62, 15.2 min |
-| **Frame rate**, average and lowest | **29.9**, 29.9 | **29.9**, 29.6 | **29.9**, 29.3 |
-| **Graphics work per picture** (33 ms or less for 30 FPS) | **14.6 ms** | **24.5 ms** | not measured |
+| Build, time in the ring | 62, 11 min | 62, 8 min | 62, 15.2 min |
+| **Frame rate**, average and lowest | **29.9**, 29.9 | **29.9**, 29.1 | **29.9**, 29.3 |
+| **Graphics work per picture** (33 ms or less for 30 FPS) | **14.6 ms** | **24.5 ms** (build 54) | not measured |
 | Graphics chip busy | 50% | the device doesn't tell | the device doesn't tell |
-| Processor, 100% is one of 8 cores | 226% | 304% | 265% |
-| Temperature, average and most | 71, 91 °C | 72, 80 °C | 66, 73 °C |
+| Processor, 100% is one of 8 cores | 224% | 300% | 265% |
+| Temperature, average and most | 65, 82 °C | 63, 68 °C | 66, 73 °C |
 | Sound missing | 0% | 0% | 0% |
-| Short breaks in the commentary | 4 a minute | 18 a minute | 4 a minute |
+| Short breaks in the commentary | 4 a minute | 6 a minute | 4 a minute |
 | To know | Room to spare | [Needs its screen at 60 Hz](docs/TESTS.md#the-duos-slow-spells) | [Too warm after about 35 minutes of play](docs/TESTS.md#heat): give it a break |
 
 These are the only devices it has been tried on. Others with an Adreno graphics chip may work; on Mali and other chips it is untested.
@@ -160,7 +160,7 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 59 | **A second way to get 60 Hz.** The app checks after two seconds whether the screen has changed, and if not, the game's picture asks for it | Duo: no, it stays at 120 Hz. Its Android allows nothing else |
 | 60 | **Less work for the processor:** shapes stay with the graphics chip from one picture to the next (test A of build 58, now always on), and the main thread isn't woken for the controller any more. Test B and the test button are gone | Duo: runs, but the controller change saved nothing |
 | 61 | **Logs are only sent with the button,** never by themselves. The game itself is build 60's | Duo: 29.9 FPS at 280% with the profiler off |
-| 62 | **Clean-up, with a new game pack:** the log says where the boxers are, and a device that refuses to tell its graphics load is asked only once. The controller change of build 60 and the second way to 60 Hz are gone: neither helped | Duo: the new game pack works. 29.9 FPS, 300%, 6 short sound breaks a minute. Sony: 29.9 FPS for 15 minutes, 265%; in the next session, on the warm phone, down to 13 FPS at times |
+| 62 | **Clean-up, with a new game pack:** the log says where the boxers are, and a device that refuses to tell its graphics load is asked only once. The controller change of build 60 and the second way to 60 Hz are gone: neither helped | Thor: 29.9 FPS and never below, 224%, 14.6 ms. Duo: the new game pack works. 29.9 FPS, 300%, 6 short sound breaks a minute. Sony: 29.9 FPS for 15 minutes, 265%; in the next session, on the warm phone, down to 13 FPS at times |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

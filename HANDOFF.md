@@ -13,8 +13,8 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 62, planned as the last: build 54's code, a request for 60 Hz, shapes kept between frames):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 226% of a core,
-Duo 24.5 ms and 304%, Sony 265%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
+**Status (build 62, planned as the last: build 54's code, a request for 60 Hz, shapes kept between frames):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 224% of a core,
+Duo 24.5 ms (build 54) and 300%, Sony 265%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
 |---|---|
@@ -480,7 +480,7 @@ logs. Report FPS and load per variant with device/driver/settings.
 group the changes, push results and docs together with the next build, and look at a running build once or twice instead of every half minute. Without GitHub: a git bundle, `bash scripts/build.sh app` on his PC,
 and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloads\App updates\fisticuffs\logs`). His other two apps are to use the same window.
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
-- **First: a fight on the Thor with the profiler off.** The Duo is done: 280 and 300% in two fights. Open is only whether it stands 120 Hz now. `SDLThread` in logs up to pack 32 is the profiler's own thread (10 to 25% of a core on the Duo), not the main thread,
+- **Only if the owner wants more numbers: a fight on the Thor with the profiler off.** The Duo is done: 280 and 300% in two fights. Open is only whether it stands 120 Hz now. `SDLThread` in logs up to pack 32 is the profiler's own thread (10 to 25% of a core on the Duo), not the main thread,
   and its interruptions cost the game something, too. Load and frame rate are logged without it. Turn it on only to look for something.
 - **No boxers and no ropes after a rematch** (Duo, build 61, run `2026-12-25_11-23-24`, once, not seen again; a rematch with build 62 and its pack on the Duo was fine). First fight 11:24:10 to 11:26:20, rematch at 11:27:13, bug until he quit at 11:28:05, also
   after another restart of the fight at 11:27:45. What the log says: frames, passes and draws as in a good fight (58 and about 530), so the game did send them; the simulation's load was normal; bass 0.00,
@@ -488,7 +488,7 @@ and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloa
   Not the cause: build 60's kept shapes (0 of 300 frames when the rematch began), the hidden referee (the graphics thread would have had less to do), the camera mod (not on).
   FNC Reborn had vanishing fighters from 0/0 (`vmaddfp`, docs/HOW_IT_WORKS.md); look for another case like it. Build 62's pack writes the heads' positions to the log
   (`[FNC-BOXER]`): look there first if it happens again.
-- **Build 62 with its game pack works on the Duo** (December 25). On the Sony it works with the old pack 32 and with the new one (December 26); after about 35 minutes of play the phone gets too warm for a steady 30 FPS. Left: one fight on the Thor with the new pack, profiler off.
+- **Build 62 with its game pack works on all three devices** (December 25 and 26). The Thor and the Duo hold 30 FPS; on the Sony the phone gets too warm for a steady 30 FPS after about 35 minutes of play. The final numbers are in README and TESTS. The rematch bug hasn't come back; its cause is still not known.
 
 - **From the Sunflower Seeds chat's list (December 25):** taken over are the check for private data, `tests/`, and "Faults we have seen" in
   `docs/HOW_IT_WORKS.md`. For the next change to a shader: run it old against new on a computer with Mesa's software driver (lavapipe) and compare the results.

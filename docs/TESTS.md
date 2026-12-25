@@ -40,28 +40,28 @@ Every fight in the ring that a tested device sent a log of, and what the numbers
 | Fast cores, as the device allowed | 3.2 and 2.8 GHz, nearly always | 2.8 and 2.4 GHz, always | 3.2 and 2.8 GHz cold, 2.1 and 1.8 GHz warm |
 | Android | 13 | 16 | not noted |
 | Driver | Turnip Gen8 V39 | Turnip Duo v5.1 | Turnip Gen8 V39 |
-| Builds tested | 12 to 58 | 32 to 62 | 52, 62 |
-| Time in the ring | 2 h 47 min | 2 h 51 min | 48 min |
+| Builds tested | 12 to 62 | 32 to 62 | 52, 62 |
+| Time in the ring | 2 h 58 min | 2 h 51 min | 48 min |
 
 ## Side by side
 
-The best confirmed state of each device. 30 FPS limit, 720p, FSR 1, referee hidden, profiler on (off on the Sony).
+The best confirmed state of each device. 30 FPS limit, 720p, FSR 1, referee hidden, build 62. Profiler on for the Thor, off for the others.
 
 | In the ring | AYN Thor | Retroid Pocket Duo | Sony Xperia 1 V |
 |---|---|---|---|
-| Build | 49 | 54 | 62, old game pack |
-| Length | 13.8 min | 10.0 min | 15.2 min |
+| Game pack | 62 | 62 | 32, the old one |
+| Length | 11.0 min | 8.0 min | 15.2 min |
 | **Frame rate**, average | **29.9** | **29.9** | **29.9** |
-| Lowest 10 seconds | 29.9 | 29.6 | 29.3 |
-| **Graphics work per picture** (30 FPS needs 33 ms or less) | **14.6 ms** | **24.5 ms** | not measured |
+| Lowest 10 seconds | 29.9 | 29.1 | 29.3 |
+| **Graphics work per picture** (30 FPS needs 33 ms or less) | **14.6 ms** | **24.5 ms** (build 54, measured with the profiler) | not measured |
 | Graphics chip busy | 50% | the device doesn't tell | the device doesn't tell |
-| **Processor**, 100% is one of 8 cores | **226%** | **304%** | **265%** |
-| Temperature, average and most | 71 and 91 °C | 72 and 80 °C | 66 and 73 °C |
+| **Processor**, 100% is one of 8 cores | **224%** | **300%** | **265%** |
+| Temperature, average and most | 65 and 82 °C | 63 and 68 °C | 66 and 73 °C |
 | Sound missing | 0% | 0% | 0% |
-| Short breaks in the commentary | 4 a minute | 18 a minute | 4 a minute |
-| Room to spare | Much | Some | Much, less when warm |
+| Short breaks in the commentary | 4 a minute | 6 a minute | 4 a minute |
+| Room to spare | Much | Some | Much, but [too warm after about 35 minutes](#heat) |
 
-The engine is the same in builds 48, 52, 53, 54 and 56. Build 49 only watched memory in larger steps, which changed nothing.
+The engine is the same in builds 48, 52, 53, 54 and 56. Build 49 only watched memory in larger steps, which changed nothing. Build 62 is that engine plus shapes that are kept between frames.
 
 ## How it got faster
 
@@ -148,7 +148,7 @@ calls `SDLThread`, and that takes:
 - **The Duo with the profiler off:** 280 ± 2% of a core in a fight of 7 minutes (build 61), and 300 ± 2% in one of 8 minutes (build 62). With it on, the same engine took 293 to 314% in builds 58 and 60.
   Fights differ by more than the profiler costs, so there is no exact gain to give. The simulation alone took 52 to 67% of a core in fights with one and the same game pack.
 - **So turn the profiler off to play.** Frame rate, load and temperatures are in the log without it.
-- All other numbers of the Thor and the Duo on this page are with the profiler on, those of the Sony with it off.
+- All other numbers of the Thor on this page are with the profiler on, and so are those of the Duo up to build 60. Those of the Sony are with it off.
 - That thread was first taken for the app's main thread. Build 60 therefore stopped waking the main thread for the controller, and the number stayed the same: 10 to 11% at 60 Hz.
 
 ## The Duo's slow spells
@@ -275,6 +275,7 @@ One row per build and driver; several fights with the same build are averaged. A
 | 49 | Turnip Gen8 V39 | 30 | 13.8 min | 29.9 | 29.9 | 14.6 ms | 50% | 226% | 71 °C, at most 91 | 0% | 4 a minute |
 | 50 | Turnip Gen8 V39 | 30 | 12.8 min | 29.9 | 29.9 | 14.5 ms | 49% | 221% | 75 °C, at most 95 | 0% | 6 a minute |
 | 58 | Turnip Gen8 V39 | 30 | 6.2 min | 29.9 | 29.9 | 14.6 ms | 50% | 231% | 70 °C, at most 75 | 0% | 2 a minute |
+| 62, new game pack | Turnip Gen8 V39 | 30 | 11.0 min | 29.9 | 29.9 | 14.6 ms | 50% | **224%** | 65 °C, at most 82 | 0% | 4 a minute |
 
 ### Retroid Pocket Duo
 
@@ -352,6 +353,6 @@ By the owner, on the devices:
 - The app writes the frame rate, the load, the clocks and the temperatures to its log every 10 seconds, and the state of the sound every 5.
 - **Graphics work** is the time from the first to the last mark on the graphics chip for one picture, measured by the chip itself (since build 30).
 - **In the ring** is where a frame has 50 or more render passes; menus have about 30.
-- The profiler was on, except on the Sony. [It costs processor time](#what-measuring-costs), so without it the numbers are the same or better.
+- The profiler was on, except on the Sony and on the Duo in builds 61 and 62. [It costs processor time](#what-measuring-costs), so without it the numbers are the same or better.
 - The tables come from `python3 tools/log_summary.py --fights <folder with log zips>`. Without `--fights` it shows every 10 seconds of a run.
 - One owner, three devices. Fights differ, so differences of a few percent mean nothing.

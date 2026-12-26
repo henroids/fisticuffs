@@ -18,7 +18,7 @@ Pocket Duo (matches, Qualcomm's driver, 49 to 55 FPS):
 
 | Order | What | From | Known |
 |---|---|---|---|
-| 1 | **Textures are watched from before they are loaded** | `watch-before-load.patch` (build 68) | A repair, not a saving. The fault is in ReXGlue itself: a texture can stay damaged until it is loaded anew. Shown by a test here, not yet confirmed on a device. Worth having if pictures are ever damaged |
+| 1 | **Textures are watched from before they are loaded, and memory taken again counts as new** | `watch-before-load.patch` (68), `memory-taken-again.patch` (69) | Repairs, not savings. Both faults are in ReXGlue itself: a texture can stay damaged until it is loaded anew. Shown by tests here, not yet confirmed on a device. Worth having if pictures are ever damaged |
 | – | Memory is only looked through again when needed | Row 19 | **Don't.** Taken out here in build 67. It saved only 1 to 4%, and with the version for textures a head was orange (build 50). The damaged pictures of build 66 were blamed on it, but 67 had them without it |
 | 2 | Only the textures in use are checked again | Row 14 | Thor 2.6 to 2.3 cores here, with row 15; nothing on the Duo |
 | 3 | No lock when a draw's memory is up to date, registers in runs | Row 3 | No clear difference here |

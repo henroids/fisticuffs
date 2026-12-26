@@ -1,0 +1,247 @@
+# A safety net against damaged textures. For each texture the engine remembers what it was loaded
+# from. Each frame it compares up to 512 KB of those in use with the game's memory, all in turn.
+# One that differs twice although it counts as current is loaded again, and named in the log
+# ([FNC-TEX]). Every 300 frames the log says how many were compared and loaded again.
+--- a/include/rex/graphics/pipeline/texture/cache.h
++++ b/include/rex/graphics/pipeline/texture/cache.h
+@@ -241,6 +241,10 @@
+ 
+     void LogAction(const char* action) const;
+ 
++    // Fisticuffs: what it was loaded from (base, mips), to find writes that were missed.
++    uint64_t loaded_hash[2] = {};
++    bool loaded_hash_known[2] = {};
++
+    protected:
+     // If track_usage is false, the texture won't be added to the LRU list.
+     explicit Texture(TextureCache& texture_cache, const TextureKey& key, bool track_usage = true);
+@@ -568,6 +572,18 @@
+                           size_t& pending_range_count_out);
+   bool CommitPreparedTextureLoad(const PendingTextureLoad& pending_load);
+   void AbandonTextureLoad(const PendingTextureLoad& pending_load);
++
++  // Compares a few textures a frame with guest memory, all in turn. One that differs although it
++  // counts as current is loaded again.
++  void CheckTextures();
++  bool DiffersFromMemory(const Texture& texture, uint32_t part) const;
++  static std::pair<uint32_t, uint32_t> GuestRange(const Texture& texture, uint32_t part);
++  std::vector<Texture*> check_textures_;
++  uint64_t check_generation_ = 0;
++  size_t check_next_ = 0;
++  // Found last frame. The game may have been in the middle of writing it.
++  std::vector<std::pair<Texture*, uint32_t>> check_again_;
++  uint32_t check_frames_ = 0, checked_parts_ = 0, stale_parts_ = 0, stale_logged_ = 0;
+   // Whether the binding shows an outdated texture, or lacks one it needs.
+   bool IsTextureBindingOutdated(const TextureBinding& binding) const;
+ 
+--- a/include/rex/graphics/shared_memory.h
++++ b/include/rex/graphics/shared_memory.h
+@@ -103,6 +103,16 @@
+   // regions in those pages.
+   void RangeWrittenByGpu(uint32_t start, uint32_t length);
+ 
++  // What the graphics chip has of the range, if all of it was uploaded from guest memory and a
++  // copy was kept. Null otherwise.
++  virtual const uint8_t* UploadedCopy(uint32_t /*start*/, uint32_t /*length*/) const {
++    return nullptr;
++  }
++  // Guest memory, for comparing. Null if the graphics chip wrote to any of it.
++  const uint8_t* GuestMemoryOfCpu(uint32_t start, uint32_t length);
++  // A write to the range was missed: uploads it again, and watches it anew.
++  void ForgetRange(uint32_t start, uint32_t length);
++
+  protected:
+   // Whether a draw of the open pass reads any of the pages.
+   bool ArePagesReadInPass(uint32_t page_first, uint32_t page_count) const;
+--- a/include/rex/graphics/vulkan/shared_memory.h
++++ b/include/rex/graphics/vulkan/shared_memory.h
+@@ -54,6 +54,7 @@
+                                         uint32_t length_allocations) override;
+ 
+   bool UploadRanges(const std::vector<std::pair<uint32_t, uint32_t>>& upload_page_ranges) override;
++  const uint8_t* UploadedCopy(uint32_t start, uint32_t length) const override;
+ 
+  private:
+   void GetUsageMasks(Usage usage, VkPipelineStageFlags& stage_mask,
+--- a/src/graphics/pipeline/texture/cache.cpp
++++ b/src/graphics/pipeline/texture/cache.cpp
+@@ -25,6 +25,9 @@
+ #include <rex/graphics/xenos.h>
+ #include <rex/logging.h>
+ #include <rex/math.h>
++#include <rex/thread/mutex.h>
++#define XXH_INLINE_ALL
++#include <xxhash.h>
+ 
+ REXCVAR_DEFINE_INT32(texture_cache_memory_limit_render_to_texture, 24, "GPU",
+                      "Texture cache memory limit for render-to-texture (MB)")
+@@ -317,6 +320,83 @@
+   // sure bindings are reset so a new attempt will surely be made if the texture
+   // is requested again.
+   ResetTextureBindings();
++  CheckTextures();
++}
++
++std::pair<uint32_t, uint32_t> TextureCache::GuestRange(const Texture& texture, uint32_t part) {
++  return part ? std::make_pair(uint32_t(texture.key().mip_page) << 12, texture.GetGuestMipsSize())
++              : std::make_pair(uint32_t(texture.key().base_page) << 12, texture.GetGuestBaseSize());
++}
++
++bool TextureCache::DiffersFromMemory(const Texture& texture, uint32_t part) const {
++  const uint32_t outdated_bit = part ? Texture::kOutdatedBitMips : Texture::kOutdatedBitBase;
++  if (!texture.loaded_hash_known[part] || (texture.outdated_mask() & outdated_bit)) {
++    return false;
++  }
++  const auto [start, length] = GuestRange(texture, part);
++  const uint8_t* const guest = shared_memory_.GuestMemoryOfCpu(start, length);
++  return guest && XXH3_64bits(guest, length) != texture.loaded_hash[part] &&
++         !(texture.outdated_mask() & outdated_bit);
++}
++
++void TextureCache::CheckTextures() {
++  constexpr uint32_t kBytesPerFrame = 512 * 1024;
++  constexpr uint32_t kLogFrames = 300;
++  constexpr uint32_t kMostLines = 60;
++  constexpr uint64_t kUsedWithinMs = 10000;
++  if (check_generation_ != textures_generation_ || check_next_ >= check_textures_.size()) {
++    if (check_generation_ != textures_generation_) {
++      check_again_.clear();  // they may be gone
++      check_generation_ = textures_generation_;
++    } else {
++      check_next_ = 0;
++    }
++    check_textures_.clear();
++    for (const auto& entry : textures_) {
++      check_textures_.push_back(entry.second.get());
++    }
++    if (check_next_ >= check_textures_.size()) {
++      check_next_ = 0;
++    }
++  }
++  for (const auto& [texture, part] : std::exchange(check_again_, {})) {
++    if (!DiffersFromMemory(*texture, part)) {
++      continue;
++    }
++    ++stale_parts_;
++    const auto [start, length] = GuestRange(*texture, part);
++    if (stale_logged_ < kMostLines) {
++      ++stale_logged_;
++      const TextureKey& key = texture->key();
++      REXGPU_WARN("[FNC-TEX] a change was missed, loading again: {} {}x{} at {:08X}+{:X}, {}",
++                  FormatInfo::Get(key.format)->name, key.GetWidth(), key.GetHeight(), start, length,
++                  part ? "the small versions" : "the large version");
++    }
++    texture->loaded_hash_known[part] = false;
++    shared_memory_.ForgetRange(start, length);
++  }
++  for (uint32_t bytes = 0; bytes < kBytesPerFrame && check_next_ < check_textures_.size();
++       ++check_next_) {
++    Texture* const texture = check_textures_[check_next_];
++    if (texture->last_usage_time() + kUsedWithinMs < current_submission_time_) {
++      continue;
++    }
++    for (uint32_t part = 0; part < 2; ++part) {
++      if (!texture->loaded_hash_known[part]) {
++        continue;
++      }
++      ++checked_parts_;
++      bytes += GuestRange(*texture, part).second;
++      if (DiffersFromMemory(*texture, part)) {
++        check_again_.emplace_back(texture, part);
++      }
++    }
++  }
++  if (++check_frames_ == kLogFrames) {
++    REXGPU_INFO("[FNC-TEX] {} textures, {} compared with the game's memory, {} loaded again",
++                textures_.size(), checked_parts_, stale_parts_);
++    check_frames_ = checked_parts_ = stale_parts_ = 0;
++  }
+ }
+ 
+ void TextureCache::MarkRangeAsResolved(uint32_t start_unscaled, uint32_t length_unscaled) {
+@@ -443,6 +523,17 @@
+     AbandonTextureLoad(pending_load);
+     return false;
+   }
++  for (uint32_t part = 0; part < 2; ++part) {
++    if (part ? pending_load.load_mips : pending_load.load_base) {
++      const auto [start, length] = GuestRange(texture, part);
++      const uint8_t* const copy =
++          texture_key.scaled_resolve ? nullptr : shared_memory().UploadedCopy(start, length);
++      texture.loaded_hash_known[part] = copy != nullptr;
++      if (copy) {
++        texture.loaded_hash[part] = XXH3_64bits(copy, length);
++      }
++    }
++  }
+   texture.LogAction("Loaded");
+ 
+   return true;
+--- a/src/graphics/shared_memory.cpp
++++ b/src/graphics/shared_memory.cpp
+@@ -283,6 +283,33 @@
+   MakeRangeValid(start, length, true);
+ }
+ 
++const uint8_t* SharedMemory::GuestMemoryOfCpu(uint32_t start, uint32_t length) {
++  if (!length || start >= kBufferSize || kBufferSize - start < length) {
++    return nullptr;
++  }
++  auto global_lock = global_critical_region_.Acquire();
++  for (uint32_t page = start >> page_size_log2_; page <= (start + (length - 1)) >> page_size_log2_;
++       ++page) {
++    if (system_page_flags_valid_and_gpu_written_[page >> 6] >> (page & 63) & 1) {
++      return nullptr;
++    }
++  }
++  return memory().TranslatePhysical(start);
++}
++
++void SharedMemory::ForgetRange(uint32_t start, uint32_t length) {
++  // In each of the three views the game can have the memory in; the last starts 4 KB later.
++  memory().TriggerPhysicalMemoryCallbacks(rex::thread::global_critical_region::AcquireDirect(),
++                                          0xA0000000 + start, length, true, true);
++  memory().TriggerPhysicalMemoryCallbacks(rex::thread::global_critical_region::AcquireDirect(),
++                                          0xC0000000 + start, length, true, true);
++  if (start >= 0x1000) {
++    memory().TriggerPhysicalMemoryCallbacks(rex::thread::global_critical_region::AcquireDirect(),
++                                            0xE0000000 + (start - 0x1000), length, true, true);
++  }
++  MemoryInvalidationCallback(start, length, true);
++}
++
+ bool SharedMemory::AllocateSparseHostGpuMemoryRange(uint32_t offset_allocations,
+                                                     uint32_t length_allocations) {
+   assert_always(
+--- a/src/graphics/vulkan/shared_memory.cpp
++++ b/src/graphics/vulkan/shared_memory.cpp
+@@ -307,6 +307,19 @@
+   }
+ }
+ 
++const uint8_t* VulkanSharedMemory::UploadedCopy(uint32_t start, uint32_t length) const {
++  if (uploaded_copy_valid_.empty() || !length) {
++    return nullptr;
++  }
++  for (uint32_t page = start >> page_size_log2(); page <= (start + (length - 1)) >> page_size_log2();
++       ++page) {
++    if (!(uploaded_copy_valid_[page >> 6] >> (page & 63) & 1)) {
++      return nullptr;
++    }
++  }
++  return uploaded_copy_ + start;
++}
++
+ bool VulkanSharedMemory::UploadRanges(
+     const std::vector<std::pair<uint32_t, uint32_t>>& all_upload_page_ranges) {
+   if (all_upload_page_ranges.empty()) {
+--- a/src/graphics/vulkan/texture_cache.cpp
++++ b/src/graphics/vulkan/texture_cache.cpp
+@@ -2033,6 +2033,7 @@
+     }
+   }
+   found->overwritten_by = 0;
++  found->loaded_hash_known[0] = false;  // guest memory no longer has what is in it
+   WrittenThroughMemory(copy.start, copy.length);
+   only_in_texture_[destination] = frame;
+ 

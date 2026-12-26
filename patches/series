@@ -54,3 +54,6 @@ fisticuffs/textures-in-use.patch
 fisticuffs/free-handles.patch
 fisticuffs/table-lock.patch
 fisticuffs/watch-before-load.patch
+fisticuffs/memory-taken-again.patch
+fisticuffs/copies-are-writes.patch
+fisticuffs/texture-check.patch

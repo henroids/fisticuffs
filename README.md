@@ -178,7 +178,8 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 65 | **The new logo:** one boxing glove in solid white dots on purple, on the icon and the home screen. The game itself is build 62's | Not tried yet |
 | 66 | **The logo in amber on dark again,** still one glove, in solid dots. The game itself is build 62's | Not tried yet |
 | 67 | **All memory is looked through every frame again,** as up to build 57. Build 60's saving is out, because it was suspected of damaging pictures. It wasn't the cause. The graphics engine is build 54's | Duo: a boxer's skin was still damaged |
-| 68 | **A repair for damaged pictures:** stripes on the canvas, dotted patches on skin and trunks, orange faces. A texture is now watched for changes from before it is loaded, not from after | Not tried yet |
+| 68 | **A repair for damaged pictures:** stripes on the canvas, dotted patches on skin and trunks, orange faces. A texture is now watched for changes from before it is loaded, not from after | Duo: 3 of 4 fights were clean, one had damaged skin |
+| 69 | **A second repair for damaged pictures,** for memory the game frees and uses again, and a safety check: during a fight, textures are compared with the game's memory, and one that differs is loaded again | Not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -328,7 +329,7 @@ Seen on the test devices, or not finished:
 - **On the Retroid Pocket Duo the screen has to be at 60 Hz.** At 120 Hz the game runs at 27 to 29 FPS there and the commentary crackles. Set it in Android; the app can't.
   [The numbers](docs/TESTS.md#the-duos-slow-spells).
 - **Turn the profiler off to play.** It takes 6 to 25% of a processor core for itself. [The numbers](docs/TESTS.md#what-measuring-costs).
-- **Up to build 67 a picture could be damaged:** stripes on the canvas, patches on skin and trunks, an orange face (Duo). Build 68 repairs a fault that can cause all of these. It is not yet confirmed on a device. If you still see it, [report it](#report-a-problem).
+- **Up to build 68 a picture could be damaged:** stripes on the canvas, patches on skin and trunks, an orange face (Duo). Builds 68 and 69 repair two faults that can cause all of these; whether that was all is not yet confirmed. If you still see it, [report it](#report-a-problem) with the logs: they now name every texture that was repaired.
 - **Once, after a rematch, there were no boxers and no ropes,** only the ring, the crowd and the commentary (Duo, build 61). Restarting the game helped. The cause isn't known. A rematch on the Duo with build 62 was fine. The log of build 62's game pack says where the boxers are, in case it happens again.
 - **The commentary breaks off for about 5 ms** now and then: 2 to 18 times a minute, most on the Duo.
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,

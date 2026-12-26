@@ -61,7 +61,7 @@ The best confirmed state of each device. 30 FPS limit, 720p, FSR 1, referee hidd
 | Short breaks in the commentary | 4 a minute | 6 a minute | 4 a minute |
 | Room to spare | Much | Some | Much, but [too warm after about 35 minutes](#heat) |
 
-The engine is the same in builds 48, 52, 53, 54 and 56. Build 49 only watched memory in larger steps, which changed nothing. Builds 58 to 66 had that engine plus shapes that were kept between frames, and 67 is that engine again. 68 adds one repair, for textures that stayed damaged.
+The engine is the same in builds 48, 52, 53, 54 and 56. Build 49 only watched memory in larger steps, which changed nothing. Builds 58 to 66 had that engine plus shapes that were kept between frames, and 67 is that engine again. 68 and 69 add repairs for textures that stayed damaged.
 
 ## How it got faster
 
@@ -332,13 +332,13 @@ By the owner, on the devices:
 | Picture back after another app was in front | 28 | Works |
 | "I like the fleshy punches. Sounds better." | 25 | Works |
 | 16 story fighters unlocked, with title update 2 | 31 | Works |
-| A face turned orange from a distance (Duo) | 33 | Fixed in 34 |
+| A face turned orange from a distance (Duo) | 33 | Same kind of damage as in 66 to 68. 34 was thought to have fixed it |
 | The top third of the picture was blue (both) | 41 | Fixed in 42 |
 | Red lights (Duo) | since the first run there | Fixed in 46 and 47 |
 | A full match looked good to the end (Duo) | 45 | Works |
-| An orange head (Duo) | 50 | That change was taken out |
+| An orange head (Duo) | 50 | Same kind of damage as in 66 to 68. The change taken out in 51 was probably not the cause |
 | Heads fine with test A (Duo) | 58 | On for all since 60 |
-| Stripes on the canvas, patches on a boxer's skin and trunks, an orange head (Duo) | 66 and 67 | Four games in a row, the last with build 67. A fault that can cause it is repaired in 68; not yet tried |
+| Stripes on the canvas, patches on a boxer's skin and trunks, an orange head (Duo) | 66, 67, 68 | All four fights with 66 and 67, one of four with 68. Repairs in 68 and 69 |
 | No boxers and no ropes after a rematch (Duo) | 61 | Once. Cause not known. A rematch with build 62 was fine |
 
 ## Not tested

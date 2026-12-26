@@ -178,7 +178,7 @@ What it looks like, what it was, and the build that fixed it. "Open" means that 
 | Red lights flare on the Duo, gold on the console | Turnip's shader translation loses a value on the Adreno 722. One driver switch, `noearlypreamble`, prevents it | 46, one switch since 47 | [46](DEVLOG.md#build-46), [47](DEVLOG.md#build-47) |
 | Orange face, from a distance all of it, from close by only the edges (build 33) | Likely: a copy back to memory was left out, and the game made the small versions of the skin's texture from old bytes. The fix worked | 34 | [34](DEVLOG.md#build-34), [35](DEVLOG.md#build-35) |
 | Orange head, the same look (build 50) | Not known for certain. It came with not looking through textures every frame, but the fault repaired in 68 can cause it, too | 51 | [51](DEVLOG.md#build-51) |
-| Stripes on the ring's canvas from some distance on, or skin and trunks with dotted, sharp-edged patches | Most likely: a texture was watched for changes only after it was loaded, so a write by the game in between was missed, and all later ones. In ReXGlue itself; a test shows the fault and the repair. To be confirmed on a device. Taking out build 60's saving (67) didn't help | 68 | [68](DEVLOG.md#build-68) |
+| Stripes on the ring's canvas from some distance on, skin and trunks with dotted, sharp-edged patches, an orange face | Most likely two faults in ReXGlue itself, both with the same result, a texture that is no longer watched for changes: it was watched only after it was loaded (68), and memory could lose its watch while the game freed it and took it again (69). Tests show both faults and both repairs. To be confirmed on a device | 68, 69 | [69](DEVLOG.md#build-69) |
 | Black screen after another app covered the game, sound goes on; `BufferQueue has been abandoned` | Android throws the window's surface away, and the game drew to the old one | 28 | [28](DEVLOG.md#build-28) |
 | No boxers and no ropes after a rematch; the commentary runs | Not known. Seen once, on the Duo in build 61. Look at `[FNC-BOXER]` | Open | [62](DEVLOG.md#build-62) |
 | Duo at 27 to 29 FPS, and the commentary crackles | The screen at 120 Hz. Has to be set to 60 Hz in Android; the app asks for it, but Android doesn't follow | Open, a setting | [57](DEVLOG.md#build-57), [56](DEVLOG.md#build-56) |
@@ -267,6 +267,11 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Watched before loaded** (`watch-before-load.patch`). The engine notices the game's writes by protecting memory: the first write to a protected page ends the protection of up to 256 KB around it and
   marks the textures there as old. A texture used to be entered as watched only after it was loaded. A write in between, by any thread and to any page nearby, then left it with old data and without
   protection for good. Now it is entered first, and such a write has it loaded again.
+- **Memory taken again** (`memory-taken-again.patch`). Freeing memory gave the lock back halfway, and the graphics thread could enter it as watched at that moment, without any protection. And free memory
+  can't be watched, but could be read for a texture, which then counted as current. The lock is held to the end now, and what the graphics chip has of memory just taken counts as old.
+- **Texture check** (`texture-check.patch`). A safety net: up to 512 KB of textures in use are compared with the game's memory each frame, in turn. One that differs twice in a row although it counts as current
+  is loaded again and named in the log. `[FNC-TEX]` also says every 300 frames how many were compared.
+- **Copies are writes** (`copies-are-writes.patch`). The driver is told that a finished picture was written to the shared memory, not read, as in Xenia Canary.
 - **The table's own lock** (`table-lock.patch`). Events, files and threads are looked up under a lock of their own, not the engine's
   global one, which the graphics thread holds while it protects memory.
 - **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same

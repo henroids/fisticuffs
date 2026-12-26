@@ -1,0 +1,91 @@
+# The second way for a texture to stay damaged for a whole fight (the first: watch-before-load).
+# When the game frees memory and takes it again, as it does while a fight loads: the lock was
+# given back halfway through freeing, and the graphics thread could begin to watch the memory at
+# that moment. The watch then stayed on paper only. And memory that is free cannot be watched,
+# but could still be read for a texture, which counted as current afterwards. Now the lock is
+# held to the end, and for memory just taken all that the graphics chip has of it is old.
+# The fault is in ReXGlue itself. Test with its own code: about 1 in 1,000 textures stayed wrong
+# before, none of 118,000 after.
+--- a/src/system/xmemory.cpp
++++ b/src/system/xmemory.cpp
+@@ -1970,6 +1970,17 @@
+   system_page_flags_.resize((system_page_count_ + 63) / 64);
+ }
+ 
++// Under the global lock, for memory just taken: what the graphics chip has of it is old. While
++// memory is free, a write to it cannot be watched for, but the graphics thread can still read it
++// for a texture that is about to go. That copy counted as current, also for what the game puts
++// there next.
++static void ForgetOldContents(const auto& invalidation_callbacks, uint32_t physical_address,
++                              uint32_t size) {
++  for (auto invalidation_callback : invalidation_callbacks) {
++    invalidation_callback->first(invalidation_callback->second, physical_address, size, true);
++  }
++}
++
+ bool PhysicalHeap::Alloc(uint32_t size, uint32_t alignment, uint32_t allocation_type,
+                          uint32_t protect, bool top_down, uint32_t* out_address) {
+   *out_address = 0;
+@@ -1984,7 +1995,7 @@
+ 
+   // Global critical region before heap_mutex_ - see
+   // AcquireHostPageReconcileLock for why the order matters.
+-  auto global_lock = AcquireHostPageReconcileLock();
++  auto global_lock = global_critical_region_.Acquire();
+   std::lock_guard<std::recursive_mutex> heap_lock(heap_mutex_);
+ 
+   // Allocate from parent heap (gets our physical address in 0-512mb).
+@@ -2005,6 +2016,8 @@
+     // TODO(benvanik): don't leak parent memory.
+     return false;
+   }
++  ForgetOldContents(memory_->physical_memory_invalidation_callbacks_, GetPhysicalAddress(address),
++                    size);
+   *out_address = address;
+   return true;
+ }
+@@ -2053,7 +2066,7 @@
+ 
+   // Global critical region before heap_mutex_ - see
+   // AcquireHostPageReconcileLock for why the order matters.
+-  auto global_lock = AcquireHostPageReconcileLock();
++  auto global_lock = global_critical_region_.Acquire();
+   std::lock_guard<std::recursive_mutex> heap_lock(heap_mutex_);
+ 
+   // Allocate from parent heap (gets our physical address in 0-512mb).
+@@ -2076,6 +2089,8 @@
+     // TODO(benvanik): don't leak parent memory.
+     return false;
+   }
++  ForgetOldContents(memory_->physical_memory_invalidation_callbacks_, GetPhysicalAddress(address),
++                    size);
+   *out_address = address;
+   return true;
+ }
+@@ -2087,6 +2102,8 @@
+ 
+ bool PhysicalHeap::Decommit(uint32_t address, uint32_t size) {
+   auto global_lock = global_critical_region_.Acquire();
++  // Until all is done: TriggerCallbacks gives the other one back.
++  auto whole_lock = global_critical_region_.Acquire();
+ 
+   uint32_t parent_address = GetPhysicalAddress(address);
+   if (!parent_heap_->Decommit(parent_address, size)) {
+@@ -2102,6 +2119,8 @@
+ 
+ bool PhysicalHeap::Release(uint32_t base_address, uint32_t* out_region_size) {
+   auto global_lock = global_critical_region_.Acquire();
++  // Until all is done: TriggerCallbacks gives the other one back.
++  auto whole_lock = global_critical_region_.Acquire();
+ 
+   uint32_t parent_base_address = GetPhysicalAddress(base_address);
+   if (!parent_heap_->Release(parent_base_address, out_region_size)) {
+@@ -2128,6 +2147,8 @@
+ bool PhysicalHeap::Protect(uint32_t address, uint32_t size, uint32_t protect,
+                            uint32_t* old_protect) {
+   auto global_lock = global_critical_region_.Acquire();
++  // Until all is done: TriggerCallbacks gives the other one back.
++  auto whole_lock = global_critical_region_.Acquire();
+ 
+   // Only invalidate if making writable again, for simplicity - not when simply
+   // marking some range as immutable, for instance.

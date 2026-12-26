@@ -26,6 +26,20 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 69
+
+- **Build 68 on the Duo:** four fights, the second with dotted patches on Mike Tyson's skin, the others clean as far as the owner saw. 29.5 to 29.9 FPS.
+- **All damaged fights together** (owner: "Make sure the orange face ones from earlier are in the damaged section"): 33, 50, three with 66, 67, one with 68. The orange faces are the same fault: right from close by, wrong from
+  a distance. So it is older than the game pack of 62 (33 and 50 had pack 32), and 34 and 51 had not fixed it. With pack 32 it was 2 of about 30 fights, with pack 62 it is 5 of 9. Why more often now isn't known.
+- **Ruled out by the logs:** pictures handed to the game a frame late. While a fight loads about 285 are handed over at once, the same number in good and bad fights.
+- **A second fault** in ReXGlue, found by adding to the test what a loading fight does: memory freed and taken again. With 68, of 26,460 textures checked, 17 had a wrong large version and 19 wrong small ones (some both). Two causes. Freeing gave the lock back halfway,
+  and the graphics thread could enter the memory as watched at that moment, though nothing protected it. And free memory can't be watched, but could still be read for a texture.
+- **Repair** (`memory-taken-again.patch`): the lock is held to the end, and what the graphics chip has of memory just taken counts as old. None of 118,000 after that, with picture copies, `copy_tracker` and file loads in the test as well.
+- **A safety net** (`texture-check.patch`): the engine compares the textures in use with the game's memory, up to 512 KB a frame, and loads one again that differs. In a test with secret changes it repaired all; without it
+  523 stayed wrong. It takes about 0.06 ms a frame on a PC. It is there because the last three explanations were not the whole story: `[FNC-TEX]` in the next log shows whether writes are still missed.
+- **One wrong word to the driver** (`copies-are-writes.patch`): "read" instead of "written" for the copy of a finished picture. By the code of Turnip it should rarely matter on the Duo.
+- The game pack of build 62 stays valid.
+
 ## Build 68
 
 - **Build 67 didn't help** (owner: "Not fixed"): dotted patches on Mike Tyson's back and shoulder again, the fourth damaged game in a row on the Duo (canvas, skin and trunks, orange head, skin). Its graphics

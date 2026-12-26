@@ -1,11 +1,14 @@
-# The second way for a texture to stay damaged for a whole fight (the first: watch-before-load).
-# When the game frees memory and takes it again, as it does while a fight loads: the lock was
-# given back halfway through freeing, and the graphics thread could begin to watch the memory at
-# that moment. The watch then stayed on paper only. And memory that is free cannot be watched,
-# but could still be read for a texture, which counted as current afterwards. Now the lock is
-# held to the end, and for memory just taken all that the graphics chip has of it is old.
-# The fault is in ReXGlue itself. Test with its own code: about 1 in 1,000 textures stayed wrong
-# before, none of 118,000 after.
+# What the graphics chip has of memory the game takes, or opens for writing again, is old now.
+# The fault is in ReXGlue itself, in four places:
+#  - The lock was given back halfway through freeing memory. The graphics thread could begin to
+#    watch it for writes at that moment, and the watch then stayed on paper only.
+#  - Free memory cannot be watched, but could be read for a texture, which counted as current
+#    afterwards.
+#  - The same for memory that was closed for writing, once the game opens it again.
+#  - Memory put away and brought back at the same place was still noted as watched.
+# Tests with its own code: of 118,000 textures and 9.6 million pages with shapes, none was wrong.
+# Without the first two repairs 1 in 1,000 textures was, without the others up to a quarter of
+# the pages.
 --- a/src/system/xmemory.cpp
 +++ b/src/system/xmemory.cpp
 @@ -1970,6 +1970,17 @@
@@ -44,7 +47,7 @@
    *out_address = address;
    return true;
  }
-@@ -2053,7 +2066,7 @@
+@@ -2017,7 +2030,7 @@
  
    // Global critical region before heap_mutex_ - see
    // AcquireHostPageReconcileLock for why the order matters.
@@ -53,7 +56,27 @@
    std::lock_guard<std::recursive_mutex> heap_lock(heap_mutex_);
  
    // Allocate from parent heap (gets our physical address in 0-512mb).
-@@ -2076,6 +2089,8 @@
+@@ -2038,7 +2051,9 @@
+     // TODO(benvanik): don't leak parent memory.
+     return false;
+   }
+-
++  // Put away with Decommit, memory can still be noted as watched. Taking it back ended the watch.
++  TriggerCallbacks(global_critical_region_.Acquire(), address, size, true, true);
++  ForgetOldContents(memory_->physical_memory_invalidation_callbacks_, parent_base_address, size);
+   return true;
+ }
+ 
+@@ -2053,7 +2068,7 @@
+ 
+   // Global critical region before heap_mutex_ - see
+   // AcquireHostPageReconcileLock for why the order matters.
+-  auto global_lock = AcquireHostPageReconcileLock();
++  auto global_lock = global_critical_region_.Acquire();
+   std::lock_guard<std::recursive_mutex> heap_lock(heap_mutex_);
+ 
+   // Allocate from parent heap (gets our physical address in 0-512mb).
+@@ -2076,6 +2091,8 @@
      // TODO(benvanik): don't leak parent memory.
      return false;
    }
@@ -62,7 +85,7 @@
    *out_address = address;
    return true;
  }
-@@ -2087,6 +2102,8 @@
+@@ -2087,6 +2104,8 @@
  
  bool PhysicalHeap::Decommit(uint32_t address, uint32_t size) {
    auto global_lock = global_critical_region_.Acquire();
@@ -71,7 +94,7 @@
  
    uint32_t parent_address = GetPhysicalAddress(address);
    if (!parent_heap_->Decommit(parent_address, size)) {
-@@ -2102,6 +2119,8 @@
+@@ -2102,6 +2121,8 @@
  
  bool PhysicalHeap::Release(uint32_t base_address, uint32_t* out_region_size) {
    auto global_lock = global_critical_region_.Acquire();
@@ -80,7 +103,7 @@
  
    uint32_t parent_base_address = GetPhysicalAddress(base_address);
    if (!parent_heap_->Release(parent_base_address, out_region_size)) {
-@@ -2128,6 +2147,8 @@
+@@ -2128,11 +2149,16 @@
  bool PhysicalHeap::Protect(uint32_t address, uint32_t size, uint32_t protect,
                             uint32_t* old_protect) {
    auto global_lock = global_critical_region_.Acquire();
@@ -89,3 +112,11 @@
  
    // Only invalidate if making writable again, for simplicity - not when simply
    // marking some range as immutable, for instance.
+   if (protect & memory::kMemoryProtectWrite) {
+     TriggerCallbacks(std::move(global_lock), address, size, true, true, false);
++    // Memory that was read-only wasn't watched, so nothing was called for it.
++    ForgetOldContents(memory_->physical_memory_invalidation_callbacks_, GetPhysicalAddress(address),
++                      size);
+   }
+ 
+   if (!parent_heap_->Protect(GetPhysicalAddress(address), size, protect, old_protect)) {

@@ -130,7 +130,7 @@ The same on the AYN Thor, December 25, also at 60 Hz:
 | Off | 29.9 | 230 | 14.5 ms | 357 | 6 | 72 °C |
 
 - **On the Thor A changes little:** 1 to 3% less load, nothing worse.
-- **A saves about 4% on the Duo**, and its check found no missed write. **B saves nothing** in the game, although it did in a test on its own.
+- **A saves about 4% on the Duo**, and its check found no missed write. It was taken out in 67 and is back since 71. In fights with 58 to 66 it was on for only 31 to 82% of the time; since 71 it is on all the time. **B saves nothing** in the game, although it did in a test on its own.
 - The ± is the standard error. The device got warmer over the session, so compare a part with its neighbours.
 
 ## What measuring costs
@@ -308,6 +308,7 @@ One row per build and driver; several fights with the same build are averaged. A
 | 60 | Turnip Duo v5.1 | 30 | 4.3 min | 29.7 | 28.4 | 26.8 ms | – | 314% | 66 °C, at most 69 | 0% | 402 a minute at 120 Hz, 30 at 60 Hz |
 | 61, profiler off | Turnip Duo v5.1 | 30 | 7.0 min | 29.9 | 29.4 | – | – | **280%** | 66 °C, at most 70 | 0% | 6 a minute |
 | 62, new game pack, profiler off | Turnip Duo v5.1 | 30 | 8.0 min | 29.9 | 29.1 | – | – | 300% | 63 °C, at most 68 | 0% | 6 a minute |
+| 70, three fights | Turnip Duo v5.1 | 30 | 4.2 min | 29.8 | 29.2 | – | – | 295 to 321% | 63 to 70 °C | 0% | 7 to 8 a minute |
 
 ### Sony Xperia 1 V (XQ-DQ62)
 
@@ -338,7 +339,7 @@ By the owner, on the devices:
 | A full match looked good to the end (Duo) | 45 | Works |
 | An orange head (Duo) | 50 | Same kind of damage as in 66 to 68. The change taken out in 51 was probably not the cause |
 | Heads fine with test A (Duo) | 58 | On for all since 60 |
-| Stripes on the canvas, patches on a boxer's skin and trunks, an orange head (Duo) | 66 to 69 | All four fights with 66 and 67, one of four with 68, the first with 69. Repairs in 68 and 69 were for other faults. 70 is not yet tried |
+| Stripes on the canvas, patches on a boxer's skin and trunks, an orange head (Duo) | 66 to 69 | All four fights with 66 and 67, one of four with 68, the first with 69. Repairs in 68 and 69 were for other faults. With 70 three fights were fine |
 | No boxers and no ropes after a rematch (Duo) | 61 | Once. Cause not known. A rematch with build 62 was fine |
 
 ## Not tested

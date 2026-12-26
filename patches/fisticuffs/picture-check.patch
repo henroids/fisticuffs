@@ -3,6 +3,8 @@
 # processor makes of the game's memory (picture_check.h). A wrong one is loaded again, up to four
 # times, and the log ([FNC-PIC]) names it with the sizes that were wrong. Tested on a software
 # graphics chip with the engine's own unpacking shaders: 3,152 sizes, no false alarm.
+# Some textures are loaded again all the time. Once one was right three times in a row, only every
+# 16th load of it is compared.
 --- a/include/rex/graphics/pipeline/texture/cache.h
 +++ b/include/rex/graphics/pipeline/texture/cache.h
 @@ -557,6 +557,12 @@
@@ -176,17 +178,19 @@
      };
  
      // Takes ownership of the image and its memory.
-@@ -211,6 +213,9 @@
+@@ -211,6 +213,11 @@
      uint64_t overwritten_frame = 0;
      // Fisticuffs: the frame a draw or the screen last read it in.
      uint64_t read_frame = 0;
 +    // Fisticuffs: waits to be compared with guest memory, and how often in a row it was wrong.
 +    bool picture_queued = false;
 +    uint32_t picture_wrong = 0;
++    // Fisticuffs: how often in a row it was right, and how often it was loaded since then.
++    uint32_t picture_right = 0, picture_loads = 0;
      // Fisticuffs: for writing to it in a compute shader (R32F only). Null if
      // it cannot be made.
      VkDescriptorSet GetStorageDescriptorSet(VkDescriptorSetLayout layout);
-@@ -381,6 +386,31 @@
+@@ -381,6 +388,33 @@
    std::unordered_map<uint64_t, uint64_t> only_in_texture_;
    bool loading_for_direct_copy_ = false;
  
@@ -205,6 +209,8 @@
 +  static constexpr size_t kPictureChecks = 8;
 +  static constexpr uint64_t kPictureBytesPerFrame = 1024 * 1024;
 +  static constexpr uint32_t kPictureTries = 5;
++  // Some are loaded again all the time. Right this often, only every so many loads are compared.
++  static constexpr uint32_t kPictureTrusted = 3, kPictureLoadsApart = 16;
 +  std::array<PictureCheck, kPictureChecks> picture_checks_;
 +  std::deque<TextureKey> picture_queue_;
 +  uint32_t picture_frames_ = 0, pictures_compared_ = 0, pictures_wrong_ = 0, picture_lines_ = 0;
@@ -292,11 +298,13 @@
    image_create_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
    image_create_info.queueFamilyIndexCount = 0;
    image_create_info.pQueueFamilyIndices = nullptr;
-@@ -1822,9 +1832,204 @@
+@@ -1822,9 +1832,208 @@
      copy_region.imageExtent.depth = std::max(depth >> level, UINT32_C(1));
    }
  
-+  if (!vulkan_texture.picture_queued && PictureBlockBytes(texture_key)) {
++  if (!vulkan_texture.picture_queued && PictureBlockBytes(texture_key) &&
++      (vulkan_texture.picture_right < kPictureTrusted ||
++       ++vulkan_texture.picture_loads % kPictureLoadsApart == 0)) {
 +    vulkan_texture.picture_queued = true;
 +    picture_queue_.push_back(texture_key);
 +  }
@@ -477,9 +485,11 @@
 +  ++pictures_compared_;
 +  if (wrong_levels.empty()) {
 +    texture.picture_wrong = 0;
++    ++texture.picture_right;
 +    return;
 +  }
 +  ++pictures_wrong_;
++  texture.picture_right = 0;
 +  const bool again = ++texture.picture_wrong < kPictureTries;
 +  if (picture_lines_ < 100) {
 +    ++picture_lines_;
@@ -497,7 +507,7 @@
  void VulkanTextureCache::UpdateTextureBindingsImpl(uint32_t fetch_constant_mask) {
    uint32_t bindings_remaining = fetch_constant_mask;
    uint32_t binding_index;
-@@ -3480,6 +3685,11 @@
+@@ -3480,6 +3689,11 @@
        access_mask = VK_ACCESS_TRANSFER_WRITE_BIT;
        layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
        break;

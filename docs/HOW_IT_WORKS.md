@@ -104,9 +104,10 @@ next start of the game. Those marked "file" are lines in `Fisticuffs/FNCReborn.t
 
 | Change | What could look wrong | Switch it off | Seen on the owner's devices |
 |---|---|---|---|
-| Direct picture copies, and overwritten moves left out (`fewer-copies-and-moves.patch`, `quick-copies.patch`, `strips-together.patch`) | Wrong colours, an old picture on a screen, clothes or skin | **Settings › Advanced › Direct picture copies**. The moves: file, `vulkan_skip_overwritten_moves = false` | A face was orange in build 33 and the top third blue in 41. Both fixed in the next build |
+| Direct picture copies, and overwritten moves left out (`fewer-copies-and-moves.patch`, `quick-copies.patch`, `strips-together.patch`) | Wrong colours, an old picture on a screen, clothes or skin | **Settings › Advanced › Direct picture copies**. The moves: file, `vulkan_skip_overwritten_moves = false` | A face was orange in build 33 and the top third blue in 41. The blue was fixed in 42, the orange most likely in 70 |
 | The scene drawn once instead of in three strips (`scene-once.patch`) | Something missing or doubled in one third of the picture | **Settings › Advanced › Draw the scene once** | Fine since 42 |
 | A draw checks only the textures it uses (`textures-in-use.patch`) | A wrong or old texture | No switch | Fine since 42 |
+| Shapes the graphics chip already has aren't looked through again (`refresh-when-needed.patch`) | An old or torn shape, a boxer or rope missing | File: `clear_memory_page_state = true` | Nothing seen in 58 to 66. On all the time since 71, which is new |
 | Drawing only inside the game's own limits (`rexglue-sdk-vulkan-bound-draw-area.patch`) | Something cut off at an edge | **Settings › Advanced › Bound render areas** | On in all tests, nothing seen |
 | Unchanged memory isn't sent again (`rexglue-sdk-vulkan-render-passes.patch`) | An old shape or texture | File: `vulkan_shared_memory_skip_unchanged = false` | On in all tests, nothing seen |
 | Texture readback on "careful" (`rexglue-sdk-vulkan-smart-readback.patch`) | Clothes and skin of created fighters | **Settings › Advanced › Texture readback**: full | On in all tests, nothing seen. The other choices are untested here |
@@ -176,8 +177,8 @@ What it looks like, what it was, and the build that fixed it. "Open" means that 
 |---|---|---|---|
 | Red and blue swapped in the top third of the picture (both handhelds) | Two ways of copying left the two colors in different order, and the first strip of the scene went another way than the others | 42 | [42](DEVLOG.md#build-42) |
 | Red lights flare on the Duo, gold on the console | Turnip's shader translation loses a value on the Adreno 722. One driver switch, `noearlypreamble`, prevents it | 46, one switch since 47 | [46](DEVLOG.md#build-46), [47](DEVLOG.md#build-47) |
-| Orange face, from a distance all of it, from close by only the edges (build 33) | Likely: a copy back to memory was left out, and the game made the small versions of the skin's texture from old bytes. The fix worked | 34 | [34](DEVLOG.md#build-34), [35](DEVLOG.md#build-35) |
-| Orange head, the same look (build 50) | Not known for certain. It came with not looking through textures every frame, but the fault repaired in 68 can cause it, too | 51 | [51](DEVLOG.md#build-51) |
+| Orange face, from a distance all of it, from close by only the edges (build 33) | Thought to be a copy back to memory that was left out. More likely the same fault as the stripes below: it came back later | 70 | [34](DEVLOG.md#build-34), [35](DEVLOG.md#build-35) |
+| Orange head, the same look (build 50) | Most likely the same fault as the stripes below | 70 | [51](DEVLOG.md#build-51) |
 | Stripes on the ring's canvas from some distance on, skin and trunks with dotted, sharp-edged patches, an orange face (Duo only) | Most likely: the graphics chip unpacks a small version of a texture with a value left over from the size before. The game's memory is right (69). A drawing made with that fault shows the same stripes. Two faults in ReXGlue were repaired on the way (68, 69) but weren't the cause | 70 | [70](DEVLOG.md#build-70) |
 | Black screen after another app covered the game, sound goes on; `BufferQueue has been abandoned` | Android throws the window's surface away, and the game drew to the old one | 28 | [28](DEVLOG.md#build-28) |
 | No boxers and no ropes after a rematch; the commentary runs | Not known. Seen once, on the Duo in build 61. Look at `[FNC-BOXER]` | Open | [62](DEVLOG.md#build-62) |
@@ -268,12 +269,15 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
   marks the textures there as old. A texture used to be entered as watched only after it was loaded. A write in between, by any thread and to any page nearby, then left it with old data and without
   protection for good. Now it is entered first, and such a write has it loaded again.
 - **Memory taken again** (`memory-taken-again.patch`). Freeing memory gave the lock back halfway, and the graphics thread could enter it as watched at that moment, without any protection. And free memory
-  can't be watched, but could be read for a texture, which then counted as current. The lock is held to the end now, and what the graphics chip has of memory just taken counts as old.
+  can't be watched, but could be read for a texture, which then counted as current. The lock is held to the end now, and what the graphics chip has of memory just taken counts as old. The same since build 71 for memory
+  the game closes for writing and opens again, or puts away and brings back.
+- **Refresh when needed** (`refresh-when-needed.patch`). The engine used to forget after every frame which memory the graphics chip has, and looked through some 360 pieces again. For shapes it now goes on with what is there, about
+  80 pieces a frame. Each frame it compares 32 pages, and if a write was ever missed it says so (`[FNC-WATCH]`) and goes back to the old way.
 - **Texture check** (`texture-check.patch`). A safety net: up to 512 KB of textures in use are compared with the game's memory each frame, in turn. One that differs twice in a row although it counts as current
   is loaded again and named in the log. `[FNC-TEX]` also says every 300 frames how many were compared.
 - **Copies are writes** (`copies-are-writes.patch`). The driver is told that a finished picture was written to the shared memory, not read, as in Xenia Canary.
-- **One after another** (`one-after-another.patch`). A compute shader waits for the one before it. On the Duo a texture's sizes, unpacked at the same time, seem to mix up their values.
-- **Picture check** (`picture-check.patch`). Each compressed texture is read back from the graphics chip once after loading and compared with what the processor makes of the same memory. A wrong one is loaded again. `[FNC-PIC]` in the log.
+- **One after another** (`one-after-another.patch`). A compute shader waits for the one before it. On the Duo a texture's sizes, unpacked at the same time, seem to mix up their values. Since then 8,227 textures were compared in the chip and none was wrong.
+- **Picture check** (`picture-check.patch`). Each compressed texture is read back from the graphics chip once after loading and compared with what the processor makes of the same memory. A wrong one is loaded again. Once one was right three times in a row, only every 16th load is compared. `[FNC-PIC]` in the log.
 - **The table's own lock** (`table-lock.patch`). Events, files and threads are looked up under a lock of their own, not the engine's
   global one, which the graphics thread holds while it protects memory.
 - **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same

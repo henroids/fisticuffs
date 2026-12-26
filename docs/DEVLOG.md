@@ -26,6 +26,24 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 71
+
+- **Build 70 on the Duo:** three fights, "Everything looks good" (owner). `[FNC-PIC]`: 8,227 textures compared inside the graphics chip, **0 wrong, 0 loaded again**. So the check never had to step in, and the waiting (`one-after-another.patch`) is
+  what helped. About 4 minutes in the ring in all, 29.8 to 29.9 FPS, load 295 to 321%. Promising, but three fights are not proof.
+- **The saving of builds 58 to 66 is back** (`refresh-when-needed.patch`), as the owner asked. It had been taken out for a fault it didn't cause.
+- **What else was dropped because of orange heads** (owner: "wasn't there another saving we threw out"), looked through again:
+  - *Build 50, textures kept as well:* not worth it. It sent 82 to 106 pieces a frame in the ring, shapes alone 65 to 90. Textures add nothing.
+  - *Build 34, a picture has to stay the same for a while before it goes directly:* stays. In the ring 11 to 14 of about 18 pictures go directly anyway, and the rule protects against a real fault.
+  - *The pause of 300 frames after the game took memory (52, 58 to 66):* **this one cost something.** In fights on the Duo the saving was on for only 31 to 82% of the time. It is gone.
+- **What had to be right for that:** every way the game can change memory without being noticed. `memory-taken-again.patch` (69) closed two, and a new test found two more, both in ReXGlue: memory closed for writing and opened again, and
+  memory put away and brought back at the same place. In a test with four threads that write, free, take, close and open memory, up to a quarter of the pages were out of date without these repairs. With them: **0 of 9.6 million**.
+  Textures could be hit by the same faults, so they gain, too. A first version of the repair could stop two threads for good; the test showed that, and the order of the locks is right now.
+- **In the simulation** the uploads a frame fall from 347 to 109 with memory taken every frame, and from 352 to 80 with memory taken every 20 frames.
+- **To be expected on the Duo:** about 4% less load than build 70 in the ring. Less on the Thor.
+- **The picture check is lighter:** some textures are loaded again all the time, and each load was compared. After three right results in a row only every 16th load is.
+- In the log: `[FNC-WATCH] shapes kept in 300 of 300 frames`, about 80 uploads. "A write was missed" must not appear. If it does, the saving turns itself off.
+- The game pack of build 62 stays valid.
+
 ## Build 70
 
 - **Build 69 on the Duo: still damaged** (dotted skin, stripes on Mike Tyson's arm and leg, green and black stripes on a cornerman's vest). But its check answers the main question: about 25,000 comparisons, **no**

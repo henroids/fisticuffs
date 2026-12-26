@@ -59,3 +59,4 @@ fisticuffs/copies-are-writes.patch
 fisticuffs/texture-check.patch
 fisticuffs/one-after-another.patch
 fisticuffs/picture-check.patch
+fisticuffs/refresh-when-needed.patch

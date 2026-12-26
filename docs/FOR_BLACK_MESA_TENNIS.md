@@ -18,9 +18,9 @@ Pocket Duo (matches, Qualcomm's driver, 49 to 55 FPS):
 
 | Order | What | From | Known |
 |---|---|---|---|
-| 1 | **Each compute shader waits for the one before** | `one-after-another.patch` (70) | For the Retroid Pocket Duo. Small versions of textures had stripes there, most likely because sizes unpacked at the same time mix up their push constants. Not yet confirmed on a device. If pictures are ever damaged on that device, try this first |
-| – | Textures are watched from before they are loaded, and memory taken again counts as new | `watch-before-load.patch` (68), `memory-taken-again.patch` (69) | Repairs of two real faults in ReXGlue, shown by tests. They were not the cause of the damage on the Duo |
-| – | Memory is only looked through again when needed | Row 19 | **Don't.** Taken out here in build 67. It saved only 1 to 4%, and with the version for textures a head was orange (build 50). The damaged pictures of build 66 were blamed on it, but 67 had them without it |
+| 1 | **Each compute shader waits for the one before** | `one-after-another.patch` (70) | For the Retroid Pocket Duo. Small versions of textures had stripes there, most likely because sizes unpacked at the same time mix up their push constants. With it three fights in a row were clean here, and none of 8,227 textures was wrong in the chip. If pictures are ever damaged on that device, try this first |
+| – | Textures are watched from before they are loaded, and memory taken again counts as new | `watch-before-load.patch` (68), `memory-taken-again.patch` (69, more in 71) | Needed for the next row. Repairs of real faults in ReXGlue, shown by tests. They were not the cause of the damage on the Duo |
+| – | Shapes are only looked through again when needed | `refresh-when-needed.patch` (71), row 19 | **Wait for the result of build 71.** It was wrongly blamed for damaged pictures and is back here. 4% less load on the Duo, and it could give more in Black Mesa Tennis, where 19% of the thread's time is `mprotect`. Only together with the row above: without those repairs changes were missed in the test |
 | 2 | Only the textures in use are checked again | Row 14 | Thor 2.6 to 2.3 cores here, with row 15; nothing on the Duo |
 | 3 | No lock when a draw's memory is up to date, registers in runs | Row 3 | No clear difference here |
 | 4 | The table's own lock | Row 17 | No lower load that lasted (builds 48 and 49) |
@@ -57,5 +57,5 @@ The numbers have gaps: what isn't about speed was taken out.
 | 15 | A free handle is found at once | `free-handles.patch` | See row 14; was 3 to 5% of the busiest thread | If its profile shows `AddHandle` |
 | 16 | Turnip on the Adreno 722 without early preambles | `GpuDriver.shaderDebug` (`IR3_SHADER_DEBUG=noearlypreamble`) | Cures red lights on the Duo at no cost (builds 44 to 47) | Worth a try with Turnip on the Duo, where it crashed there. Not for the Thor |
 | 17 | Looking up an event or file takes a lock of its own | `table-lock.patch` | Less waiting in the profile, no lower load that lasted (builds 48 and 49) | Maybe |
-| 19 | Shapes stay with the graphics chip from one frame to the next | Builds 58 to 66 only, out in 67 | 4% less load on the Duo, 1 to 3% on the Thor. Suspected of damaged pictures, but 67 had them, too | **No** |
+| 19 | Shapes stay with the graphics chip from one frame to the next | `refresh-when-needed.patch`, builds 58 to 66, and again since 71 | 4% less load on the Duo, 1 to 3% on the Thor | Wait for 71 |
 | 20 | Play with the profiler off | `fnc_profiler_posix.cpp` | Its own thread takes 6 to 7% of a core on the Thor and 8 to 25% on the Duo, plus the interruptions | If its app has a sampling profiler that is on |

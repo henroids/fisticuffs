@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 66, which is build 62 with a new logo: build 54's code, a request for 60 Hz, shapes kept between frames):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 224% of a core,
+**Status (build 67: build 54's graphics engine without any change, and a request for 60 Hz; the numbers are build 62's, with 1 to 4% less load than now):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 224% of a core,
 Duo 24.5 ms (build 54) and 300%, Sony 265%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
@@ -27,7 +27,7 @@ Duo 24.5 ms (build 54) and 300%, Sony 265%. All numbers: `docs/TESTS.md`. Steps 
 | Story fighters unlocked (owner's request) | Works, 16 of them. `fnc_unlock.cpp`: fighters in `boxer_unlockable`. What was sold comes from his own packages; the Legends Pack also needs its commentary files unpacked (see that project's notes) |
 | Stutters | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
 | Graphics work | Copies, moves, clears and the three strips are done (`docs/PERFORMANCE.md`). What remains: an own renderer (5.4) |
-| Processor | The job threads spend a third of their time in the system's sleep and wake calls. Build 60 keeps shapes between frames (`refresh-when-needed.patch`). Waking one thread instead of all saved nothing in the game |
+| Processor | The job threads spend a third of their time in the system's sleep and wake calls. Keeping shapes (58 to 66) or everything (50) between frames saved 1 to 4% and damaged pictures: **don't try it again**. Waking one thread instead of all saved nothing in the game |
 
 Every round
 is in `docs/DEVLOG.md`; keep it, the tables in

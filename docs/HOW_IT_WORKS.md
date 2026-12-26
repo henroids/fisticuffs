@@ -106,7 +106,6 @@ next start of the game. Those marked "file" are lines in `Fisticuffs/FNCReborn.t
 |---|---|---|---|
 | Direct picture copies, and overwritten moves left out (`fewer-copies-and-moves.patch`, `quick-copies.patch`, `strips-together.patch`) | Wrong colours, an old picture on a screen, clothes or skin | **Settings › Advanced › Direct picture copies**. The moves: file, `vulkan_skip_overwritten_moves = false` | A face was orange in build 33 and the top third blue in 41. Both fixed in the next build |
 | The scene drawn once instead of in three strips (`scene-once.patch`) | Something missing or doubled in one third of the picture | **Settings › Advanced › Draw the scene once** | Fine since 42 |
-| Shapes stay from one frame to the next (`refresh-when-needed.patch`) | Shapes that are missing, frozen or torn | File: `clear_memory_page_state = true` | Heads fine on the Duo in build 58. Once in 61 there were no boxers and no ropes after a rematch; the log says this wasn't active yet when that fight began. Build 50 did it for textures, too, and a head turned orange |
 | A draw checks only the textures it uses (`textures-in-use.patch`) | A wrong or old texture | No switch | Fine since 42 |
 | Drawing only inside the game's own limits (`rexglue-sdk-vulkan-bound-draw-area.patch`) | Something cut off at an edge | **Settings › Advanced › Bound render areas** | On in all tests, nothing seen |
 | Unchanged memory isn't sent again (`rexglue-sdk-vulkan-render-passes.patch`) | An old shape or texture | File: `vulkan_shared_memory_skip_unchanged = false` | On in all tests, nothing seen |
@@ -178,7 +177,8 @@ What it looks like, what it was, and the build that fixed it. "Open" means that 
 | Red and blue swapped in the top third of the picture (both handhelds) | Two ways of copying left the two colors in different order, and the first strip of the scene went another way than the others | 42 | [42](DEVLOG.md#build-42) |
 | Red lights flare on the Duo, gold on the console | Turnip's shader translation loses a value on the Adreno 722. One driver switch, `noearlypreamble`, prevents it | 46, one switch since 47 | [46](DEVLOG.md#build-46), [47](DEVLOG.md#build-47) |
 | Orange face, from a distance all of it, from close by only the edges (build 33) | Likely: a copy back to memory was left out, and the game made the small versions of the skin's texture from old bytes. The fix worked | 34 | [34](DEVLOG.md#build-34), [35](DEVLOG.md#build-35) |
-| Orange head, the same look (build 50) | Not known. It came with not looking through textures every frame. Now that is done for shapes only | 51, shapes only since 58 | [51](DEVLOG.md#build-51), [58](DEVLOG.md#build-58) |
+| Orange head, the same look (build 50) | Not known. It came with not looking through textures every frame. The version for shapes only (58 to 66) is out as well | 51 | [51](DEVLOG.md#build-51) |
+| Stripes on the ring's canvas from some distance on, or skin and trunks with dotted, sharp-edged patches | Most likely builds 58 to 66 not looking through all shapes every frame, the only change to the graphics engine since 54. How it did that isn't known | 67 | [67](DEVLOG.md#build-67) |
 | Black screen after another app covered the game, sound goes on; `BufferQueue has been abandoned` | Android throws the window's surface away, and the game drew to the old one | 28 | [28](DEVLOG.md#build-28) |
 | No boxers and no ropes after a rematch; the commentary runs | Not known. Seen once, on the Duo in build 61. Look at `[FNC-BOXER]` | Open | [62](DEVLOG.md#build-62) |
 | Duo at 27 to 29 FPS, and the commentary crackles | The screen at 120 Hz. Has to be set to 60 Hz in Android; the app asks for it, but Android doesn't follow | Open, a setting | [57](DEVLOG.md#build-57), [56](DEVLOG.md#build-56) |
@@ -266,8 +266,6 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Free handles** (`free-handles.patch`). The search for a free handle begins at the lowest free one.
 - **The table's own lock** (`table-lock.patch`). Events, files and threads are looked up under a lock of their own, not the engine's
   global one, which the graphics thread holds while it protects memory.
-- **Shapes stay** (`refresh-when-needed.patch`). What the graphics chip has of the game's shapes is used in the next frame,
-  too, unless the game writes to it. It used to be looked through again every frame.
 - **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same
   target. It used to go on in the move's, which lacks the other targets.
 - **Less processor work** (`less-processor-work.patch`). Fewer locks, registers copied in runs, and a calmer

@@ -177,6 +177,7 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 64 | **The new logo in white on purple,** with a shine on every bulb | Never published; replaced by 65 |
 | 65 | **The new logo:** one boxing glove in solid white dots on purple, on the icon and the home screen. The game itself is build 62's | Not tried yet |
 | 66 | **The logo in amber on dark again,** still one glove, in solid dots. The game itself is build 62's | Not tried yet |
+| 67 | **All memory is looked through every frame again,** as up to build 57. Build 60's saving is out, because the ring's canvas and a boxer's skin were damaged with it. The graphics engine is build 54's | Not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -326,6 +327,7 @@ Seen on the test devices, or not finished:
 - **On the Retroid Pocket Duo the screen has to be at 60 Hz.** At 120 Hz the game runs at 27 to 29 FPS there and the commentary crackles. Set it in Android; the app can't.
   [The numbers](docs/TESTS.md#the-duos-slow-spells).
 - **Turn the profiler off to play.** It takes 6 to 25% of a processor core for itself. [The numbers](docs/TESTS.md#what-measuring-costs).
+- **Up to build 66 a picture could be damaged:** stripes on the canvas, patches on skin and trunks (Duo). Build 67 takes out the most likely cause. If you still see it, [report it](#report-a-problem).
 - **Once, after a rematch, there were no boxers and no ropes,** only the ring, the crowd and the commentary (Duo, build 61). Restarting the game helped. The cause isn't known. A rematch on the Duo with build 62 was fine. The log of build 62's game pack says where the boxers are, in case it happens again.
 - **The commentary breaks off for about 5 ms** now and then: 2 to 18 times a minute, most on the Duo.
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,

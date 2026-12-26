@@ -26,6 +26,16 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 67
+
+- **Two damaged pictures on the Duo in build 66,** in two games in a row (owner, with screenshots): the ring's canvas was striped from some distance on, and after a restart Mike Tyson's skin had
+  dotted patches with sharp edges, and the other boxer's trunks some, too. "I have never seen either of these problems before."
+- **What it isn't:** the logo or the clean-up of 62. `librexgpu-xenos.so` is the same file, byte for byte, in the released builds 60, 61, 62, 65 and 66. The new game pack only writes more to the log.
+- **What is left:** `refresh-when-needed.patch` (58, always on since 60), the only difference between the graphics engine of 54 and of 66. It kept shapes between frames instead of looking through all
+  of them. In both games it was at work, off and on, before the pictures were taken. The way from it to the damage isn't found: no `[FNC-WATCH]` line about a missed write, and for textures nothing should have changed.
+- **So it is out.** The patches are those of 54 and 56 again. It costs the 4% (Duo) and 1 to 3% (Thor) that it saved. The missing boxers after a rematch (61) came in its time, too.
+- If a picture is damaged in 67 as well: a write between a texture's upload and the start of its watch is missed (`CommitPreparedTextureLoad` in ReXGlue's texture cache, not ours).
+
 ## Build 66
 
 - **The logo is amber on dark again,** as in build 63, with the solid dots of build 65 (owner, of the white one on purple: "I don't like that. Let's go back to this one"). Everywhere: icon, home screen,

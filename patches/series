@@ -61,3 +61,4 @@ fisticuffs/one-after-another.patch
 fisticuffs/picture-check.patch
 fisticuffs/refresh-when-needed.patch
 fisticuffs/zero-length.patch
+fisticuffs/sound-on-fast-cores.patch

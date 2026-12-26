@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 72, which differs from 71 only in the game pack: build 54's graphics engine, repairs for damaged textures (`watch-before-load`, `memory-taken-again`, `copies-are-writes`, `texture-check`, `one-after-another`, `picture-check`), shapes kept between frames (`refresh-when-needed`), and a request for 60 Hz; the numbers are build 62's):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 224% of a core,
+**Status (build 73; 72 differs from 71 only in the game pack, 73 keeps the sound on fast cores: build 54's graphics engine, repairs for damaged textures (`watch-before-load`, `memory-taken-again`, `copies-are-writes`, `texture-check`, `one-after-another`, `picture-check`), shapes kept between frames (`refresh-when-needed`), and a request for 60 Hz; the numbers are build 62's):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 224% of a core,
 Duo 24.5 ms (build 54) and 300%, Sony 265%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
@@ -485,7 +485,7 @@ and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloa
   and its interruptions cost the game something, too. Load and frame rate are logged without it. Turn it on only to look for something.
 - **No boxers and no ropes after a rematch** (Duo, build 61, `2026-12-25_11-23-24`; Thor, build 71, `2026-12-27_01-59-02`). Both boxers at `nan` from the moment the rematch is set up. Repair in 72 (`zero-length.patch`), only with a new pack. Not confirmed, and the bug is rare:
   it needs many rematches. If it comes back with pack 72: the first `[FNC-NAN]` lines after the rematch began name the place. Next suspects are divisions that aren't `vrsqrtefp` (`vrefp`, `frsqrte`, `fdivs`) and the ropes, which in the Windows report vanish first, in the victory scene.
-- **Thor: the sound thread took 42% instead of 24%** in that session. Compare with the next log (docs/DEVLOG.md, build 72).
+- **Thor: the sound thread took 42% instead of 24% with 71**, because it ran on slow cores. Repair in 73 (`sound-on-fast-cores.patch`, `FramePerformance`). Check in the next Thor log: `[FNC-CPU]`, Job Thread 4 on cores 3 to 7 only, about 25%, longest decode below 1 ms.
 - **Fisticuffs Setup** (`Fisticuffs-Setup.cmd`, December 26) works on the owner's PC. Not tried: a PC without Ubuntu or an earlier build. How it is made: `docs/BUILDING.md`.
 - **Build 62 with its game pack works on all three devices** (December 25 and 26). The Thor and the Duo hold 30 FPS; on the Sony the phone gets too warm for a steady 30 FPS after about 35 minutes of play. The final numbers are in README and TESTS. The rematch bug hasn't come back; its cause is still not known.
 

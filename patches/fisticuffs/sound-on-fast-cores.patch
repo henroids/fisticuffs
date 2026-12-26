@@ -1,0 +1,108 @@
+# The thread that decodes the game's sounds stays off the slow cores. It was left to Android, and
+# sessions differed by that alone. In 1,765 stretches of 10 seconds from 55 sessions the
+# commentary broke off 6 times a minute on an AYN Thor with the thread on a fast core and 26
+# times on a slow one, and decoding took up to 1.1 or 3.5 ms. In build 71 it was on a slow one in
+# 31% of the samples, in the sessions with builds 46 to 62 in 0 to 2%, with the same code.
+# In the log: [FNC-CPU].
+--- /dev/null
++++ b/src/audio/fast_cores.h
+@@ -0,0 +1,78 @@
++// Fisticuffs: keeps the calling thread off the slow cores.
++#pragma once
++
++#include <cstdint>
++#include <cstdio>
++
++#include <rex/logging.h>
++#include <rex/platform.h>
++
++#if REX_PLATFORM_ANDROID
++#include <sched.h>
++#include <unistd.h>
++#endif
++
++namespace rex::audio {
++
++// The cores above the slowest kind, as bits. 0 if there are fewer than two, or if unknown.
++inline uint64_t FastCores(const char* cpu_folder) {
++  constexpr int kMostCores = 64;
++  // Some kernels don't say how strong a core is. Then its highest clock tells them apart.
++  for (const char* file_name : {"cpu_capacity", "cpufreq/cpuinfo_max_freq"}) {
++    int ratings[kMostCores] = {};
++    int slowest = 0;
++    for (int core = 0; core < kMostCores; ++core) {
++      char path[160];
++      std::snprintf(path, sizeof(path), "%s/cpu%d/%s", cpu_folder, core, file_name);
++      std::FILE* const file = std::fopen(path, "r");
++      if (!file) {
++        continue;
++      }
++      if (std::fscanf(file, "%d", &ratings[core]) == 1 && ratings[core] > 0 &&
++          (!slowest || ratings[core] < slowest)) {
++        slowest = ratings[core];
++      }
++      std::fclose(file);
++    }
++    uint64_t fast = 0;
++    for (int core = 0; core < kMostCores; ++core) {
++      fast |= uint64_t(ratings[core] > slowest) << core;
++    }
++    if (__builtin_popcountll(fast) >= 2) {
++      return fast;
++    }
++  }
++  return 0;
++}
++
++// Cheap enough to call about once a second: Android can take it back, for one after the app was
++// in the background.
++inline void KeepOnFastCores([[maybe_unused]] const char* what) {
++#if REX_PLATFORM_ANDROID
++  static const uint64_t fast = FastCores("/sys/devices/system/cpu");
++  cpu_set_t cores;
++  CPU_ZERO(&cores);
++  if (!fast || sched_getaffinity(0, sizeof(cores), &cores) != 0) {
++    return;
++  }
++  uint64_t now = 0;
++  for (int core = 0; core < 64; ++core) {
++    now |= uint64_t(CPU_ISSET(core, &cores) != 0) << core;
++  }
++  if (!(now & ~fast)) {
++    return;
++  }
++  // All of the fast ones, also one that is asleep at the moment and so isn't in `now`.
++  CPU_ZERO(&cores);
++  for (int core = 0; core < 64; ++core) {
++    if (fast >> core & 1) {
++      CPU_SET(core, &cores);
++    }
++  }
++  const bool done = sched_setaffinity(0, sizeof(cores), &cores) == 0;
++  REXAPU_INFO("[FNC-CPU] the thread that {} the sound ({}): cores {:X}, {} {:X}", what,
++              int(gettid()), now, done ? "from now on" : "refused:", fast);
++#endif
++}
++
++}  // namespace rex::audio
+--- a/src/audio/xma_decoder.cpp
++++ b/src/audio/xma_decoder.cpp
+@@ -25,6 +25,7 @@
+ #include <rex/system/thread_state.h>
+ #include <rex/system/xthread.h>
+ 
++#include "fast_cores.h"
+ #include "sound_watch.h"
+ 
+ extern "C" {
+@@ -324,6 +325,10 @@
+     if (++starts == kStartsOfSoundThread) {
+       RaiseToAudioPriority("decodes");
+     }
++    // About once a second.
++    if (starts % (4 * kStartsOfSoundThread) == kStartsOfSoundThread) {
++      KeepOnFastCores("decodes");
++    }
+   } else if (r >= XmaRegister::Context0Lock && r <= XmaRegister::Context9Lock) {
+     // Context lock command.
+     // This requests a lock by flagging the context.

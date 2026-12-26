@@ -231,12 +231,14 @@ final class FramePerformance implements Choreographer.FrameCallback {
             int tid = frameTids[i];
             long current = nativeGetAffinity(tid);
             long fast = current & fastCpuMask;
-            // Respect Android's allowed CPUs and avoid forcing all four onto
-            // a single core if Android has taken the other fast CPUs offline.
-            if (fast != current && Long.bitCount(fast) >= 2 && nativeSetAffinity(tid, fast)) {
-                originalMasks[i] = current;
+            // Only while slow cores are allowed, and never onto a single core. A fast core that is
+            // asleep right now isn't in "current". It has to be asked for all the same, or the
+            // threads stay without it for the whole session.
+            if ((current & ~fastCpuMask) != 0 && Long.bitCount(fast) >= 2
+                    && nativeSetAffinity(tid, fastCpuMask)) {
+                originalMasks[i] = current | fastCpuMask;
                 Log.i(TAG, "[FNC-CPU] " + FRAME_THREADS[i] + " (" + tid + ") on CPU mask 0x"
-                        + Long.toHexString(fast));
+                        + Long.toHexString(fastCpuMask) + ", awake 0x" + Long.toHexString(fast));
             }
         }
     }

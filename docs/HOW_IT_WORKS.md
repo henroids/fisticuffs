@@ -269,6 +269,7 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Strips together** (`strips-together.patch`). All strips of a picture are copied the same way, or red and blue
   are swapped in some of them.
 - **Sound first** (`sound-first.patch`). The thread that decodes the game's sounds gets Android's priority for audio.
+- **Sound on fast cores** (`sound-on-fast-cores.patch`). That thread also stays off the slowest kind of core. It checks about once a second, because Android can take it back. `[FNC-CPU]` in the log.
 - **Textures in use** (`textures-in-use.patch`). When a texture changes, a draw checks only those it uses.
 - **Free handles** (`free-handles.patch`). The search for a free handle begins at the lowest free one.
 - **Watched before loaded** (`watch-before-load.patch`). The engine notices the game's writes by protecting memory: the first write to a protected page ends the protection of up to 256 KB around it and

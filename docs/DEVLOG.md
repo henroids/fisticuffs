@@ -26,12 +26,29 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 73
+
+- **The sound on the Thor** (owner: "Compare the last 30 logs and figure out the sound problem"). All 122 recorded runs were compared, 88 with a fight. The app and the engine do nothing different for this thread in 62 (good) and 71 (bad). What differs is **the core it runs on**:
+
+  | Thor | On slow cores | Sound thread | Longest decode | Breaks a minute |
+  |---|---|---|---|---|
+  | 42 | 17% | 30% | 2.2 ms | 3 |
+  | 46 to 62, six sessions | 0 to 2% | 25% | 0.55 to 0.63 ms | 2 to 8 |
+  | 71 | 31% | 42% | 2.9 ms | 19 |
+
+  In 1,765 stretches of 10 seconds, on a fast core or a slow one: Thor 6 or 26 breaks a minute, Sony 31 or 109, Duo 83 or 500 (only 4 on a slow one; the Duo's number has the sessions at 120 Hz in it). The longer the longest decode, the more breaks: 5 a minute below 0.8 ms, 18 at 3 to 5 ms.
+- **Cause 1:** the app keeps four threads on the fast cores (main, render, simulation, graphics), but not the one that decodes the sound. Where that went was up to Android. Now it stays there as well (`sound-on-fast-cores.patch`).
+- **Cause 2:** the four got the cores that were awake at that moment, for the whole session. The old logs show `0xf8` (all five), but also `0xd8` and `0xb8`, one short. In 71 all four were on cores 3 to 5 only, so there was less room for the rest. Now all five are asked for (`FramePerformance`).
+- **Not known:** why Android left the other threads on the fast cores in all six sessions from 46 to 62. Perhaps the Thor's performance mode, which isn't in the log.
+- Tested here: the choice of cores with made-up processors, and the change itself on a computer. In the next Thor log: `[FNC-CPU] the thread that decodes the sound`, Job Thread 4 at about 25%, longest decode below 1 ms.
+- Only the app. The game packs of 62 and 72 both work.
+
 ## Build 72
 
 - **Build 71 on the Duo:** 14 minutes and a rematch, "It looked great" (owner). 296% of a core; in the same scenes 298 instead of 314% with 70. Shapes kept in every frame, 65 uploads, no missed write, 0 of 1,559 textures wrong. The damaged pictures count as solved.
 - **Build 71 on the Thor:** 14 minutes at 29.9 FPS, 14.4 ms of graphics work, so the waiting of 70 costs nothing there. 0 of 2,094 textures wrong.
   - **Open:** 247% of a core instead of 226, and 19 commentary breaks a minute instead of 4. All of it is Job Thread 4, the sound: 42% instead of 24, from the menu on, evenly in all its functions. In a third of the samples it was on the small cores, in the earlier session never.
-    The simulation (43%) and the graphics thread (23%) are as before, and on the Duo the sound thread is the same with 62 and 71. So probably the system placed it differently that day. Compare with the next log.
+    The simulation (43%) and the graphics thread (23%) are as before, and on the Duo the sound thread is the same with 62 and 71. The system placed it differently that day; see build 73.
 - **No boxers and no ropes after a rematch, for the second time** (Thor, owner, with video). `[FNC-BOXER]`, made for this, shows it: both heads are at `nan` from 02:14:19.8, the moment the old fight's replay files are deleted and the new one is set up.
   So the drawing is fine, and the numbers of the simulation are broken. The same is [reported for FNC Reborn on Windows](https://github.com/whompay/FNCReborn/issues/28): not the device, the driver or this fork.
 - **The likely place** is known from zorcerer's repair of fighters that vanished after fouls: the function that builds the rotation from one direction to another (disc `82438450`, title update 2 `8243A210`). It normalizes the cross product and has no

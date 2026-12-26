@@ -201,42 +201,19 @@ trimmed XISO of the same disc give different hashes). If yours differs, check
 
 ## Installing
 
-**The long version, with every click and what to do when something goes wrong: [docs/INSTALL.md](docs/INSTALL.md).** The short one:
+**[The step-by-step guide](docs/INSTALL.md)** has every click, and what to do when something goes wrong. In short:
 
-### 1. Make the game pack on your PC
+<p align="center"><img src="docs/setup.jpg" width="640" alt="Fisticuffs Setup at work: round 3 of 6, with two gloves that fill up with light"></p>
 
-**On Windows:** open [`Fisticuffs-Setup.cmd`](Fisticuffs-Setup.cmd), click **Download raw file** (the arrow at the top right of the file), and double-click it.
-It asks for your disc image and title update 2, installs Ubuntu inside Windows if it is missing, makes the game pack, and fills one folder with everything
-your device needs: the app, the game pack, the drivers and, if you like, your disc image. Copy that folder to the device.
-[What it looks like, step by step](docs/INSTALL.md#the-easy-way-fisticuffs-setup).
+1. **On the PC, once:** open the Windows installer, **[Fisticuffs-Setup.cmd](Fisticuffs-Setup.cmd)**, click its download button (*Download raw file*) and
+   double-click the file. It installs Ubuntu inside Windows if you need it, asks for your disc image and title update 2, makes your game pack, and puts everything for your device into
+   one folder, `Fisticuffs for your device` in Downloads. The first time takes one to a few hours. ([By hand, or on Ubuntu](docs/INSTALL.md#the-manual-way).)
+2. **On the device:** copy that folder to it and install the app from it. Open the app, tap **Allow file access**, and choose the game pack and your disc image.
+3. **Driver:** tap **Driver**, then **Add (.zip)**, and pick the one for your device from the folder `Driver`.
+4. **Play.**
 
-**By hand,** in Ubuntu, with the path of your own ISO (`C:\Games\FNC.iso` is `/mnt/c/Games/FNC.iso`):
-
-```sh
-git clone https://github.com/henroids/fisticuffs && cd fisticuffs
-bash scripts/build.sh "/mnt/c/Games/FNC.iso"
-```
-
-It asks for your password to install the build tools, accepts the
-[Android SDK licences](https://developer.android.com/studio/terms) for you, and takes one to a few
-hours the first time. On Windows, `Fisticuffs-game.zip` ends up in your Downloads folder. If it
-fails, `fisticuffs-build-log.txt` is there instead. Details: [docs/BUILDING.md](docs/BUILDING.md).
-
-### 2. Set up the app
-
-1. Install the newest `Fisticuffs-<build>.apk` from
-   [Releases](https://github.com/henroids/fisticuffs/releases). From then on the app offers new
-   versions itself and keeps your game pack.
-2. Open it and tap **Allow file access**.
-3. Tap **Select game pack (.zip)** and pick `Fisticuffs-game.zip`.
-4. Tap **Select disc image (.iso)** and pick your ISO. About 5.5 GB is copied into the app's
-   private storage.
-5. Tap **Driver**, then **Add (.zip)**, and pick the Turnip package. Drivers stay in the app until you delete them; tap
-   **Driver** again to switch between them.
-6. Tap **Play**.
-
-The app says so before an update that needs a new game pack: run
-`git pull && bash scripts/build.sh` and select the new zip under **Settings › Game pack**.
+After that the app updates itself. Only if it asks for a new game pack do you need the PC again: open Fisticuffs Setup once more and select the new pack under
+**Settings › Game pack**.
 
 ## Playing
 

@@ -8,13 +8,12 @@ no links to any. You bring your own copy, and your PC makes the rest from it, fo
 
 - [How it fits together](#how-it-fits-together)
 - [1. What you need](#1-what-you-need)
-- [The easy way: Fisticuffs Setup](#the-easy-way-fisticuffs-setup) (Windows; instead of steps 2 to 5)
-- [2. Check your game files](#2-check-your-game-files)
-- [3. Get the PC ready](#3-get-the-pc-ready)
-- [4. Make the game pack](#4-make-the-game-pack)
-- [5. Copy the files to your device](#5-copy-the-files-to-your-device)
-- [6. Set up the app](#6-set-up-the-app)
-- [7. The first fight](#7-the-first-fight)
+- [2. Make the game pack on your PC](#2-make-the-game-pack-on-your-pc)
+  - [The easy way: Fisticuffs Setup](#the-easy-way-fisticuffs-setup), for Windows
+  - [The manual way](#the-manual-way), for Ubuntu, or if you like typing commands
+- [3. Copy the files to your device](#3-copy-the-files-to-your-device)
+- [4. Set up the app](#4-set-up-the-app)
+- [5. The first fight](#5-the-first-fight)
 - [Updating](#updating)
 - [Settings to start with](#settings-to-start-with)
 - [When something goes wrong](#when-something-goes-wrong)
@@ -41,7 +40,7 @@ The app alone doesn't start a game. It asks for the other parts one after the ot
 | | Needed | Doesn't work |
 |---|---|---|
 | **Game** | *Fight Night Champion* for **Xbox 360** | The PlayStation 3 version |
-| **Region** | **USA, Europe** (one disc for both) | Discs with another program on them. [Step 2](#2-check-your-game-files) tells you |
+| **Region** | **USA, Europe** (one disc for both) | Discs with another program on them. [This check](#a-check-your-game-files) tells you, and Fisticuffs Setup stops at any other |
 | **Kind** | The **disc** version, as an `.iso` image of your own disc | The download version, a folder of extracted files, an `.xex` alone |
 | **Title update** | **Title update 2** (the game's version 0.0.2.3) | No update, or another one |
 
@@ -83,53 +82,73 @@ Get the package for your chip and don't unpack the `.zip`:
 
 Another chip: try the system's own driver first, then a Turnip made for your Adreno number.
 
-## The easy way: Fisticuffs Setup
+## 2. Make the game pack on your PC
 
-For Windows. It does steps 2 to 5 from a window. You only need your disc image and title update 2.
+There are two ways. **On Windows, take Fisticuffs Setup:** it also gets the app and the drivers, and puts everything for your device into one folder. The manual way is
+for Ubuntu without Windows, or if you like typing commands. Both make the same game pack.
+
+### The easy way: Fisticuffs Setup
 
 ![Fisticuffs Setup at work: round 3 of 6, 62%, with two gloves that fill up with light](setup.jpg)
 
-1. **Get it:** open [`Fisticuffs-Setup.cmd`](../Fisticuffs-Setup.cmd) and click **Download raw file**, the arrow at the top right of the file.
-2. **Double-click it.** Windows warns about a file from the internet whose maker it doesn't know. Click **Run**, or **More info** and **Run anyway**.
-   You can read the file first: it is plain text, and its sources are in `scripts/installer/`.
-3. **Is Ubuntu missing?** The game pack is made in Ubuntu, a system that runs inside Windows.
-   - **Prepare Windows:** say **Yes** when Windows asks for permission. Then restart the PC and open the file again.
-   - **Install Ubuntu:** a black window opens. Type a new **user name** (small letters, no spaces) and a **password**, twice. Nothing shows while you type the
-     password. When a line ends in `$`, close the black window.
-4. **Pick your files:** click **Game disc** and choose your `.iso`. If title update 2 is in your Downloads folder, it is found by itself; if not, click its corner.
-   A glove lights up for each file.
-5. **Make the game pack.** It asks one question: your device needs the disc image once, too. Should it be in the folder?
+1. **Download it.** Open [Fisticuffs-Setup.cmd](../Fisticuffs-Setup.cmd) and click the **download button** at the top right of the file, the arrow pointing down
+   (*Download raw file*). It is one small file. If your browser warns about it, choose to keep it.
+2. **Double-click it.** Does Windows warn you? Click **Run**, or **More info** and then **Run anyway**. That comes up for files from the internet without a paid signature.
+3. **Choose your two files.** Click **Game disc** and pick your `.iso`. Title update 2 is found by itself if it is in your Downloads folder; if not, click its corner. A
+   glove lights up for each file.
+4. **Follow the big green button.** It always shows the next step:
 
-   | Choice | What happens to your `.iso` |
+   | The button says | What to do |
    |---|---|
-   | **Copy it** | It is in the folder and also stays where it is. On the same drive that takes no extra space |
-   | **Move it** | It is in the folder only |
-   | **Leave it out** | Nothing. Copy it to the device yourself |
+   | **Prepare Windows** | Only on a PC that never had Ubuntu. Press it and say **Yes**. Then restart the PC and open the file again |
+   | **Install Ubuntu** | Only if it is missing. A black window opens and asks for a new **user name** (small letters, no spaces) and a **password**. Nothing shows while you type the password, and that is normal. When a line ends in `$`, close the black window |
+   | **Make the game pack** | Press it and answer [the question about your disc image](#your-disc-image-in-the-folder). The first time takes one to a few hours. You can use the PC, and it doesn't go to sleep |
+   | **Stop for now**, then **Go on** | A break, whenever you like. What is finished stays, also after a restart |
+   | **Try again** | Something went wrong, and the window says what. [What to do](#on-the-pc) |
+   | **Open the folder** | Done: *Ready to copy*. **Everything is in the folder `Fisticuffs for your device` in your Downloads** |
 
-6. **Wait.** One to a few hours the first time, in six rounds. The gloves fill up with light from the wrist to the top; when they are full, it is done. You can use the
-   PC, and it doesn't go to sleep. **Stop for now** is safe: the next time it goes on with what is finished.
-7. **Ready to copy:** click **Open the folder**. `Fisticuffs for your device`, in Downloads, has everything:
+While it works, the gloves fill with light from the wrist to the top. When they are full, it is done. The six rounds:
 
-   | In the folder | |
-   |---|---|
-   | `Fisticuffs-<build>.apk` | The app |
-   | `Fisticuffs-game.zip` | The game pack |
-   | `Driver` | The two drivers of the tests, one for Adreno 740 (AYN Thor) and one for Adreno 722 (Retroid Pocket Duo) |
-   | your `.iso` | Unless you left it out |
-   | `Read me first.txt` | What to do on the device |
+| Round | What happens |
+|---|---|
+| 1. Get the tools | Installs what the build needs, in Ubuntu |
+| 2. Read your files | Checks your disc image and title update 2, before the long part |
+| 3. Translate the game | Builds the translator and translates the game's program. Long |
+| 4. Get Android's tools | Downloads them from Google and accepts [their licences](https://developer.android.com/studio/terms) for you |
+| 5. Build the game pack | Makes the program for Android. The longest one |
+| 6. Fill the folder | Gets the app and the drivers, and puts everything together |
 
-   Copy the whole folder to the device ([with a cable or a memory card](#5-copy-the-files-to-your-device)) and go on with [step 6](#6-set-up-the-app).
+In the folder are:
 
-It downloads the build tools, the app and the drivers, and accepts Google's [Android SDK licences](https://developer.android.com/studio/terms) for you. Nothing of yours is
-uploaded, and nothing is deleted. If it stops, the window says why, and `fisticuffs-build-log.txt` in Downloads has the rest.
+| File | What it is |
+|---|---|
+| `Read me first.txt` | What to do on the device |
+| `Fisticuffs-<build>.apk` | The app |
+| `Fisticuffs-game.zip` | The game pack |
+| `Driver` | The two drivers of the tests: one for Adreno 740 (AYN Thor), one for Adreno 722 (Retroid Pocket Duo) |
+| Your `.iso` | Unless you left it out |
 
-**For a newer game pack** open it again. It remembers the game, so it needs no files.
+Something couldn't be downloaded? Then the window says what, and where to get it. Now go on with [step 3](#3-copy-the-files-to-your-device).
+
+#### Your disc image in the folder
+
+The device needs your disc image once, too. So before it starts, Fisticuffs Setup asks what should happen with it at the end:
+
+| Choice | What it does |
+|---|---|
+| **Copy it** | The best choice for most. Your file also stays where it is. On the same drive it takes no extra space, as Windows only gives the file a second name. On another drive it is a real copy |
+| **Move it** | The file itself goes into the folder. From another drive, the original is only deleted when the copy is complete. **The folder then has your only disc image**, so don't delete it before you have put the image somewhere safe |
+| **Leave it out** | You copy your disc image to your device yourself |
+
+It doesn't change your files, and nothing of yours is uploaded. You can read what it does: the file is plain text, and its sources are in `scripts/installer/`.
 
 > [!NOTE]
-> Tested so far: the window on a Windows computer of GitHub, and its Ubuntu part, both with stand-ins for the long build. A whole game pack made with it is still to come.
-> The way by hand, from here on, is the one that was used for all tests.
+> Tested so far: the window on one of GitHub's Windows computers, and its part in Ubuntu, both with stand-ins for the long build. A whole game pack made with it is still to
+> come. The game packs of all tests were made the manual way.
 
-## 2. Check your game files
+### The manual way
+
+#### a. Check your game files
 
 Not required, as the build checks them itself. But it saves you waiting for nothing.
 
@@ -148,9 +167,9 @@ Get-FileHash "C:\Games\FNC.iso" -Algorithm SHA256
 **The `.iso` has another number?** It can still be right: two ways of copying the same disc give different images. What counts is
 `default.xex` in it, and the build looks at that one. Just go on; it stops right after installing its tools if the version is wrong.
 
-## 3. Get the PC ready
+#### b. Get the PC ready
 
-**On Ubuntu 24.04** go to [step 4](#4-make-the-game-pack). **On Windows**, install Ubuntu inside Windows, once:
+**On Ubuntu 24.04** go to [c](#c-start-the-build). **On Windows**, install Ubuntu inside Windows, once:
 
 1. Click **Start**, type `powershell`, right-click **Windows PowerShell** and choose **Run as administrator**. Say **Yes**.
 2. Copy this line, paste it with a right click, and press Enter:
@@ -171,7 +190,7 @@ You now have a window that ends in `$`. All lines below go in there: copy, right
 memory=6GB
 ```
 
-## 4. Make the game pack
+#### c. Start the build
 
 1. **Put title update 2 into your Windows Downloads folder**, as it is or in its `.zip`. The build finds it there. (On Ubuntu without Windows:
    into the folder `dist` of the project, after the next step.)
@@ -209,9 +228,9 @@ You see these steps go by:
 
 It says `BUILD FAILED`? See [When something goes wrong](#when-something-goes-wrong).
 
-## 5. Copy the files to your device
+## 3. Copy the files to your device
 
-With Fisticuffs Setup they are all in one folder. Otherwise you need four files on it:
+**With Fisticuffs Setup:** copy the folder `Fisticuffs for your device`. **By hand:** you need four files on the device:
 
 - [ ] `Fisticuffs-<build>.apk`, the newest from [Releases](https://github.com/henroids/fisticuffs/releases). You can also download it on the device itself.
 - [ ] `Fisticuffs-game.zip`, from your Downloads folder
@@ -219,10 +238,10 @@ With Fisticuffs Setup they are all in one folder. Otherwise you need four files 
 - [ ] the driver's `.zip`
 
 **With a cable:** connect the device, pull down its notifications, tap the one about USB and choose **File transfer**. In Windows it shows up in
-Explorer. Copy the files into its `Download` folder. **With a memory card:** it has to be formatted as **exFAT**, because FAT32 can't hold a
+Explorer. Copy the folder (or the files) into its `Download` folder. Copy rather than move, so that everything is still on the PC if the cable comes loose. **With a memory card:** it has to be formatted as **exFAT**, because FAT32 can't hold a
 file as big as the disc image.
 
-## 6. Set up the app
+## 4. Set up the app
 
 1. **Install it.** On the device, open the `.apk` with the file manager. Android asks whether this source may install apps: allow it, go
    back, and tap **Install**.
@@ -236,7 +255,7 @@ file as big as the disc image.
 
 Now you can delete the `.iso` and `Fisticuffs-game.zip` from the device. Keep both on the PC.
 
-## 7. The first fight
+## 5. The first fight
 
 - **The first start takes longer,** and the first fight can stutter: the graphics effects are made the first time they are needed. They are
   kept, so the next game runs without that.
@@ -250,7 +269,8 @@ Now you can delete the `.iso` and `Fisticuffs-game.zip` from the device. Keep bo
 
 **The app:** tap the build number next to the title. If there is a newer one, tap **Update**. Your game, saves and settings stay.
 
-**The game pack:** hardly ever. If an update needs a new one, the app says so. Then, in Ubuntu:
+**The game pack:** hardly ever. If an update needs a new one, the app says so. **With Fisticuffs Setup:** open it again and click **Make the game pack**. It remembers
+the game, so it needs no files. **By hand,** in Ubuntu:
 
 ```sh
 cd ~/fisticuffs
@@ -282,16 +302,29 @@ What every setting does is in the [settings guide](../README.md#settings-guide).
 
 ### On the PC
 
-`fisticuffs-build-log.txt` in your Downloads folder has everything the build said. The reason is near its end.
+`fisticuffs-build-log.txt` in your Downloads folder has everything the build said. The reason is near its end. Fisticuffs Setup says it in its window, and
+**Try again** goes on with what is finished.
+
+**Fisticuffs Setup:**
+
+| What you see | What to do |
+|---|---|
+| Nothing opens after the double-click | Right-click the file, **Properties**, tick **Unblock**, **OK**, and open it again. A virus scanner can stop it, too |
+| *Ubuntu doesn't start*, with something about virtualization | Switch virtualization on in the PC's BIOS. It is often named Intel VT-x, AMD-V or SVM |
+| It asks for Ubuntu again after it was installed | Restart the PC. Then open Ubuntu 24.04 from the Start menu once and see whether it asks for a user name |
+| *Ubuntu can't open your disc image* | Put the file on drive C:, not on a network drive |
+| It still doesn't work | [The manual way](#the-manual-way) does the same and goes on with what is finished |
+
+**By hand:**
 
 | It says | What to do |
 |---|---|
-| `Disc image not found` | The path is wrong. Compare it with the table in [step 4](#4-make-the-game-pack), and keep the quotation marks |
+| `Disc image not found` | The path is wrong. Compare it with the table in [c](#c-start-the-build), and keep the quotation marks |
 | `This is a different version of the game` | Not the USA, Europe disc version. No other works |
 | `There is no default.xex on this disc image` | Not an image of an Xbox 360 game disc, or a damaged one |
 | `Title update 2 was not found` or `Put your title update 2...` | Put the file or its `.zip` directly into Downloads, not into a folder in there, and don't rename it |
 | `Not title update 2` | It is another update |
-| `Killed`, or the window closes in step 3 or 5 | Not enough memory. Give Ubuntu more ([step 3](#3-get-the-pc-ready)), or go on more slowly: `JOBS=2 bash scripts/build.sh` |
+| `Killed`, or the window closes while it builds | Not enough memory. Give Ubuntu more ([b](#b-get-the-pc-ready)), or go on more slowly: `JOBS=2 bash scripts/build.sh` |
 | `No space left on device` | Free some space on drive C: and start again |
 | `Could not resolve host` | No internet in Ubuntu. Run `wsl --shutdown` in PowerShell, open Ubuntu again. A VPN can be the reason, too |
 | Something else | Start the same line once more. If it stops at the same place, delete the folder `build` and start again |

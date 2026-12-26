@@ -177,8 +177,8 @@ What it looks like, what it was, and the build that fixed it. "Open" means that 
 | Red and blue swapped in the top third of the picture (both handhelds) | Two ways of copying left the two colors in different order, and the first strip of the scene went another way than the others | 42 | [42](DEVLOG.md#build-42) |
 | Red lights flare on the Duo, gold on the console | Turnip's shader translation loses a value on the Adreno 722. One driver switch, `noearlypreamble`, prevents it | 46, one switch since 47 | [46](DEVLOG.md#build-46), [47](DEVLOG.md#build-47) |
 | Orange face, from a distance all of it, from close by only the edges (build 33) | Likely: a copy back to memory was left out, and the game made the small versions of the skin's texture from old bytes. The fix worked | 34 | [34](DEVLOG.md#build-34), [35](DEVLOG.md#build-35) |
-| Orange head, the same look (build 50) | Not known. It came with not looking through textures every frame. The version for shapes only (58 to 66) is out as well | 51 | [51](DEVLOG.md#build-51) |
-| Stripes on the ring's canvas from some distance on, or skin and trunks with dotted, sharp-edged patches | Most likely builds 58 to 66 not looking through all shapes every frame, the only change to the graphics engine since 54. How it did that isn't known | 67 | [67](DEVLOG.md#build-67) |
+| Orange head, the same look (build 50) | Not known for certain. It came with not looking through textures every frame, but the fault repaired in 68 can cause it, too | 51 | [51](DEVLOG.md#build-51) |
+| Stripes on the ring's canvas from some distance on, or skin and trunks with dotted, sharp-edged patches | Most likely: a texture was watched for changes only after it was loaded, so a write by the game in between was missed, and all later ones. In ReXGlue itself; a test shows the fault and the repair. To be confirmed on a device. Taking out build 60's saving (67) didn't help | 68 | [68](DEVLOG.md#build-68) |
 | Black screen after another app covered the game, sound goes on; `BufferQueue has been abandoned` | Android throws the window's surface away, and the game drew to the old one | 28 | [28](DEVLOG.md#build-28) |
 | No boxers and no ropes after a rematch; the commentary runs | Not known. Seen once, on the Duo in build 61. Look at `[FNC-BOXER]` | Open | [62](DEVLOG.md#build-62) |
 | Duo at 27 to 29 FPS, and the commentary crackles | The screen at 120 Hz. Has to be set to 60 Hz in Android; the app asks for it, but Android doesn't follow | Open, a setting | [57](DEVLOG.md#build-57), [56](DEVLOG.md#build-56) |
@@ -264,6 +264,9 @@ In `patches/fisticuffs/`, each with its reason and measurement at the top:
 - **Sound first** (`sound-first.patch`). The thread that decodes the game's sounds gets Android's priority for audio.
 - **Textures in use** (`textures-in-use.patch`). When a texture changes, a draw checks only those it uses.
 - **Free handles** (`free-handles.patch`). The search for a free handle begins at the lowest free one.
+- **Watched before loaded** (`watch-before-load.patch`). The engine notices the game's writes by protecting memory: the first write to a protected page ends the protection of up to 256 KB around it and
+  marks the textures there as old. A texture used to be entered as watched only after it was loaded. A write in between, by any thread and to any page nearby, then left it with old data and without
+  protection for good. Now it is entered first, and such a write has it loaded again.
 - **The table's own lock** (`table-lock.patch`). Events, files and threads are looked up under a lock of their own, not the engine's
   global one, which the graphics thread holds while it protects memory.
 - **Pass after a move** (`pass-after-move.patch`). A draw starts a pass of its own after a move into the same

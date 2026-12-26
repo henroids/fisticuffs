@@ -1,0 +1,138 @@
+# Textures that stayed damaged for a whole fight: stripes on the ring's canvas, dotted patches on
+# skin and trunks, an orange face. A texture was read from the game's memory first and watched for
+# changes after that. A write by another thread in between was missed, and with it all later ones:
+# it had already ended the protection of the pages around it, up to 256 KB. Now the watch is set
+# before the memory is read, and a write in between has the texture loaded again by the next draw.
+# The fault is in ReXGlue itself. Test with its own code, four threads writing: at least 1 in 20
+# textures stayed wrong before, none of 135,000 after.
+--- a/include/rex/graphics/pipeline/texture/cache.h
++++ b/include/rex/graphics/pipeline/texture/cache.h
+@@ -227,6 +227,9 @@
+       return mips_outdated_;
+     }
+     void MakeUpToDateAndWatch(const std::unique_lock<std::recursive_mutex>& global_lock);
++    // Takes that back, for a load that failed.
++    void MarkOutdated(const std::unique_lock<std::recursive_mutex>& global_lock, bool base,
++                      bool mips);
+ 
+     void WatchCallback(const std::unique_lock<std::recursive_mutex>& global_lock, bool is_mip);
+ 
+@@ -564,6 +567,7 @@
+                           PendingSharedMemoryRange* pending_ranges_out,
+                           size_t& pending_range_count_out);
+   bool CommitPreparedTextureLoad(const PendingTextureLoad& pending_load);
++  void AbandonTextureLoad(const PendingTextureLoad& pending_load);
+   // Whether the binding shows an outdated texture, or lacks one it needs.
+   bool IsTextureBindingOutdated(const TextureBinding& binding) const;
+ 
+--- a/src/graphics/pipeline/texture/cache.cpp
++++ b/src/graphics/pipeline/texture/cache.cpp
+@@ -370,8 +370,7 @@
+ bool TextureCache::PrepareTextureLoad(Texture& texture, PendingTextureLoad& pending_load_out,
+                                       PendingSharedMemoryRange* pending_ranges_out,
+                                       size_t& pending_range_count_out) {
+-  uint32_t outdated_mask = texture.outdated_mask();
+-  if (!outdated_mask) {
++  if (!texture.outdated_mask()) {
+     return false;
+   }
+ 
+@@ -379,15 +378,16 @@
+   bool mips_outdated = false;
+   {
+     auto global_lock = global_critical_region_.Acquire();
+-    if (outdated_mask & Texture::kOutdatedBitBase) {
+-      base_outdated = texture.base_outdated(global_lock);
+-    }
+-    if (outdated_mask & Texture::kOutdatedBitMips) {
+-      mips_outdated = texture.mips_outdated(global_lock);
++    // Both under this lock: all that is marked as up to date below has to be loaded.
++    base_outdated = texture.base_outdated(global_lock);
++    mips_outdated = texture.mips_outdated(global_lock);
++    if (!base_outdated && !mips_outdated) {
++      return false;
+     }
+-  }
+-  if (!base_outdated && !mips_outdated) {
+-    return false;
++    // Watched from before its memory is read. The game can write on other threads at any time:
++    // with the watch set after loading, a write in between was missed, and so was every later
++    // one, because the write had already ended the protection of the pages around it.
++    texture.MakeUpToDateAndWatch(global_lock);
+   }
+ 
+   pending_load_out.texture = &texture;
+@@ -428,29 +428,31 @@
+     // GPU won't be trying to access unmapped memory.
+     if (pending_load.load_base && !EnsureScaledResolveMemoryCommitted(
+                                       texture_key.base_page << 12, texture.GetGuestBaseSize(), 4)) {
++      AbandonTextureLoad(pending_load);
+       return false;
+     }
+     if (pending_load.load_mips && !EnsureScaledResolveMemoryCommitted(
+                                       texture_key.mip_page << 12, texture.GetGuestMipsSize(), 4)) {
++      AbandonTextureLoad(pending_load);
+       return false;
+     }
+   }
+ 
+   if (!LoadTextureDataFromResidentMemoryImpl(texture, pending_load.load_base,
+                                              pending_load.load_mips)) {
++    AbandonTextureLoad(pending_load);
+     return false;
+   }
+-
+-  // Mark the ranges as uploaded and watch them. This is needed for scaled
+-  // resolves as well to detect when the CPU wants to reuse the memory for a
+-  // regular texture or a vertex buffer, and thus the scaled resolve version is
+-  // not up to date anymore.
+-  texture.MakeUpToDateAndWatch(global_critical_region_.Acquire());
+   texture.LogAction("Loaded");
+ 
+   return true;
+ }
+ 
++void TextureCache::AbandonTextureLoad(const PendingTextureLoad& pending_load) {
++  pending_load.texture->MarkOutdated(global_critical_region_.Acquire(), pending_load.load_base,
++                                     pending_load.load_mips);
++}
++
+ void TextureCache::RequestTextures(uint32_t used_texture_mask) {
+   const auto& regs = register_file();
+ 
+@@ -596,6 +598,7 @@
+   } else {
+     for (const PendingTextureLoad& pending_load : pending_texture_loads) {
+       if (pending_load.texture != nullptr) {
++        AbandonTextureLoad(pending_load);
+         LoadTextureData(*pending_load.texture);
+       }
+     }
+@@ -721,6 +724,19 @@
+   }
+ }
+ 
++void TextureCache::Texture::MarkOutdated(const std::unique_lock<std::recursive_mutex>& global_lock,
++                                         bool base, bool mips) {
++  // A write may have done it already, which also ended the watch.
++  if (base && !base_outdated_) {
++    texture_cache().shared_memory().UnwatchMemoryRange(base_watch_handle_);
++    WatchCallback(global_lock, false);
++  }
++  if (mips && !mips_outdated_) {
++    texture_cache().shared_memory().UnwatchMemoryRange(mips_watch_handle_);
++    WatchCallback(global_lock, true);
++  }
++}
++
+ void TextureCache::Texture::MarkAsUsed() {
+   if (!in_usage_list_) {
+     return;
+@@ -911,6 +927,7 @@
+     pending_range_pairs[i] = std::make_pair(pending_ranges[i].start, pending_ranges[i].length);
+   }
+   if (!shared_memory().RequestRanges(pending_range_pairs, pending_range_count)) {
++    AbandonTextureLoad(pending_load);
+     return false;
+   }
+ 

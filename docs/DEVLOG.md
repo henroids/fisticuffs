@@ -26,6 +26,23 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 68
+
+- **Build 67 didn't help** (owner: "Not fixed"): dotted patches on Mike Tyson's back and shoulder again, the fourth damaged game in a row on the Duo (canvas, skin and trunks, orange head, skin). Its graphics
+  engine is build 54's, byte for byte, and build 48's patches. So build 60's saving wasn't the cause, or not the only one. Nor was the clean-up of 62: the good fight of December 25 had the same app and
+  the same game pack file.
+- **What the pictures say:** only the small versions of a texture are wrong, those for a distance. The canvas goes black at one fixed distance. The sharp triangles on the skin are where the graphics chip changes from one version to another.
+  So the engine had kept what was in that memory before.
+- **The fault** is in ReXGlue's texture cache, not in our patches. A texture was copied from the game's memory and entered as watched after that. The first write to a protected page ends the protection of
+  up to 256 KB around it. If that happened between the two, the texture stayed old, and with the protection gone no later write was noticed either. While a fight loads, several threads write at once.
+- **Repair** (`watch-before-load.patch`): entered first, copied then. A write in between has the texture loaded again by the next draw. A load that fails takes the entry back. Which versions are old is also
+  read together with marking them as current; before, a change to the small ones could be ticked off while only the big one was loaded.
+- **Tested here** with ReXGlue's own memory and texture code, plain memory for the graphics chip, and four threads writing to 60 textures. Counted: textures still wrong after the writing had stopped.
+  Before, of 12,540 textures checked: 691 with wrong small versions, 517 with a wrong large one (some with both). With several threads on the same pages, of 17,460: 1,061 and 795. After: none of 135,420. Every tenth load made to fail: none of 11,280.
+- **Not proven:** that this is what happened on the Duo. The test shows that the fault exists and does this kind of damage, not how often in the game.
+- Looked at and left alone: the recovery step in `Memory::AccessViolationCallback` makes a page writable after giving the lock back. In theory a watch can be lost there; no test showed it.
+- The game pack of build 62 stays valid.
+
 ## Build 67
 
 - **Two damaged pictures on the Duo in build 66,** in two games in a row (owner, with screenshots): the ring's canvas was striped from some distance on, and after a restart Mike Tyson's skin had
@@ -33,7 +50,7 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
 - **What it isn't:** the logo or the clean-up of 62. `librexgpu-xenos.so` is the same file, byte for byte, in the released builds 60, 61, 62, 65 and 66. The new game pack only writes more to the log.
 - **What is left:** `refresh-when-needed.patch` (58, always on since 60), the only difference between the graphics engine of 54 and of 66. It kept shapes between frames instead of looking through all
   of them. In both games it was at work, off and on, before the pictures were taken. The way from it to the damage isn't found: no `[FNC-WATCH]` line about a missed write, and for textures nothing should have changed.
-- **So it is out.** The patches are those of 54 and 56 again. It costs the 4% (Duo) and 1 to 3% (Thor) that it saved. The missing boxers after a rematch (61) came in its time, too.
+- **So it is out.** (Build 68: it wasn't the cause.) The patches are those of 54 and 56 again. It costs the 4% (Duo) and 1 to 3% (Thor) that it saved. The missing boxers after a rematch (61) came in its time, too.
 - If a picture is damaged in 67 as well: a write between a texture's upload and the start of its watch is missed (`CommitPreparedTextureLoad` in ReXGlue's texture cache, not ours).
 
 ## Build 66

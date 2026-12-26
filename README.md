@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="Fisticuffs logo: a boxing glove in white scoreboard bulbs on purple">
+  <img src="docs/icon.png" width="128" alt="Fisticuffs logo: a boxing glove in white dots on purple">
 </p>
 
 <h1 align="center">Fisticuffs</h1>
@@ -174,7 +174,8 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 61 | **Logs are only sent with the button,** never by themselves. The game itself is build 60's | Duo: 29.9 FPS at 280% with the profiler off |
 | 62 | **Clean-up, with a new game pack:** the log says where the boxers are, and a device that refuses to tell its graphics load is asked only once. The controller change of build 60 and the second way to 60 Hz are gone: neither helped | Thor: 29.9 FPS and never below, 224%, 14.6 ms. Duo: the new game pack works. 29.9 FPS, 300%, 6 short sound breaks a minute. Sony: 29.9 FPS for 15 minutes, 265%; in the next session, on the warm phone, down to 13 FPS at times |
 | 63 | **A new logo:** one boxing glove instead of the pair, in amber. The game itself is build 62's | Never published; replaced by 64 |
-| 64 | **The new logo in white on purple,** on the icon and the home screen. The game itself is build 62's | Not tried yet |
+| 64 | **The new logo in white on purple,** with a shine on every bulb | Never published; replaced by 65 |
+| 65 | **The new logo:** one boxing glove in solid white dots on purple, on the icon and the home screen. The game itself is build 62's | Not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

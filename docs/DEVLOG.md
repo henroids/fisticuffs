@@ -26,6 +26,11 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 65
+
+- **The logo's dots are solid** (owner: "make sure to dots are completely filled in and solid"): flat white, no shine, no glow. He chose white over `#161A1D`, which was hard to see on the purple as a small icon.
+- Builds 63 and 64 were stopped before they were published.
+
 ## Build 64
 
 - **The logo in white bulbs on purple** (`#5A3C6E`). The owner saw the icon for themed launchers in a check picture and chose it: "use this version", "update the logo everywhere".

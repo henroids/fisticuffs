@@ -1,0 +1,180 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Fisticuffs Setup" Width="960" Height="660" WindowStyle="None" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen" Background="#060805" UseLayoutRounding="True">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Line" Color="#2E3524"/>
+    <SolidColorBrush x:Key="Panel" Color="#0B0F09"/>
+    <SolidColorBrush x:Key="Surface" Color="#141A10"/>
+    <SolidColorBrush x:Key="Text" Color="#E6EEC6"/>
+    <SolidColorBrush x:Key="Muted" Color="#8A937A"/>
+    <SolidColorBrush x:Key="Gold" Color="#E9A93F"/>
+    <SolidColorBrush x:Key="Mint" Color="#BFF2CC"/>
+    <SolidColorBrush x:Key="Lavender" Color="#D9D4F5"/>
+    <SolidColorBrush x:Key="Board" Color="#060805"/>
+    <SolidColorBrush x:Key="Strip" Color="#5A59A6"/>
+    <SolidColorBrush x:Key="OnStrip" Color="#F4F2FF"/>
+    <DrawingBrush x:Key="Bulbs" TileMode="Tile" Viewport="0,0,6,6" ViewportUnits="Absolute" Viewbox="0,0,6,6" ViewboxUnits="Absolute">
+      <DrawingBrush.Drawing>
+        <DrawingGroup>
+          <GeometryDrawing Brush="#060805"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,6,6"/></GeometryDrawing.Geometry></GeometryDrawing>
+          <GeometryDrawing Brush="#141912"><GeometryDrawing.Geometry><EllipseGeometry Center="3,3" RadiusX="2.3" RadiusY="2.3"/></GeometryDrawing.Geometry></GeometryDrawing>
+        </DrawingGroup>
+      </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!-- A square button. -->
+    <Style x:Key="Flat" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="Background" Value="{StaticResource Surface}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="FontFamily" Value="{DynamicResource Pixel}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Frame" Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource Flat}">
+      <Setter Property="Background" Value="{StaticResource Mint}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Mint}"/>
+      <Setter Property="Foreground" Value="{StaticResource Board}"/>
+      <Setter Property="FontSize" Value="19"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="White"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Background" Value="White"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="Corner" TargetType="Button" BasedOn="{StaticResource Flat}">
+      <Setter Property="Background" Value="{StaticResource Panel}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Cursor" Value="Arrow"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="StripButton" TargetType="Button" BasedOn="{StaticResource Flat}">
+      <Setter Property="Background" Value="{StaticResource Strip}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Strip}"/>
+      <Setter Property="Foreground" Value="{StaticResource OnStrip}"/>
+      <Setter Property="FontFamily" Value="Segoe UI"/>
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="Width" Value="46"/>
+    </Style>
+  </Window.Resources>
+
+  <Viewbox Stretch="Uniform">
+    <Grid Width="960" Height="660" Background="{StaticResource Bulbs}" TextElement.Foreground="{StaticResource Text}"
+          TextElement.FontFamily="{DynamicResource Body}" TextElement.FontSize="15">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="44"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+
+      <DockPanel x:Name="Strip" Background="{StaticResource Strip}" LastChildFill="True">
+        <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource StripButton}" Content="&#x2715;" AutomationProperties.Name="Close"/>
+        <Button x:Name="MinimizeButton" DockPanel.Dock="Right" Style="{StaticResource StripButton}" Content="&#x2013;" AutomationProperties.Name="Minimize"/>
+        <TextBlock x:Name="StripTitle" Margin="16,0,0,0" VerticalAlignment="Center" FontFamily="{DynamicResource Pixel}" FontSize="19"
+                   Foreground="{StaticResource OnStrip}"/>
+      </DockPanel>
+
+      <Grid Grid.Row="1" Margin="22,18">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="14"/>
+          <RowDefinition Height="92"/>
+          <RowDefinition Height="14"/>
+          <RowDefinition Height="56"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="206"/>
+          <ColumnDefinition Width="14"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="14"/>
+          <ColumnDefinition Width="206"/>
+        </Grid.ColumnDefinitions>
+
+        <Button x:Name="DiscCorner" Style="{StaticResource Corner}">
+          <DockPanel>
+            <Rectangle DockPanel.Dock="Top" Height="6" Fill="{StaticResource Mint}"/>
+            <StackPanel VerticalAlignment="Center" Margin="8,0">
+              <Grid Width="108" Height="144">
+                <Path x:Name="DiscGlove" Fill="{StaticResource Line}"/>
+                <Path x:Name="DiscLit" Fill="{StaticResource Mint}"/>
+              </Grid>
+              <TextBlock x:Name="DiscLabel" Margin="0,16,0,0" HorizontalAlignment="Center" FontFamily="{DynamicResource Pixel}" Foreground="{StaticResource Muted}"/>
+              <TextBlock x:Name="DiscValue" Margin="0,6,0,0" HorizontalAlignment="Center" FontFamily="{DynamicResource Led}" FontSize="32" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="DiscNote" HorizontalAlignment="Center" TextAlignment="Center" FontFamily="{DynamicResource Body}" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
+            </StackPanel>
+          </DockPanel>
+        </Button>
+
+        <Border Grid.Column="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="2">
+          <Grid>
+            <StackPanel x:Name="ClockView" VerticalAlignment="Center" Margin="22,8">
+              <TextBlock x:Name="ClockLabel" HorizontalAlignment="Center" FontFamily="{DynamicResource Pixel}" FontSize="17" Foreground="{StaticResource Gold}"/>
+              <TextBlock x:Name="ClockBig" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontFamily="{DynamicResource Led}"
+                         Foreground="{StaticResource Gold}" LineStackingStrategy="BlockLineHeight"/>
+              <TextBlock x:Name="ClockLine" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontFamily="{DynamicResource Led}" FontSize="36"/>
+              <TextBlock x:Name="ClockNote" Margin="0,8,0,0" MaxWidth="410" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                         LineHeight="21" Foreground="{StaticResource Muted}"/>
+              <StackPanel x:Name="Choices" Margin="0,12,0,0" Visibility="Collapsed">
+                <Button x:Name="CopyChoice" Style="{StaticResource Flat}" Height="42" Margin="0,0,0,8"/>
+                <Button x:Name="MoveChoice" Style="{StaticResource Flat}" Height="42" Margin="0,0,0,8"/>
+                <Button x:Name="NoneChoice" Style="{StaticResource Flat}" Height="42"/>
+              </StackPanel>
+            </StackPanel>
+            <TextBox x:Name="LogView" Visibility="Collapsed" IsReadOnly="True" BorderThickness="0" Padding="10" Background="{StaticResource Panel}"
+                     Foreground="{StaticResource Text}" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+          </Grid>
+        </Border>
+
+        <Button x:Name="UpdateCorner" Grid.Column="4" Style="{StaticResource Corner}">
+          <DockPanel>
+            <Rectangle DockPanel.Dock="Top" Height="6" Fill="{StaticResource Lavender}"/>
+            <StackPanel VerticalAlignment="Center" Margin="8,0">
+              <Grid Width="108" Height="144">
+                <Path x:Name="UpdateGlove" Fill="{StaticResource Line}"/>
+                <Path x:Name="UpdateLit" Fill="{StaticResource Lavender}"/>
+              </Grid>
+              <TextBlock x:Name="UpdateLabel" Margin="0,16,0,0" HorizontalAlignment="Center" FontFamily="{DynamicResource Pixel}" Foreground="{StaticResource Muted}"/>
+              <TextBlock x:Name="UpdateValue" Margin="0,6,0,0" HorizontalAlignment="Center" FontFamily="{DynamicResource Led}" FontSize="32" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="UpdateNote" HorizontalAlignment="Center" TextAlignment="Center" FontFamily="{DynamicResource Body}" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
+            </StackPanel>
+          </DockPanel>
+        </Button>
+
+        <UniformGrid x:Name="Rounds" Grid.Row="2" Grid.ColumnSpan="5" Rows="1" Margin="-4,0"/>
+
+        <Grid Grid.Row="4" Grid.ColumnSpan="5">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="10"/>
+            <ColumnDefinition Width="200"/>
+            <ColumnDefinition Width="10"/>
+            <ColumnDefinition Width="150"/>
+          </Grid.ColumnDefinitions>
+          <Button x:Name="MainButton" Style="{StaticResource Primary}" IsDefault="True"/>
+          <Button x:Name="FolderButton" Grid.Column="2" Style="{StaticResource Flat}"/>
+          <Button x:Name="LogButton" Grid.Column="4" Style="{StaticResource Flat}"/>
+        </Grid>
+      </Grid>
+    </Grid>
+  </Viewbox>
+</Window>

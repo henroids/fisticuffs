@@ -26,6 +26,16 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Fisticuffs Setup
+
+- **An installer for Windows** (December 26; owner: "were gonna need one of these", with a guide from the Sunflower Seeds project; written new here, as that one is GPL). The owner chose
+  "fight night" of two looks: the two files are the corners, the steps are six rounds. No new build: the app and the game pack are the same.
+- **The owner's ideas:** one folder with everything for the device, the drivers too; a question whether the disc image is copied, moved or left out; and the gloves that fill
+  with light from the bottom up.
+- **Found by the test on Windows:** the part that moves the disc image went on after an error. To another drive that could have deleted the original without a copy. It stops
+  at the first error now, and the test holds the file in use, and takes the target away, to see that the original stays.
+- **Open:** a whole run with a real game on a real PC, and the installation of Ubuntu.
+
 ## Build 62
 
 The last build that is planned. The app and the game pack are both new, but either works with the other's previous version (same `abi`).

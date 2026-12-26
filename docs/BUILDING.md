@@ -10,6 +10,21 @@ built in different places:
 
 The app checks that a pack was built against the same SDK headers (`scripts/pack-ids.sh`).
 
+## Fisticuffs Setup
+
+`Fisticuffs-Setup.cmd` is one file: a few lines for `cmd` that start the PowerShell in the rest of it, with the fonts inside. **Don't edit it.** Edit
+`scripts/installer/` and run `python3 scripts/build_installer.py`; GitHub refuses a file that isn't up to date.
+
+| File | What it does |
+|---|---|
+| `scripts/installer/window.ps1`, `scripts/installer/window.xaml` | The window: what it does, and how it looks. Windows PowerShell 5.1 and WPF, which every Windows has |
+| `scripts/installer/make-game-pack.sh` | The part in Ubuntu: packages (as root, so no password is asked for), the project, `build.sh`, and the folder. Reports in lines that start with `##` |
+| `scripts/packages.txt` | The packages the build needs, for `build.sh` and the window |
+| `tests/installer_ubuntu.sh` | The Ubuntu part with stand-ins, with every push |
+| `tests/installer_windows.ps1` | The window on a real Windows (`.github/workflows/installer.yml`), and a picture of every state. Try on the branch `installer-check` first; delete it afterwards |
+
+The two drivers are downloaded from their makers and compared with the SHA-256 in `make-game-pack.sh`. A new driver needs a new line there.
+
 ## The game pack
 
 On Ubuntu 24.04, or Windows 11 with WSL2 (`wsl --install -d Ubuntu-24.04` in an administrator

@@ -23,7 +23,8 @@
 > [How this was made](#how-this-was-made) and [Credits](#credits-and-license).
 
 > [!TIP]
-> **New here? Start with [the step-by-step install guide](docs/INSTALL.md).** It goes from an empty PC to the first fight.
+> **New here? [Fisticuffs Setup](docs/INSTALL.md#the-easy-way-fisticuffs-setup) does the PC's part for you on Windows:** one file to double-click.
+> [The install guide](docs/INSTALL.md) goes from an empty PC to the first fight. Something doesn't work? [Report it](#reporting-problems).
 
 ## Contents
 - [What it adds](#what-it-adds)
@@ -172,8 +173,9 @@ Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 - **A device:** Android 13 or newer, ARM64, with Vulkan. Tested on Adreno 740 and 722, with built-in
   controls.
 - **A GPU driver:** a Turnip package. On the AYN Thor and the Sony Xperia 1 V (both Snapdragon 8 Gen 2), Gen8 V39. On the Retroid Pocket Duo,
-  Turnip Duo v5.1 was the fastest of three. The Thor's is from
-  [StevenMXZ/Adreno-Tools-Drivers](https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases).
+  Turnip Duo v5.1 was the fastest of three. They are from
+  [StevenMXZ](https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/tag/v39) and
+  [sherft2607](https://github.com/sherft2607/turnip-adreno722-duo/releases/tag/5.1); Fisticuffs Setup downloads both.
 - **A PC, once, for the game pack:** Windows 11 with WSL2 (Ubuntu 24.04) or Ubuntu 24.04, about
   30 GB of free disk space and 16 GB of memory (8 can do).
 
@@ -203,7 +205,12 @@ trimmed XISO of the same disc give different hashes). If yours differs, check
 
 ### 1. Make the game pack on your PC
 
-In Ubuntu, with the path of your own ISO (`C:\Games\FNC.iso` is `/mnt/c/Games/FNC.iso`):
+**On Windows:** open [`Fisticuffs-Setup.cmd`](Fisticuffs-Setup.cmd), click **Download raw file** (the arrow at the top right of the file), and double-click it.
+It asks for your disc image and title update 2, installs Ubuntu inside Windows if it is missing, makes the game pack, and fills one folder with everything
+your device needs: the app, the game pack, the drivers and, if you like, your disc image. Copy that folder to the device.
+[What it looks like, step by step](docs/INSTALL.md#the-easy-way-fisticuffs-setup).
+
+**By hand,** in Ubuntu, with the path of your own ISO (`C:\Games\FNC.iso` is `/mnt/c/Games/FNC.iso`):
 
 ```sh
 git clone https://github.com/henroids/fisticuffs && cd fisticuffs
@@ -361,6 +368,7 @@ The code wasn't reviewed by an experienced developer; read it with that in mind.
 | `project/` | The game's side: hooks into the recompiled code, camera, unlocked fighters, performance log |
 | `config/` | What the recompiler has to know about the game |
 | `patches/` | Changes to the SDK: upstream's, and this fork's in `patches/fisticuffs/`; `patches/series` is the order |
+| `Fisticuffs-Setup.cmd` | The installer for Windows. Made from `scripts/installer/` by `scripts/build_installer.py` |
 | `scripts/` | `build.sh` makes the game pack; `build-android.sh` is shared with the app's build on GitHub |
 | `tools/` | Disc extractor, title update reader, logo sizes, and `check_repo.py`, which keeps the repository clean |
 | `tests/` | Tests of the app's own code, run on a computer by GitHub with every push |

@@ -91,7 +91,7 @@ The Android version (`scripts/build-android.sh`, `android/`) additionally uses:
 | [lsfg-vk-android](https://github.com/GameNative/lsfg-vk-android) 1.0.x by GameNative, a port of [lsfg-vk](https://lsfg-vk.dev) 1.0 by PancakeTAS | MIT | Frame generation: the frame generator and the shader extraction, fetched during the build (pinned to `v1.0.6-android`) and compiled into `libmain.so`. Later lsfg-vk versions are not MIT and are not used |
 | [DXVK](https://github.com/doitsujin/dxvk) DXBC translator, as packaged by lsfg-vk (`dxbc`) | Zlib | Translates the shaders read from the player's Lossless.dll to SPIR-V; compiled into `libmain.so` |
 | [pe-parse](https://github.com/trailofbits/pe-parse) by Trail of Bits | MIT | Reads the player's Lossless.dll; compiled into `libmain.so` |
-| [Silkscreen](https://github.com/googlefonts/silkscreen), [VT323](https://fonts.google.com/specimen/VT323) and [Space Grotesk](https://github.com/floriankarsten/space-grotesk) fonts | OFL-1.1 (texts in `android/app/src/main/assets/fonts/`) | The launcher's lettering, shipped in the APK |
+| [Silkscreen](https://github.com/googlefonts/silkscreen), [VT323](https://fonts.google.com/specimen/VT323) and [Space Grotesk](https://github.com/floriankarsten/space-grotesk) fonts | OFL-1.1 (texts in `android/app/src/main/assets/fonts/`) | The lettering of the launcher (in the APK) and, cut down and renamed, of `Fisticuffs-Setup.cmd` |
 | [volk](https://github.com/zeux/volk) by Arseny Kapoulkine | MIT | Vulkan function loading for the frame generator; compiled into `libmain.so` |
 
 ## Lossless Scaling

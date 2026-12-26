@@ -17,7 +17,7 @@ files = [Path(f) for f in subprocess.run(
     ["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=ROOT, check=True,
     capture_output=True, text=True).stdout.split("\n") if f and (ROOT / f).is_file()]
 TEXT = {".java", ".cpp", ".h", ".py", ".sh", ".md", ".yml", ".gradle", ".xml", ".toml", ".txt",
-        ".patch", ".properties", ""}
+        ".patch", ".properties", ".ps1", ".xaml", ""}
 text = {f: (ROOT / f).read_text(errors="replace") for f in files if f.suffix in TEXT}
 UPSTREAM = {f for f in text if f.suffix == ".patch" and f.parent.name == "patches"}
 
@@ -80,7 +80,7 @@ sources = "\n".join(t for f, t in text.items() if f.suffix in {".java", ".xml"})
 for f in files:
     if res in f.parents and f.parent.name != "values" and count(f.name.split(".")[0], references) < 1:
         problems.append(f"{f}: unused resource")
-    if f.parent.name == "fonts" and f.suffix == ".ttf" and f.name not in sources:
+    if f.parent.name == "fonts" and "assets" in f.parts and f.suffix == ".ttf" and f.name not in sources:
         problems.append(f"{f}: unused font")
 
 # --- Scripts and tools that no other file mentions.

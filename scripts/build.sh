@@ -7,6 +7,9 @@
 #   bash scripts/build.sh                                            # every time after
 #   bash scripts/build.sh app            # the app instead, signed with your own key
 #
+# On Windows, Fisticuffs-Setup.cmd does all this from a window. It sets FNC_SETUP=1, keeps
+# the log itself and takes the game pack from dist/.
+#
 # The game pack also needs your title update 2: TU_12K228L_000000C000000.00000000000G3 or a .zip with
 # it, in your Windows Downloads folder or in dist/. Only the first time.
 #
@@ -39,6 +42,7 @@ downloads() {
 finish() {
     local code=$? folder
     [ "$code" -eq 0 ] && return
+    [ -z "${FNC_SETUP:-}" ] || return
     printf '\n!!! BUILD FAILED. Nothing new was made.\n'
     sleep 1   # let tee write the end of the log
     if folder="$(downloads)" && cp "$LOG" "$folder/fisticuffs-build-log.txt"; then
@@ -85,9 +89,7 @@ echo "Fisticuffs build $(cat "$ROOT/FISTICUFFS_BUILD") ($(git -C "$ROOT" log -1 
 step "1 Build tools"
 # The X11 and Wayland headers are for the SDK's own Linux build, which provides the
 # recompiler. clang must be 19 or newer; Ubuntu 24.04's plain "clang" is 18.
-packages=(git python3 curl zip unzip rsync cmake ninja-build clang-19 pkg-config openjdk-17-jdk-headless
-    libx11-dev libx11-xcb-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev
-    libxtst-dev libxkbcommon-dev libwayland-dev)
+read -r -d '' -a packages < "$ROOT/scripts/packages.txt" || true
 missing=()
 for package in "${packages[@]}"; do
     [ "$(dpkg-query -W -f='${Status}' "$package" 2> /dev/null)" = "install ok installed" ] ||
@@ -186,7 +188,9 @@ step "5/5 The game pack"
 "$ROOT/scripts/build-android.sh" pack
 
 step "Done"
-if folder="$(downloads)" && cp "$ROOT/dist/Fisticuffs-game.zip" "$folder/Fisticuffs-game.zip"; then
+if [ -n "${FNC_SETUP:-}" ]; then
+    echo "The game pack is $ROOT/dist/Fisticuffs-game.zip"
+elif folder="$(downloads)" && cp "$ROOT/dist/Fisticuffs-game.zip" "$folder/Fisticuffs-game.zip"; then
     echo "Fisticuffs-game.zip is in your Windows Downloads folder. Copy it to the device, open"
     echo "Fisticuffs there and select it (Settings > Game pack if you had one before)."
 else

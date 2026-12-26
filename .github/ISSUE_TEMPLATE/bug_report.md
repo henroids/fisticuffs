@@ -18,7 +18,7 @@ about: Something doesn't work or looks wrong
 
 **Screenshot:**
 
-**Logs:** attach the zip from *Settings > Export logs to a file*, or for the PC build
-`fisticuffs-build-log.txt`.
+**Logs:** attach the zip from *Settings > Export logs to a file*, or for the PC's part
+(Fisticuffs Setup or the build by hand) `fisticuffs-build-log.txt` from Downloads.
 
 > Please don't attach or link ISOs, game packs or any other game files.

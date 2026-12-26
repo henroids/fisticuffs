@@ -1,13 +1,14 @@
 # Installing Fisticuffs, step by step
 
-From nothing to a running game. You don't need to be a programmer: on the PC you copy a few lines into a
-window and wait. Plan an evening for the first time. Most of it is the PC working by itself.
+From nothing to a running game. You don't need to be a programmer: on Windows one file does the PC's part, and
+you wait. Plan an evening for the first time. Most of it is the PC working by itself.
 
 **Fisticuffs comes without the game.** No game code, data or files are in this repository or in the app, and there are
 no links to any. You bring your own copy, and your PC makes the rest from it, for your own device.
 
 - [How it fits together](#how-it-fits-together)
 - [1. What you need](#1-what-you-need)
+- [The easy way: Fisticuffs Setup](#the-easy-way-fisticuffs-setup) (Windows; instead of steps 2 to 5)
 - [2. Check your game files](#2-check-your-game-files)
 - [3. Get the PC ready](#3-get-the-pc-ready)
 - [4. Make the game pack](#4-make-the-game-pack)
@@ -78,9 +79,55 @@ Get the package for your chip and don't unpack the `.zip`:
 | Device | Driver used in the tests |
 |---|---|
 | AYN Thor, Sony Xperia 1 V, others with Adreno 740 | **Turnip Gen8 V39**, from [StevenMXZ/Adreno-Tools-Drivers](https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases) |
-| Retroid Pocket Duo (Adreno 722) | **Turnip Duo v5.1**. Gen8 V39 works too, a little slower |
+| Retroid Pocket Duo (Adreno 722) | **Turnip Duo v5.1**, from [sherft2607/turnip-adreno722-duo](https://github.com/sherft2607/turnip-adreno722-duo/releases/tag/5.1). Gen8 V39 works too, a little slower |
 
 Another chip: try the system's own driver first, then a Turnip made for your Adreno number.
+
+## The easy way: Fisticuffs Setup
+
+For Windows. It does steps 2 to 5 from a window. You only need your disc image and title update 2.
+
+![Fisticuffs Setup at work: round 3 of 6, 62%, with two gloves that fill up with light](setup.jpg)
+
+1. **Get it:** open [`Fisticuffs-Setup.cmd`](../Fisticuffs-Setup.cmd) and click **Download raw file**, the arrow at the top right of the file.
+2. **Double-click it.** Windows warns about a file from the internet whose maker it doesn't know. Click **Run**, or **More info** and **Run anyway**.
+   You can read the file first: it is plain text, and its sources are in `scripts/installer/`.
+3. **Is Ubuntu missing?** The game pack is made in Ubuntu, a system that runs inside Windows.
+   - **Prepare Windows:** say **Yes** when Windows asks for permission. Then restart the PC and open the file again.
+   - **Install Ubuntu:** a black window opens. Type a new **user name** (small letters, no spaces) and a **password**, twice. Nothing shows while you type the
+     password. When a line ends in `$`, close the black window.
+4. **Pick your files:** click **Game disc** and choose your `.iso`. If title update 2 is in your Downloads folder, it is found by itself; if not, click its corner.
+   A glove lights up for each file.
+5. **Make the game pack.** It asks one question: your device needs the disc image once, too. Should it be in the folder?
+
+   | Choice | What happens to your `.iso` |
+   |---|---|
+   | **Copy it** | It is in the folder and also stays where it is. On the same drive that takes no extra space |
+   | **Move it** | It is in the folder only |
+   | **Leave it out** | Nothing. Copy it to the device yourself |
+
+6. **Wait.** One to a few hours the first time, in six rounds. The gloves fill up with light from the wrist to the top; when they are full, it is done. You can use the
+   PC, and it doesn't go to sleep. **Stop for now** is safe: the next time it goes on with what is finished.
+7. **Ready to copy:** click **Open the folder**. `Fisticuffs for your device`, in Downloads, has everything:
+
+   | In the folder | |
+   |---|---|
+   | `Fisticuffs-<build>.apk` | The app |
+   | `Fisticuffs-game.zip` | The game pack |
+   | `Driver` | The two drivers of the tests, one for Adreno 740 (AYN Thor) and one for Adreno 722 (Retroid Pocket Duo) |
+   | your `.iso` | Unless you left it out |
+   | `Read me first.txt` | What to do on the device |
+
+   Copy the whole folder to the device ([with a cable or a memory card](#5-copy-the-files-to-your-device)) and go on with [step 6](#6-set-up-the-app).
+
+It downloads the build tools, the app and the drivers, and accepts Google's [Android SDK licences](https://developer.android.com/studio/terms) for you. Nothing of yours is
+uploaded, and nothing is deleted. If it stops, the window says why, and `fisticuffs-build-log.txt` in Downloads has the rest.
+
+**For a newer game pack** open it again. It remembers the game, so it needs no files.
+
+> [!NOTE]
+> Tested so far: the window on a Windows computer of GitHub, and its Ubuntu part, both with stand-ins for the long build. A whole game pack made with it is still to come.
+> The way by hand, from here on, is the one that was used for all tests.
 
 ## 2. Check your game files
 
@@ -164,7 +211,7 @@ It says `BUILD FAILED`? See [When something goes wrong](#when-something-goes-wro
 
 ## 5. Copy the files to your device
 
-You need four files on it:
+With Fisticuffs Setup they are all in one folder. Otherwise you need four files on it:
 
 - [ ] `Fisticuffs-<build>.apk`, the newest from [Releases](https://github.com/henroids/fisticuffs/releases). You can also download it on the device itself.
 - [ ] `Fisticuffs-game.zip`, from your Downloads folder

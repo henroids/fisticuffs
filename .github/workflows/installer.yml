@@ -1,0 +1,21 @@
+# Fisticuffs Setup on a real Windows: tests/installer_windows.ps1. Trials go to the branch
+# installer-check, where a failure sends no mail.
+name: Installer
+
+on:
+  push:
+    branches: [main, installer-check]
+    paths: [Fisticuffs-Setup.cmd, scripts/installer/**, tests/installer_windows.ps1, .github/workflows/installer.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    continue-on-error: ${{ github.ref_name != 'main' }}
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: ./tests/installer_windows.ps1

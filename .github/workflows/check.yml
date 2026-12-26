@@ -1,7 +1,10 @@
 # The repository is clean (tools/check_repo.py) and the app's own code works (tests/).
 name: Check
 
-on: [push, pull_request]
+on:
+  push:
+    branches-ignore: [installer-check]
+  pull_request:
 
 permissions:
   contents: read
@@ -14,3 +17,5 @@ jobs:
       - run: python3 tools/check_repo.py
       - run: sudo apt-get update && sudo apt-get install -y libandroid-json-java
       - run: bash tests/run.sh
+      - run: python3 scripts/build_installer.py --check
+      - run: sudo bash tests/installer_ubuntu.sh

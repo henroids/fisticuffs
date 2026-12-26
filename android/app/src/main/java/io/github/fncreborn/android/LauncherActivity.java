@@ -182,7 +182,7 @@ public class LauncherActivity extends Activity {
         LinearLayout card = Ui.panel(this, home);
         card.setOrientation(LinearLayout.HORIZONTAL);
         ImageView art = new ImageView(this);
-        art.setImageResource(R.drawable.glove_pair);
+        art.setImageResource(R.drawable.logo);
         int artSize = Ui.dp(this, 168);
         card.addView(art, new LinearLayout.LayoutParams(artSize, artSize));
         LinearLayout main = new LinearLayout(this);

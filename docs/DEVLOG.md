@@ -26,6 +26,12 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 63
+
+- **A new logo** (owner: "make it the new logo, and dont fill in the gap"): the glove of Fisticuffs Setup's right corner, 18 by 24 bulbs, in the amber of the old one. The bulb missing at the top right of the
+  cuff is meant to be missing. `tools/logo/logo.png` is the source; `make_logo.py` makes the icon, the home screen's picture and the README's badge from it.
+- Nothing else changed: the game pack of build 62 stays valid.
+
 ## Fisticuffs Setup
 
 - **An installer for Windows** (December 26; owner: "were gonna need one of these", with a guide from the Sunflower Seeds project; written new here, as that one is GPL). The owner chose

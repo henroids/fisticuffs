@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="Fisticuffs logo: a pair of boxing gloves in amber scoreboard bulbs">
+  <img src="docs/icon.png" width="128" alt="Fisticuffs logo: a boxing glove in amber scoreboard bulbs">
 </p>
 
 <h1 align="center">Fisticuffs</h1>
@@ -173,6 +173,7 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 60 | **Less work for the processor:** shapes stay with the graphics chip from one picture to the next (test A of build 58, now always on), and the main thread isn't woken for the controller any more. Test B and the test button are gone | Duo: runs, but the controller change saved nothing |
 | 61 | **Logs are only sent with the button,** never by themselves. The game itself is build 60's | Duo: 29.9 FPS at 280% with the profiler off |
 | 62 | **Clean-up, with a new game pack:** the log says where the boxers are, and a device that refuses to tell its graphics load is asked only once. The controller change of build 60 and the second way to 60 Hz are gone: neither helped | Thor: 29.9 FPS and never below, 224%, 14.6 ms. Duo: the new game pack works. 29.9 FPS, 300%, 6 short sound breaks a minute. Sony: 29.9 FPS for 15 minutes, 265%; in the next session, on the warm phone, down to 13 FPS at times |
+| 63 | **A new logo:** one boxing glove instead of the pair, on the icon and the home screen. The game itself is build 62's | Not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -337,7 +338,7 @@ Seen on the test devices, or not finished:
 - **bjarnimaron** worked out title update 2 and how the game locks its fighters, in FNCReborn-TU2.
 - **Claude** wrote what this fork adds: the split into app and game pack, updates and logs, the
   scoreboard launcher, the build scripts and the performance work.
-- **I** set the direction, made the gloves of the logo, test every build on my own devices, report what I see
+- **I** set the direction, made the glove of the logo, test every build on my own devices, report what I see
   and decide what ships.
 
 The code wasn't reviewed by an experienced developer; read it with that in mind.

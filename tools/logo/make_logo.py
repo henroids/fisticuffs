@@ -1,4 +1,4 @@
-"""Makes every size of the app icon from one square picture, tools/logo/logo.png.
+"""Makes every size of the app icon, and the home screen's picture, from one square picture, tools/logo/logo.png.
 
 Usage: python3 tools/logo/make_logo.py        (needs Pillow and NumPy)
 
@@ -32,6 +32,11 @@ for density, side in {'mdpi': 108, 'hdpi': 162, 'xhdpi': 216, 'xxhdpi': 324, 'xx
     alpha = (255 * np.clip(distance / max(distance.max(), 1), 0, 1)).astype('uint8')
     white = Image.new('L', (side, side), 255)
     Image.merge('RGBA', [white] * 3 + [Image.fromarray(alpha)]).save(folder / 'ic_launcher_monochrome.png')
+
+# The picture on the home screen: the same with less of the background around it.
+edge = logo.width // 11
+logo.crop((edge, edge, logo.width - edge, logo.height - edge)).resize((640, 640), Image.LANCZOS).save(
+    RES / 'drawable-nodpi/logo.png')
 
 # The README's round badge.
 badge = logo.resize((512, 512), Image.LANCZOS).convert('RGBA')

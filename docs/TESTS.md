@@ -338,7 +338,7 @@ By the owner, on the devices:
 | A full match looked good to the end (Duo) | 45 | Works |
 | An orange head (Duo) | 50 | Same kind of damage as in 66 to 68. The change taken out in 51 was probably not the cause |
 | Heads fine with test A (Duo) | 58 | On for all since 60 |
-| Stripes on the canvas, patches on a boxer's skin and trunks, an orange head (Duo) | 66, 67, 68 | All four fights with 66 and 67, one of four with 68. Repairs in 68 and 69 |
+| Stripes on the canvas, patches on a boxer's skin and trunks, an orange head (Duo) | 66 to 69 | All four fights with 66 and 67, one of four with 68, the first with 69. Repairs in 68 and 69 were for other faults. 70 is not yet tried |
 | No boxers and no ropes after a rematch (Duo) | 61 | Once. Cause not known. A rematch with build 62 was fine |
 
 ## Not tested

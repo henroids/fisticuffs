@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 68: build 54's graphics engine with repairs for damaged textures (`watch-before-load`, `memory-taken-again`, `copies-are-writes`, `texture-check`), and a request for 60 Hz; the numbers are build 62's, with 1 to 4% less load than now):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 224% of a core,
+**Status (build 68: build 54's graphics engine with repairs for damaged textures (`watch-before-load`, `memory-taken-again`, `copies-are-writes`, `texture-check`, `one-after-another`, `picture-check`), and a request for 60 Hz; the numbers are build 62's, with 1 to 4% less load than now):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 224% of a core,
 Duo 24.5 ms (build 54) and 300%, Sony 265%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
@@ -28,7 +28,7 @@ Duo 24.5 ms (build 54) and 300%, Sony 265%. All numbers: `docs/TESTS.md`. Steps 
 | Stutters | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
 | Graphics work | Copies, moves, clears and the three strips are done (`docs/PERFORMANCE.md`). What remains: an own renderer (5.4) |
 | Processor | The job threads spend a third of their time in the system's sleep and wake calls. Keeping shapes (58 to 66) or everything (50) between frames saved only 1 to 4%. It was blamed for damaged pictures, wrongly as far as 58 to 66 go (67 had them without it). Not worth trying again. Waking one thread instead of all saved nothing in the game |
-| **Damaged pictures (Duo; 33, 50, 66, 67, 68)** | Canvas, skin and trunks, orange heads: one fault. Only the small versions of textures. 68 (`watch-before-load.patch`): 1 bad fight of 4. 69 adds `memory-taken-again.patch` and `texture-check.patch`. **Read `[FNC-TEX]` in the next log.** "loaded again" above 0: a write was still missed somewhere, and the check caught it. Always 0 and the picture still damaged: the graphics chip has what the game wrote, so the fault is before that (the game makes its skin textures while loading, about 285 pictures handed over with "at once") or in the driver |
+| **Damaged pictures (Duo; 33, 50, 66 to 69)** | Canvas, vests, skin and trunks, orange heads: one fault. Only the small versions of textures. **Not in memory:** in 69 `[FNC-TEX]` compared some 25,000 times, 0 differences, and the skin was damaged. So it happens while the graphics chip unpacks. 70: `one-after-another.patch` and `picture-check.patch`. **Read `[FNC-PIC]` in the next log.** Wrong ones listed: which sizes, how many blocks, whether loading again helped. None listed and the picture still damaged: the texture is right in the chip, so look at how it is drawn (sampler, driver version, `TU_DEBUG`) |
 
 Every round
 is in `docs/DEVLOG.md`; keep it, the tables in

@@ -1,0 +1,511 @@
+# The last word on damaged textures: what is in the graphics chip. Each compressed texture is read
+# back once after it was loaded, up to 1 MB a frame, and compared block by block with what the
+# processor makes of the game's memory (picture_check.h). A wrong one is loaded again, up to four
+# times, and the log ([FNC-PIC]) names it with the sizes that were wrong. Tested on a software
+# graphics chip with the engine's own unpacking shaders: 3,152 sizes, no false alarm.
+--- a/include/rex/graphics/pipeline/texture/cache.h
++++ b/include/rex/graphics/pipeline/texture/cache.h
+@@ -557,6 +557,12 @@
+   // Fisticuffs: set when loading a texture changed which view of it is right.
+   bool texture_views_changed_ = false;
+ 
++  bool DiffersFromMemory(const Texture& texture, uint32_t part) const;
++  // Where the base (0) or the mips (1) are in guest memory.
++  static std::pair<uint32_t, uint32_t> GuestRange(const Texture& texture, uint32_t part);
++  // By the next draw that uses it.
++  void LoadAgain(Texture& texture);
++
+  private:
+   struct PendingTextureLoad {
+     Texture* texture = nullptr;
+@@ -576,8 +582,6 @@
+   // Compares a few textures a frame with guest memory, all in turn. One that differs although it
+   // counts as current is loaded again.
+   void CheckTextures();
+-  bool DiffersFromMemory(const Texture& texture, uint32_t part) const;
+-  static std::pair<uint32_t, uint32_t> GuestRange(const Texture& texture, uint32_t part);
+   std::vector<Texture*> check_textures_;
+   uint64_t check_generation_ = 0;
+   size_t check_next_ = 0;
+--- a/include/rex/graphics/vulkan/deferred_command_buffer.h
++++ b/include/rex/graphics/vulkan/deferred_command_buffer.h
+@@ -236,6 +236,20 @@
+                 regions, sizeof(VkBufferImageCopy) * region_count);
+   }
+ 
++  // Fisticuffs: from an image in the transfer source layout.
++  void CmdVkCopyImageToBuffer(VkImage src_image, VkBuffer dst_buffer, uint32_t region_count,
++                              const VkBufferImageCopy* regions) {
++    const size_t header_size =
++        rex::align(sizeof(ArgsVkCopyImageToBuffer), alignof(VkBufferImageCopy));
++    uint8_t* args_ptr = reinterpret_cast<uint8_t*>(WriteCommand(
++        Command::kVkCopyImageToBuffer, header_size + sizeof(VkBufferImageCopy) * region_count));
++    auto& args = *reinterpret_cast<ArgsVkCopyImageToBuffer*>(args_ptr);
++    args.src_image = src_image;
++    args.dst_buffer = dst_buffer;
++    args.region_count = region_count;
++    std::memcpy(args_ptr + header_size, regions, sizeof(VkBufferImageCopy) * region_count);
++  }
++
+   void CmdVkCopyQueryPoolResults(VkQueryPool query_pool, uint32_t first_query, uint32_t query_count,
+                                  VkBuffer dst_buffer, VkDeviceSize dst_offset, VkDeviceSize stride,
+                                  VkQueryResultFlags flags) {
+@@ -399,6 +413,7 @@
+     kVkCopyBuffer,
+     kVkCopyBufferToImage,
+     kVkCopyImage,
++    kVkCopyImageToBuffer,
+     kVkCopyQueryPoolResults,
+     kVkDispatch,
+     kVkDraw,
+@@ -531,6 +546,13 @@
+     static_assert(alignof(VkBufferImageCopy) <= alignof(uintmax_t));
+   };
+ 
++  struct ArgsVkCopyImageToBuffer {
++    VkImage src_image;
++    VkBuffer dst_buffer;
++    uint32_t region_count;
++    // Followed by aligned VkBufferImageCopy[].
++  };
++
+   struct ArgsVkCopyQueryPoolResults {
+     VkQueryPool query_pool;
+     uint32_t first_query;
+--- /dev/null
++++ b/include/rex/graphics/vulkan/picture_check.h
+@@ -0,0 +1,83 @@
++// Fisticuffs: what a block-compressed 2D texture has to be like in the graphics chip, by the
++// processor's own calculation from the game's memory.
++
++#pragma once
++
++#include <algorithm>
++#include <cstdint>
++#include <cstring>
++
++#include <rex/graphics/pipeline/texture/util.h>
++#include <rex/graphics/xenos.h>
++
++namespace rex::graphics::vulkan {
++
++struct PictureLevel {
++  uint32_t width_blocks;
++  uint32_t height_blocks;
++  uint64_t bytes;
++};
++
++inline PictureLevel GetPictureLevel(uint32_t width, uint32_t height, uint32_t level,
++                                    uint32_t bytes_per_block) {
++  PictureLevel out;
++  out.width_blocks = (std::max(width >> level, UINT32_C(1)) + 3) >> 2;
++  out.height_blocks = (std::max(height >> level, UINT32_C(1)) + 3) >> 2;
++  out.bytes = uint64_t(out.width_blocks) * out.height_blocks * bytes_per_block;
++  return out;
++}
++
++inline void SwapBlock(uint8_t* block, uint32_t bytes, xenos::Endian endian) {
++  for (uint32_t i = 0; i < bytes; i += 4) {
++    uint32_t v;
++    std::memcpy(&v, block + i, 4);
++    switch (endian) {
++      case xenos::Endian::k8in16:
++        v = ((v & 0x00FF00FF) << 8) | ((v >> 8) & 0x00FF00FF);
++        break;
++      case xenos::Endian::k8in32:
++        v = __builtin_bswap32(v);
++        break;
++      case xenos::Endian::k16in32:
++        v = (v << 16) | (v >> 16);
++        break;
++      default:
++        break;
++    }
++    std::memcpy(block + i, &v, 4);
++  }
++}
++
++// How many blocks of the level in `picture` (rows without gaps) differ from the tiled texture at
++// `base` and `mips`. Only for tiled 2D textures with 4x4 blocks of 8 or 16 bytes.
++inline uint32_t CountWrongBlocks(const texture_util::TextureGuestLayout& layout,
++                                 xenos::TextureFormat format, uint32_t width, uint32_t height,
++                                 uint32_t level, uint32_t bytes_per_block, xenos::Endian endian,
++                                 const uint8_t* base, const uint8_t* mips,
++                                 const uint8_t* picture) {
++  const uint32_t stored = std::min(level, layout.packed_level);
++  const texture_util::TextureGuestLayout::Level& guest = level ? layout.mips[stored] : layout.base;
++  const uint8_t* const memory = level ? mips + layout.mip_offsets_bytes[stored] : base;
++  uint32_t offset_x = 0, offset_y = 0, offset_z = 0;
++  if (level >= layout.packed_level) {
++    texture_util::GetPackedMipOffset(width, height, 1, format, level, offset_x, offset_y, offset_z);
++  }
++  const uint32_t pitch = guest.row_pitch_bytes / bytes_per_block;
++  const uint32_t log2 = bytes_per_block == 16 ? 4 : 3;
++  const PictureLevel size = GetPictureLevel(width, height, level, bytes_per_block);
++  uint32_t wrong = 0;
++  for (uint32_t y = 0; y < size.height_blocks; ++y) {
++    for (uint32_t x = 0; x < size.width_blocks; ++x, picture += bytes_per_block) {
++      uint8_t block[16];
++      std::memcpy(block,
++                  memory + texture_util::GetTiledOffset2D(int32_t(offset_x + x),
++                                                          int32_t(offset_y + y), pitch, log2),
++                  bytes_per_block);
++      SwapBlock(block, bytes_per_block, endian);
++      wrong += std::memcmp(block, picture, bytes_per_block) != 0;
++    }
++  }
++  return wrong;
++}
++
++}  // namespace rex::graphics::vulkan
+--- a/include/rex/graphics/vulkan/texture_cache.h
++++ b/include/rex/graphics/vulkan/texture_cache.h
+@@ -11,6 +11,7 @@
+  */
+ 
+ #include <array>
++#include <deque>
+ #include <memory>
+ #include <unordered_map>
+ #include <utility>
+@@ -194,6 +195,7 @@
+       kComputeWritten,  // Fisticuffs: a direct copy of depth
+       kGuestShaderSampled,
+       kSwapSampled,
++      kTransferSource,  // Fisticuffs: compared with guest memory
+     };
+ 
+     // Takes ownership of the image and its memory.
+@@ -211,6 +213,9 @@
+     uint64_t overwritten_frame = 0;
+     // Fisticuffs: the frame a draw or the screen last read it in.
+     uint64_t read_frame = 0;
++    // Fisticuffs: waits to be compared with guest memory, and how often in a row it was wrong.
++    bool picture_queued = false;
++    uint32_t picture_wrong = 0;
+     // Fisticuffs: for writing to it in a compute shader (R32F only). Null if
+     // it cannot be made.
+     VkDescriptorSet GetStorageDescriptorSet(VkDescriptorSetLayout layout);
+@@ -381,6 +386,31 @@
+   std::unordered_map<uint64_t, uint64_t> only_in_texture_;
+   bool loading_for_direct_copy_ = false;
+ 
++  // Fisticuffs: each compressed texture is read back once after it was loaded, and compared with
++  // what the processor makes of the same memory (picture_check.h). A wrong one is loaded again.
++  struct PictureCheck {
++    VkBuffer buffer = VK_NULL_HANDLE;
++    VkDeviceMemory memory = VK_NULL_HANDLE;
++    void* mapping = nullptr;
++    VkDeviceSize size = 0;
++    uint64_t submission = 0;  // 0: free
++    TextureKey key;
++    uint64_t hash[2] = {};
++    VkImage image = VK_NULL_HANDLE;
++  };
++  static constexpr size_t kPictureChecks = 8;
++  static constexpr uint64_t kPictureBytesPerFrame = 1024 * 1024;
++  static constexpr uint32_t kPictureTries = 5;
++  std::array<PictureCheck, kPictureChecks> picture_checks_;
++  std::deque<TextureKey> picture_queue_;
++  uint32_t picture_frames_ = 0, pictures_compared_ = 0, pictures_wrong_ = 0, picture_lines_ = 0;
++  // Bytes per block, 0 if it is of a kind that isn't compared.
++  uint32_t PictureBlockBytes(const TextureKey& key) const;
++  void CheckPictures();
++  bool BeginPictureCheck(PictureCheck& check, VulkanTexture& texture, uint32_t bytes_per_block,
++                         VkDeviceSize size);
++  void EndPictureCheck(PictureCheck& check);
++
+   void GetTextureUsageMasks(VulkanTexture::Usage usage, VkPipelineStageFlags& stage_mask,
+                             VkAccessFlags& access_mask, VkImageLayout& layout);
+   bool EnsureScaledResolveBufferAllocated(uint64_t start_scaled, uint64_t length_scaled);
+--- a/src/graphics/pipeline/texture/cache.cpp
++++ b/src/graphics/pipeline/texture/cache.cpp
+@@ -339,6 +339,12 @@
+          !(texture.outdated_mask() & outdated_bit);
+ }
+ 
++void TextureCache::LoadAgain(Texture& texture) {
++  texture.MarkOutdated(global_critical_region_.Acquire(), texture.GetGuestBaseSize() != 0,
++                       texture.GetGuestMipsSize() != 0);
++  texture_became_outdated_.store(true, std::memory_order_release);
++}
++
+ void TextureCache::CheckTextures() {
+   constexpr uint32_t kBytesPerFrame = 512 * 1024;
+   constexpr uint32_t kLogFrames = 300;
+--- a/src/graphics/vulkan/deferred_command_buffer.cpp
++++ b/src/graphics/vulkan/deferred_command_buffer.cpp
+@@ -217,6 +217,16 @@
+                 rex::align(sizeof(ArgsVkCopyBufferToImage), alignof(VkBufferImageCopy))));
+       } break;
+ 
++      case Command::kVkCopyImageToBuffer: {
++        auto& args = *reinterpret_cast<const ArgsVkCopyImageToBuffer*>(stream);
++        dfn.vkCmdCopyImageToBuffer(
++            command_buffer, args.src_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, args.dst_buffer,
++            args.region_count,
++            reinterpret_cast<const VkBufferImageCopy*>(
++                reinterpret_cast<const uint8_t*>(stream) +
++                rex::align(sizeof(ArgsVkCopyImageToBuffer), alignof(VkBufferImageCopy))));
++      } break;
++
+       case Command::kVkCopyQueryPoolResults: {
+         auto& args = *reinterpret_cast<const ArgsVkCopyQueryPoolResults*>(stream);
+         dfn.vkCmdCopyQueryPoolResults(command_buffer, args.query_pool, args.first_query,
+--- a/src/graphics/vulkan/texture_cache.cpp
++++ b/src/graphics/vulkan/texture_cache.cpp
+@@ -26,6 +26,7 @@
+ #include <rex/graphics/pipeline/texture/util.h>
+ #include <rex/graphics/vulkan/command_processor.h>
+ #include <rex/graphics/vulkan/deferred_command_buffer.h>
++#include <rex/graphics/vulkan/picture_check.h>
+ #include <rex/graphics/vulkan/texture_cache.h>
+ #include <rex/logging.h>
+ #include <rex/math.h>
+@@ -448,6 +449,11 @@
+ 
+   ShutdownScaledResolveBuffer();
+ 
++  for (PictureCheck& check : picture_checks_) {
++    dfn.vkDestroyBuffer(device, check.buffer, nullptr);
++    dfn.vkFreeMemory(device, check.memory, nullptr);
++  }
++
+   if (null_image_view_3d_ != VK_NULL_HANDLE) {
+     dfn.vkDestroyImageView(device, null_image_view_3d_, nullptr);
+   }
+@@ -527,6 +533,7 @@
+ 
+ void VulkanTextureCache::BeginFrame() {
+   TextureCache::BeginFrame();
++  CheckPictures();
+ 
+   std::memset(unsupported_format_features_used_, 0, sizeof(unsupported_format_features_used_));
+ }
+@@ -1191,6 +1198,9 @@
+        key.format == xenos::TextureFormat::k_24_8_FLOAT)) {
+     image_create_info.usage |= VK_IMAGE_USAGE_STORAGE_BIT;  // direct copies of depth
+   }
++  if (PictureBlockBytes(key)) {
++    image_create_info.usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;  // CheckPictures
++  }
+   image_create_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+   image_create_info.queueFamilyIndexCount = 0;
+   image_create_info.pQueueFamilyIndices = nullptr;
+@@ -1822,9 +1832,204 @@
+     copy_region.imageExtent.depth = std::max(depth >> level, UINT32_C(1));
+   }
+ 
++  if (!vulkan_texture.picture_queued && PictureBlockBytes(texture_key)) {
++    vulkan_texture.picture_queued = true;
++    picture_queue_.push_back(texture_key);
++  }
+   return true;
+ }
+ 
++uint32_t VulkanTextureCache::PictureBlockBytes(const TextureKey& key) const {
++  if (key.dimension != xenos::DataDimension::k2DOrStacked || key.depth_or_array_size_minus_1 ||
++      !key.tiled || key.scaled_resolve || key.signed_separate || !key.base_page ||
++      key.mip_max_level >= xenos::kTextureMaxMips) {
++    return 0;
++  }
++  const HostFormat& format = GetHostFormatPair(key).format_unsigned;
++  if (!format.block_compressed) {
++    return 0;
++  }
++  return format.load_shader == kLoadShaderIndex64bpb    ? 8
++         : format.load_shader == kLoadShaderIndex128bpb ? 16
++                                                        : 0;
++}
++
++void VulkanTextureCache::CheckPictures() {
++  constexpr uint32_t kLogFrames = 300;
++  const uint64_t completed = command_processor_.GetCompletedSubmission();
++  for (PictureCheck& check : picture_checks_) {
++    if (check.submission && check.submission <= completed) {
++      EndPictureCheck(check);
++      check.submission = 0;
++    }
++  }
++  uint64_t bytes = 0;
++  for (PictureCheck& check : picture_checks_) {
++    if (check.submission) {
++      continue;
++    }
++    // Some are gone, or about to be loaded again, which queues them again.
++    while (bytes < kPictureBytesPerFrame && !picture_queue_.empty()) {
++      const TextureKey key = picture_queue_.front();
++      picture_queue_.pop_front();
++      const auto it = textures_.find(key);
++      if (it == textures_.end()) {
++        continue;
++      }
++      VulkanTexture& texture = static_cast<VulkanTexture&>(*it->second);
++      texture.picture_queued = false;
++      const uint32_t bytes_per_block = PictureBlockBytes(key);
++      if (texture.outdated_mask() || !texture.loaded_hash_known[0] ||
++          (key.mip_max_level && !texture.loaded_hash_known[1])) {
++        continue;
++      }
++      VkDeviceSize size = 0;
++      for (uint32_t level = 0; level <= key.mip_max_level; ++level) {
++        size += GetPictureLevel(key.GetWidth(), key.GetHeight(), level, bytes_per_block).bytes;
++      }
++      if (BeginPictureCheck(check, texture, bytes_per_block, size)) {
++        bytes += size;
++        break;
++      }
++    }
++  }
++  if (++picture_frames_ == kLogFrames) {
++    if (pictures_compared_ || !picture_queue_.empty()) {
++      REXGPU_INFO("[FNC-PIC] {} textures compared inside the graphics chip, {} wrong, {} waiting",
++                  pictures_compared_, pictures_wrong_, picture_queue_.size());
++    }
++    picture_frames_ = pictures_compared_ = pictures_wrong_ = 0;
++  }
++}
++
++bool VulkanTextureCache::BeginPictureCheck(PictureCheck& check, VulkanTexture& texture,
++                                           uint32_t bytes_per_block, VkDeviceSize size) {
++  const ui::vulkan::VulkanDevice* const vulkan_device = command_processor_.GetVulkanDevice();
++  const ui::vulkan::VulkanDevice::Functions& dfn = vulkan_device->functions();
++  const VkDevice device = vulkan_device->device();
++  if (check.size < size) {
++    dfn.vkDestroyBuffer(device, check.buffer, nullptr);
++    dfn.vkFreeMemory(device, check.memory, nullptr);
++    check = {};
++    const VkDeviceSize new_size = rex::align(size, VkDeviceSize(1024 * 1024));
++    if (!ui::vulkan::util::CreateDedicatedAllocationBuffer(
++            vulkan_device, new_size, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
++            ui::vulkan::util::MemoryPurpose::kReadback, check.buffer, check.memory)) {
++      return false;
++    }
++    if (dfn.vkMapMemory(device, check.memory, 0, VK_WHOLE_SIZE, 0, &check.mapping) != VK_SUCCESS) {
++      check.mapping = nullptr;
++      return false;
++    }
++    check.size = new_size;
++  }
++  const TextureKey& key = texture.key();
++  std::array<VkBufferImageCopy, xenos::kTextureMaxMips> regions = {};
++  VkDeviceSize offset = 0;
++  for (uint32_t level = 0; level <= key.mip_max_level; ++level) {
++    VkBufferImageCopy& region = regions[level];
++    region.bufferOffset = offset;
++    region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1};
++    region.imageExtent = {std::max(key.GetWidth() >> level, UINT32_C(1)),
++                          std::max(key.GetHeight() >> level, UINT32_C(1)), 1};
++    offset += GetPictureLevel(key.GetWidth(), key.GetHeight(), level, bytes_per_block).bytes;
++  }
++  texture.MarkAsUsed();
++  const VulkanTexture::Usage old_usage = texture.SetUsage(VulkanTexture::Usage::kTransferSource);
++  if (old_usage != VulkanTexture::Usage::kTransferSource) {
++    VkPipelineStageFlags src_stage_mask, dst_stage_mask;
++    VkAccessFlags src_access_mask, dst_access_mask;
++    VkImageLayout old_layout, new_layout;
++    GetTextureUsageMasks(old_usage, src_stage_mask, src_access_mask, old_layout);
++    GetTextureUsageMasks(VulkanTexture::Usage::kTransferSource, dst_stage_mask, dst_access_mask,
++                         new_layout);
++    command_processor_.PushImageMemoryBarrier(
++        texture.image(), ui::vulkan::util::InitializeSubresourceRange(), src_stage_mask,
++        dst_stage_mask, src_access_mask, dst_access_mask, old_layout, new_layout);
++  }
++  command_processor_.SubmitBarriers(true);
++  command_processor_.deferred_command_buffer().CmdVkCopyImageToBuffer(
++      texture.image(), check.buffer, key.mip_max_level + 1, regions.data());
++  command_processor_.PushBufferMemoryBarrier(
++      check.buffer, 0, VK_WHOLE_SIZE, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
++      VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_HOST_READ_BIT);
++  check.submission = command_processor_.GetCurrentSubmission();
++  check.key = key;
++  check.image = texture.image();
++  check.hash[0] = texture.loaded_hash[0];
++  check.hash[1] = texture.loaded_hash[1];
++  return true;
++}
++
++void VulkanTextureCache::EndPictureCheck(PictureCheck& check) {
++  const auto it = textures_.find(check.key);
++  if (it == textures_.end()) {
++    return;
++  }
++  VulkanTexture& texture = static_cast<VulkanTexture&>(*it->second);
++  const TextureKey& key = texture.key();
++  // Only if texture and memory are still those of the copy.
++  auto unchanged = [&] {
++    return texture.image() == check.image && !texture.outdated_mask() &&
++           texture.loaded_hash_known[0] && texture.loaded_hash[0] == check.hash[0] &&
++           !DiffersFromMemory(texture, 0) &&
++           (!key.mip_max_level ||
++            (texture.loaded_hash_known[1] && texture.loaded_hash[1] == check.hash[1] &&
++             !DiffersFromMemory(texture, 1)));
++  };
++  const auto base_range = GuestRange(texture, 0), mips_range = GuestRange(texture, 1);
++  const uint8_t* const base =
++      shared_memory().GuestMemoryOfCpu(base_range.first, base_range.second);
++  const uint8_t* const mips =
++      key.mip_max_level ? shared_memory().GuestMemoryOfCpu(mips_range.first, mips_range.second)
++                        : nullptr;
++  if (!base || (key.mip_max_level && !mips) || !unchanged()) {
++    return;
++  }
++  const ui::vulkan::VulkanDevice* const vulkan_device = command_processor_.GetVulkanDevice();
++  VkMappedMemoryRange range = {};
++  range.sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE;
++  range.memory = check.memory;
++  range.size = VK_WHOLE_SIZE;
++  vulkan_device->functions().vkInvalidateMappedMemoryRanges(vulkan_device->device(), 1, &range);
++  const uint32_t bytes_per_block = PictureBlockBytes(key);
++  const uint8_t* picture = static_cast<const uint8_t*>(check.mapping);
++  std::string wrong_levels;
++  for (uint32_t level = 0; level <= key.mip_max_level; ++level) {
++    const PictureLevel size =
++        GetPictureLevel(key.GetWidth(), key.GetHeight(), level, bytes_per_block);
++    const uint32_t wrong =
++        CountWrongBlocks(texture.guest_layout(), key.format, key.GetWidth(), key.GetHeight(), level,
++                         bytes_per_block, key.endianness, base, mips, picture);
++    if (wrong) {
++      wrong_levels += fmt::format(" size {}: {} of {} blocks,", level, wrong,
++                                  size.width_blocks * size.height_blocks);
++    }
++    picture += size.bytes;
++  }
++  if (!unchanged()) {
++    return;
++  }
++  ++pictures_compared_;
++  if (wrong_levels.empty()) {
++    texture.picture_wrong = 0;
++    return;
++  }
++  ++pictures_wrong_;
++  const bool again = ++texture.picture_wrong < kPictureTries;
++  if (picture_lines_ < 100) {
++    ++picture_lines_;
++    wrong_levels.pop_back();
++    REXGPU_WARN("[FNC-PIC] wrong in the graphics chip: {} {}x{} at {:08X}, sizes 0 to {}:{}. {}",
++                FormatInfo::Get(key.format)->name, key.GetWidth(), key.GetHeight(),
++                base_range.first, uint32_t(key.mip_max_level), wrong_levels,
++                again ? "Loading again" : "Given up");
++  }
++  if (again) {
++    LoadAgain(texture);
++  }
++}
++
+ void VulkanTextureCache::UpdateTextureBindingsImpl(uint32_t fetch_constant_mask) {
+   uint32_t bindings_remaining = fetch_constant_mask;
+   uint32_t binding_index;
+@@ -3480,6 +3685,11 @@
+       access_mask = VK_ACCESS_TRANSFER_WRITE_BIT;
+       layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+       break;
++    case VulkanTexture::Usage::kTransferSource:
++      stage_mask = VK_PIPELINE_STAGE_TRANSFER_BIT;
++      access_mask = VK_ACCESS_TRANSFER_READ_BIT;
++      layout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
++      break;
+     case VulkanTexture::Usage::kComputeWritten:
+       stage_mask = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+       access_mask = VK_ACCESS_SHADER_WRITE_BIT;

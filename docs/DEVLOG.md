@@ -26,6 +26,19 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 70
+
+- **Build 69 on the Duo: still damaged** (dotted skin, stripes on Mike Tyson's arm and leg, green and black stripes on a cornerman's vest). But its check answers the main question: about 25,000 comparisons, **no**
+  difference between the game's memory and what the textures were loaded from. So the game writes the right thing, the engine passes on the right thing, and the damage happens in the graphics chip.
+- **What the stripes show:** one row of picture, one empty or foreign row. A texture is unpacked size by size by the same compute shader, and each size gets its own values (push constants). A drawing made here with the row length
+  left over from the size before gives the same stripes, on the small versions only: the large one is unpacked first and has nothing before it. The dots on the skin are not reproduced.
+- **So most likely** the Adreno 722 with this driver starts a size before its values have arrived, now and then. That fits all that was seen: only on the Duo, only small versions, only sometimes, and no difference from repairs to memory.
+- **Workaround** (`one-after-another.patch`): each compute shader waits for the one before.
+- **The last word** (`picture-check.patch`): each compressed texture is read back from the graphics chip after loading and compared with the processor's own unpacking. A wrong one is loaded again and named in the log.
+  Tested with the engine's own shaders on a software graphics chip: 3,152 sizes of 320 textures, 5.4 million blocks, no false alarm; with a value left over on purpose it reports the damage. The engine as a whole wasn't run here.
+- **Wrong before:** 68 and 69 repaired real faults, but not this one. Nor did 34, 51 and 67.
+- The game pack of build 62 stays valid.
+
 ## Build 69
 
 - **Build 68 on the Duo:** four fights, the second with dotted patches on Mike Tyson's skin, the others clean as far as the owner saw. 29.5 to 29.9 FPS.

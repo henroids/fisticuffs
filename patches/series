@@ -57,3 +57,5 @@ fisticuffs/watch-before-load.patch
 fisticuffs/memory-taken-again.patch
 fisticuffs/copies-are-writes.patch
 fisticuffs/texture-check.patch
+fisticuffs/one-after-another.patch
+fisticuffs/picture-check.patch

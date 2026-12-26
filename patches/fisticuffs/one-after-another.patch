@@ -1,0 +1,46 @@
+# Each compute shader waits for the one before. A texture is unpacked size by size, by the same
+# shader with other push constants. They may overlap, but on the Adreno 722 with Turnip a size
+# seems to get the row length of the one before at times. That leaves every other row empty:
+# stripes on small versions, while the large one, unpacked first, is always right. A drawing made
+# here with that one value left over looks like the owner's screenshots.
+--- a/src/graphics/vulkan/deferred_command_buffer.cpp
++++ b/src/graphics/vulkan/deferred_command_buffer.cpp
+@@ -80,6 +80,10 @@
+   const uintmax_t* stream = command_stream_.data();
+   size_t stream_remaining = command_stream_.size();
+   size_t next_early_copy = 0;
++  // Whether a compute shader may still be running when the next one starts. Allowed, if they
++  // don't touch the same memory, but on the Adreno 722 the next one seems to get the push
++  // constants of the one before at times. So each waits for the last.
++  bool dispatch_running = false;
+   while (stream_remaining) {
+     next_early_copy = ExecuteEarlyCopies(command_buffer, next_early_copy,
+                                          size_t(stream - command_stream_.data()));
+@@ -222,6 +226,16 @@
+ 
+       case Command::kVkDispatch: {
+         auto& args = *reinterpret_cast<const ArgsVkDispatch*>(stream);
++        if (dispatch_running) {
++          VkMemoryBarrier barrier = {};
++          barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
++          barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
++          barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
++          dfn.vkCmdPipelineBarrier(command_buffer, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
++                                   VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &barrier, 0,
++                                   nullptr, 0, nullptr);
++        }
++        dispatch_running = true;
+         dfn.vkCmdDispatch(command_buffer, args.group_count_x, args.group_count_y,
+                           args.group_count_z);
+       } break;
+@@ -288,6 +302,10 @@
+ 
+       case Command::kVkPipelineBarrier: {
+         auto& args = *reinterpret_cast<const ArgsVkPipelineBarrier*>(stream);
++        if ((args.src_stage_mask & VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT) &&
++            (args.dst_stage_mask & VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT)) {
++          dispatch_running = false;
++        }
+         size_t barrier_offset_bytes = sizeof(ArgsVkPipelineBarrier);
+         const VkMemoryBarrier* memory_barriers = nullptr;
+         if (args.memory_barrier_count) {

@@ -8,6 +8,7 @@ if (-not ('Fisticuffs.Native' -as [type])) {
     Add-Type -Namespace Fisticuffs -Name Native -MemberDefinition @'
 [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);
 [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool CreateHardLink(string newName, string existing, IntPtr security);
+[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);
 '@
 }
 
@@ -102,6 +103,19 @@ function New-Glove($bulbs, [int]$count) {
 
 $Gloves = @{ Disc = @{ Bulbs = @(Get-Bulbs $false); Lit = 0 }; Update = @{ Bulbs = @(Get-Bulbs $true); Lit = 0 } }
 foreach ($which in $Gloves.Keys) { $Ui["${which}Glove"].Data = New-Glove $Gloves[$which].Bulbs $Gloves[$which].Bulbs.Count }
+
+# The logo in the taskbar, under a name of its own there. Otherwise it is PowerShell's.
+$visual = New-Object Windows.Media.DrawingVisual
+$drawing = $visual.RenderOpen()
+$purple = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0x5A, 0x3C, 0x6E))
+$drawing.DrawRectangle($purple, $null, (New-Object Windows.Rect (0, 0, 192, 192)))
+$drawing.PushTransform((New-Object Windows.Media.TranslateTransform (42, 24)))
+$drawing.DrawGeometry([Windows.Media.Brushes]::White, $null, $Ui.UpdateGlove.Data)
+$drawing.Close()
+$logo = New-Object Windows.Media.Imaging.RenderTargetBitmap (192, 192, 96, 96, [Windows.Media.PixelFormats]::Pbgra32)
+$logo.Render($visual)
+$Window.Icon = $logo.PSObject.BaseObject
+[void][Fisticuffs.Native]::SetCurrentProcessExplicitAppUserModelID('henroids.FisticuffsSetup')
 
 # How much of a glove is lit, 0 to 1.
 function Set-Glove([string]$which, [double]$share) {

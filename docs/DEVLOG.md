@@ -26,6 +26,11 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 64
+
+- **The logo in white bulbs on purple** (`#5A3C6E`). The owner saw the icon for themed launchers in a check picture and chose it: "use this version", "update the logo everywhere".
+- Fisticuffs Setup shows it in the taskbar. It draws it from its own glove; there is no picture in the file.
+
 ## Build 63
 
 - **A new logo** (owner: "make it the new logo, and dont fill in the gap"): the glove of Fisticuffs Setup's right corner, 18 by 24 bulbs, in the amber of the old one. The bulb missing at the top right of the

@@ -7,13 +7,13 @@ which of those lessons should carry over, and a test plan in priority order.
 
 **Fisticuffs** is this fork's name (a fork of `zorcerer/fncreborn-android`). Since build 1
 the app has its own name, application ID and storage folder, and since build 2 its own icon
-(since build 63 one boxing glove in amber light bulbs, the one of `BulbBoard.java` mirrored; before, a pair, in the manner of the Sunflower
+(since build 64 one boxing glove in white light bulbs on purple, the one of `BulbBoard.java` mirrored; before, a pair, in the manner of the Sunflower
 Seeds logo: `tools/logo/logo.png`; every size comes from `tools/logo/make_logo.py`).
 The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`,
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 63, which is build 62 with a new logo: build 54's code, a request for 60 Hz, shapes kept between frames):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 224% of a core,
+**Status (build 64, which is build 62 with a new logo: build 54's code, a request for 60 Hz, shapes kept between frames):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 224% of a core,
 Duo 24.5 ms (build 54) and 300%, Sony 265%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |

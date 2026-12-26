@@ -123,6 +123,7 @@ Set-Mode 'nothing'
 Find-Ubuntu
 Wait-For 'no WSL' { $State.Phase -eq 'noWindowsPart' }
 Save-Picture '01 no WSL'
+Test-That 'it has the logo' ($Window.Icon.PixelWidth -eq 192)
 Set-Mode 'windows'
 Find-Ubuntu
 Wait-For 'no Ubuntu' { $State.Phase -eq 'noUbuntu' }

@@ -16,6 +16,9 @@ RES = ROOT / 'android/app/src/main/res'
 logo = Image.open(Path(__file__).parent / 'logo.png').convert('RGB')
 assert logo.width == logo.height, 'logo.png must be square'
 background = logo.getpixel((0, 0))
+color = 'android:color="#%02X%02X%02X"' % background
+for icon in (RES / 'mipmap-anydpi').glob('*.xml'):
+    assert color in icon.read_text(), f'{icon.name} needs the background {color}'
 
 # Android shows the middle 72/108 of the canvas and cuts it to the launcher's shape,
 # so the picture fills that part and its background colour goes on around it.

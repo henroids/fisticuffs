@@ -107,10 +107,11 @@ foreach ($which in $Gloves.Keys) { $Ui["${which}Glove"].Data = New-Glove $Gloves
 # The logo in the taskbar, under a name of its own there. Otherwise it is PowerShell's.
 $visual = New-Object Windows.Media.DrawingVisual
 $drawing = $visual.RenderOpen()
-$purple = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0x5A, 0x3C, 0x6E))
-$drawing.DrawRectangle($purple, $null, (New-Object Windows.Rect (0, 0, 192, 192)))
+$dark = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0x15, 0x1A, 0x1D))
+$amber = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0xCA, 0x92, 0x36))
+$drawing.DrawRectangle($dark, $null, (New-Object Windows.Rect (0, 0, 192, 192)))
 $drawing.PushTransform((New-Object Windows.Media.TranslateTransform (42, 24)))
-$drawing.DrawGeometry([Windows.Media.Brushes]::White, $null, $Ui.UpdateGlove.Data)
+$drawing.DrawGeometry($amber, $null, $Ui.UpdateGlove.Data)
 $drawing.Close()
 $logo = New-Object Windows.Media.Imaging.RenderTargetBitmap (192, 192, 96, 96, [Windows.Media.PixelFormats]::Pbgra32)
 $logo.Render($visual)

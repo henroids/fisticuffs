@@ -26,6 +26,11 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 66
+
+- **The logo is amber on dark again,** as in build 63, with the solid dots of build 65 (owner, of the white one on purple: "I don't like that. Let's go back to this one"). Everywhere: icon, home screen,
+  README, Fisticuffs Setup's taskbar icon.
+
 ## Build 65
 
 - **The logo's dots are solid** (owner: "make sure to dots are completely filled in and solid"): flat white, no shine, no glow. He chose white over `#161A1D`, which was hard to see on the purple as a small icon.

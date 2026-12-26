@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="Fisticuffs logo: a boxing glove in white dots on purple">
+  <img src="docs/icon.png" width="128" alt="Fisticuffs logo: a boxing glove in amber dots on a dark background">
 </p>
 
 <h1 align="center">Fisticuffs</h1>
@@ -176,6 +176,7 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 63 | **A new logo:** one boxing glove instead of the pair, in amber. The game itself is build 62's | Never published; replaced by 64 |
 | 64 | **The new logo in white on purple,** with a shine on every bulb | Never published; replaced by 65 |
 | 65 | **The new logo:** one boxing glove in solid white dots on purple, on the icon and the home screen. The game itself is build 62's | Not tried yet |
+| 66 | **The logo in amber on dark again,** still one glove, in solid dots. The game itself is build 62's | Not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 

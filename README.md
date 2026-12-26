@@ -24,7 +24,19 @@
 
 > [!TIP]
 > **New here? [Fisticuffs Setup](docs/INSTALL.md#the-easy-way-fisticuffs-setup) does the PC's part for you on Windows:** one file to double-click.
-> [The install guide](docs/INSTALL.md) goes from an empty PC to the first fight. Something doesn't work? [Report it](#reporting-problems).
+> [The install guide](docs/INSTALL.md) goes from an empty PC to the first fight.
+
+## Report a problem
+
+**[Open a problem report](https://github.com/henroids/fisticuffs/issues/new?template=bug_report.md)** (you need a free GitHub account). The form asks for what helps most:
+
+- **What happened,** and where: the venue, the fighters and the mode, or the step of the installation
+- **Your device, GPU driver and build** (the number next to the title in the app)
+- **The log:** the zip from **Settings › Export logs to a file**, or for the PC's part `fisticuffs-build-log.txt` from your Downloads folder. They hold logs and a report about the device or the build, no game files
+
+Maybe it is known already: [known issues](#known-issues), [when something goes wrong](docs/INSTALL.md#when-something-goes-wrong).
+
+**Never attach** disc images, game packs, title updates or any other game files.
 
 ## Contents
 - [What it adds](#what-it-adds)
@@ -34,7 +46,6 @@
 - [Playing](#playing)
 - [Settings guide](#settings-guide)
 - [Known issues](#known-issues)
-- [Reporting problems](#reporting-problems)
 - [How this was made](#how-this-was-made)
 - [Repository layout](#repository-layout)
 - [Credits and license](#credits-and-license)
@@ -318,12 +329,6 @@ Seen on the test devices, or not finished:
 - **A picture is shown twice about every 24 seconds** on the Thor, according to its log.
 - **The processor gets warm:** 64 to 90 °C on average during a fight on the handhelds, 95 at most; up to 77 °C on the Sony phone. After about 35 minutes the phone slowed itself so far that the game fell below 30 FPS at times. A break to cool down is the remedy; [the numbers](docs/TESTS.md#heat).
 - **Not tried yet:** DLC, on-screen controls, and the settings with a ° in the [settings guide](#settings-guide).
-
-## Reporting problems
-
-Open an issue with what happened, where (venue, fighters, mode), your device and GPU driver, and
-the zip from **Settings › Export logs to a file**. It holds logs and a device report only. Please
-don't attach ISOs, game packs or other game files.
 
 ## How this was made
 

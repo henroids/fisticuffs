@@ -10,7 +10,7 @@ Thanks for helping out. A few ground rules:
 
 ## Reporting bugs
 
-See [Reporting problems](README.md#reporting-problems). Problems with the Windows
+See [Report a problem](README.md#report-a-problem). Problems with the Windows
 version belong in [FNC Reborn](https://github.com/whompay/FNCReborn).
 
 ## Making changes

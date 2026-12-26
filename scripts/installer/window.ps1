@@ -159,6 +159,9 @@ function Show-Corner([string]$which, [string]$value, [string]$note, [bool]$lit, 
     Set-Glove $which $(if ($State.Round -and $State.Phase -ne 'done') { Get-Progress } elseif ($lit) { 1 } else { 0 })
 }
 
+# Is there a disc image in the folder for the device?
+function Test-DiscInFolder { [IO.Directory]::Exists($Result) -and [IO.Directory]::GetFiles($Result, '*.iso').Count -gt 0 }
+
 function Test-Ready { $State.HasGame -or ($State.Disc -and $State.Update) }
 
 function Update-Window {
@@ -166,14 +169,14 @@ function Update-Window {
     $busy = $phase -in 'working', 'stopping'
 
     if ($State.Disc) { Show-Corner 'Disc' ([IO.Path]::GetFileName($State.Disc)) $(if ($State.DiscRight) { 'The right version' } else { 'Xbox 360 disc image' }) $true 'Mint' }
-    elseif ($State.HasGame) { Show-Corner 'Disc' 'Known' "Read the last time. Choose it only if it should go into the folder" $true 'Mint' }
+    elseif ($State.HasGame) { Show-Corner 'Disc' 'Known' $(if ($phase -eq 'done' -and -not (Test-DiscInFolder)) { 'Not in the folder. Click here to add it' } else { 'Read the last time' }) $true 'Mint' }
     else { Show-Corner 'Disc' "Choose$([char]0x2026)" 'Your .iso file' $false 'Mint' }
     if ($State.Update) { Show-Corner 'Update' $(if ($State.UpdateRight) { 'Right' } else { 'Found' }) ([IO.Path]::GetFileName($State.Update)) $true 'Lavender' }
     elseif ($State.HasGame) { Show-Corner 'Update' 'Known' 'Read the last time' $true 'Lavender' }
     else { Show-Corner 'Update' "Choose$([char]0x2026)" 'The file or its .zip' $false 'Lavender' }
     $free = $phase -in 'looking', 'noWindowsPart', 'noUbuntu', 'files', 'stopped', 'failed', 'broken'
-    $Ui.DiscCorner.IsHitTestVisible = $Ui.UpdateCorner.IsHitTestVisible = $free
-    $Ui.DiscCorner.Focusable = $Ui.UpdateCorner.Focusable = $free
+    $Ui.UpdateCorner.IsHitTestVisible = $Ui.UpdateCorner.Focusable = $free
+    $Ui.DiscCorner.IsHitTestVisible = $Ui.DiscCorner.Focusable = $free -or ($phase -eq 'done' -and -not (Test-DiscInFolder))
 
     for ($i = 1; $i -le 6; $i++) {
         $cell = $Cells[$i - 1]
@@ -207,9 +210,8 @@ function Update-Window {
             $main = 'Make the game pack'
         }
         'asking' {
-            $size = [Math]::Round((New-Object IO.FileInfo $State.Disc).Length / 1GB, 1)
-            [void]$Ui.CopyChoice.Focus()
-            Show-Clock 'One question' 'The disc image' 64 '' "The device needs it once, too. Should it be in the folder that you copy there? ($size GB)"
+            $more = if ($State.Disc) { "$([Math]::Round((New-Object IO.FileInfo $State.Disc).Length / 1GB, 1)) GB" } else { 'You pick the file next' }
+            Show-Clock 'One question' 'The disc image' 64 '' "The device needs it once, too. Should it be in the folder that you copy there? ($more.)"
         }
         'working' {
             $notes = @{
@@ -231,11 +233,13 @@ function Update-Window {
             if ($State.Missing -contains 'app') { $note += "`nThe app couldn't be downloaded. Get it on the device from github.com/henroids/fisticuffs/releases." }
             if ($State.Missing -contains 'driver') { $note += "`nA driver couldn't be downloaded. The install guide says where it is." }
             if ($State.Reason) { $note += "`n$($State.Reason)" }
+            elseif (-not (Test-DiscInFolder)) { $note += "`nYour disc image is not in it. The device needs it the first time. Click Game disc to add it, or copy it yourself." }
             Show-Clock 'The winner' 'Ready to copy' 74 '' $note
             $main = 'Open the folder'
         }
     }
     $Ui.Choices.Visibility = if ($phase -eq 'asking') { 'Visible' } else { 'Collapsed' }
+    if ($phase -eq 'asking') { [void]$Ui.CopyChoice.Focus() }
     if ($main) { Set-Label $Ui.MainButton $main } else { Set-Label $Ui.MainButton $(if ($phase -eq 'asking') { 'Choose one' } else { 'Please wait' }) }
     $Ui.MainButton.IsEnabled = [bool]$main -and ($phase -ne 'files' -or (Test-Ready))
     if ($phase -eq 'done') { Set-Label $Ui.FolderButton 'Install guide' } else { Set-Label $Ui.FolderButton 'Open the folder' }
@@ -469,7 +473,28 @@ function Read-File([string]$title, [string]$filter) {
     if ($dialog.ShowDialog($Window)) { $dialog.FileName } else { '' }
 }
 
+function Read-Disc {
+    $path = Read-File 'Your disc image of Fight Night Champion' 'Disc images (*.iso)|*.iso|All files|*.*'
+    if ($path) { Set-Disc $path }
+}
+
 # --- At work
+
+# The answer to the question about the disc image. After the work, it is only put into the folder.
+function Set-Place([string]$place) {
+    if ($place -ne 'none' -and -not $State.Disc) {
+        Read-Disc
+        if (-not $State.Disc) { return }
+    }
+    $State.DiscPlace = $place
+    if (-not $State.Finished) { Start-Work; return }
+    $State.Reason = ''
+    if ($place -eq 'none') { Set-Phase 'done'; return }
+    $State.Round = 6
+    $State.Percent = 35
+    Set-Phase 'working'
+    Start-Mover
+}
 
 function Start-Work {
     foreach ($path in $State.Disc, $State.Update) {
@@ -493,8 +518,7 @@ function Start-Work {
     $State.Finished = $false
     $LogLines.Clear()
     [IO.File]::WriteAllText($LogFile, '')
-    $place = if ($State.Disc) { $State.DiscPlace } else { 'none' }
-    [IO.File]::WriteAllLines((Join-Path $WorkFolder 'job.txt'), [string[]]@($State.User, $State.Disc, $State.Update, $Result, $place))
+    [IO.File]::WriteAllLines((Join-Path $WorkFolder 'job.txt'), [string[]]@($State.User, $State.Disc, $State.Update, $Result))
     Set-Phase 'working'
     Start-Wsl "-d $($State.Distro) -u root -e bash ./make-game-pack.sh make" { param($line) Read-WorkLine $line } { param($code) Complete-Work }
 }
@@ -597,19 +621,22 @@ $Ui.MainButton.Add_Click({
         'done' { Start-Process explorer.exe "`"$Result`"" }
         { $_ -in 'files', 'stopped', 'failed' } {
             $State.Round = 0
-            if (-not (Test-Ready)) { Set-Phase 'files' } elseif ($State.Disc) { Set-Phase 'asking' } else { Start-Work }
+            $State.Finished = $false
+            if (-not (Test-Ready)) { Set-Phase 'files' }
+            elseif ($State.Disc -or -not (Test-DiscInFolder)) { Set-Phase 'asking' }
+            else { Start-Work }
         }
     }
 })
 Set-Label $Ui.CopyChoice 'Copy it. The file also stays where it is'
 Set-Label $Ui.MoveChoice 'Move it into the folder'
 Set-Label $Ui.NoneChoice "Leave it out. I'll copy it myself"
-$Ui.CopyChoice.Add_Click({ $State.DiscPlace = 'copy'; Start-Work })
-$Ui.MoveChoice.Add_Click({ $State.DiscPlace = 'move'; Start-Work })
-$Ui.NoneChoice.Add_Click({ $State.DiscPlace = 'none'; Start-Work })
+$Ui.CopyChoice.Add_Click({ Set-Place 'copy' })
+$Ui.MoveChoice.Add_Click({ Set-Place 'move' })
+$Ui.NoneChoice.Add_Click({ Set-Place 'none' })
 $Ui.DiscCorner.Add_Click({
-    $path = Read-File 'Your disc image of Fight Night Champion' 'Disc images (*.iso)|*.iso|All files|*.*'
-    if ($path) { Set-Disc $path }
+    Read-Disc
+    if ($State.Phase -eq 'done' -and $State.Disc) { Set-Phase 'asking' }
 })
 $Ui.UpdateCorner.Add_Click({
     $path = Read-File 'Your title update 2' "Title update 2|TU_*;*.zip;*.xexp|All files|*.*"

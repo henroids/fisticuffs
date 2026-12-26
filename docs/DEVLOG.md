@@ -34,7 +34,9 @@ The two with other settings are from 10 to 30 seconds in the ring. Menus and sce
   with light from the bottom up.
 - **Found by the test on Windows:** the part that moves the disc image went on after an error. To another drive that could have deleted the original without a copy. It stops
   at the first error now, and the test holds the file in use, and takes the target away, to see that the original stays.
-- **Open:** a whole run with a real game on a real PC, and the installation of Ubuntu.
+- **The first run on the owner's PC** (Ubuntu and earlier builds were there): "it worked... but looks like the folder doesn't contain the iso". As the game was known, it didn't ask about the disc
+  image. Now it asks whenever the folder has none, and the finished window says so and can add it.
+- **Open:** a first time from nothing, with the installation of Ubuntu.
 
 ## Build 62
 

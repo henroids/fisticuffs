@@ -345,7 +345,7 @@ By the owner, on the devices:
 - Mali, Exynos, MediaTek and Tensor chips, and Snapdragons other than the three above
 - DLC, on-screen controls, frame generation, MSAA, and what else has a ° in the [settings guide](../README.md#settings-guide)
 - 60 FPS since build 13. More than the 30 FPS limit isn't a goal at the moment
-- Fisticuffs Setup, the installer for Windows, with a real game from start to end
+- Fisticuffs Setup on a PC without Ubuntu, or without an earlier build
 - Champion Mode to its last fight
 - The Thor with the profiler off, the Duo's screen at 120 Hz with it off, and the Thor's at 120 Hz
 

@@ -488,7 +488,7 @@ and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloa
   Not the cause: build 60's kept shapes (0 of 300 frames when the rematch began), the hidden referee (the graphics thread would have had less to do), the camera mod (not on).
   FNC Reborn had vanishing fighters from 0/0 (`vmaddfp`, docs/HOW_IT_WORKS.md); look for another case like it. Build 62's pack writes the heads' positions to the log
   (`[FNC-BOXER]`): look there first if it happens again.
-- **Fisticuffs Setup** (`Fisticuffs-Setup.cmd`, December 26) waits for the owner's first whole run on his PC. How it is made: `docs/BUILDING.md`.
+- **Fisticuffs Setup** (`Fisticuffs-Setup.cmd`, December 26) works on the owner's PC. Not tried: a PC without Ubuntu or an earlier build. How it is made: `docs/BUILDING.md`.
 - **Build 62 with its game pack works on all three devices** (December 25 and 26). The Thor and the Duo hold 30 FPS; on the Sony the phone gets too warm for a steady 30 FPS after about 35 minutes of play. The final numbers are in README and TESTS. The rematch bug hasn't come back; its cause is still not known.
 
 - **From the Sunflower Seeds chat's list (December 25):** taken over are the check for private data, `tests/`, and "Faults we have seen" in

@@ -132,7 +132,8 @@ Something couldn't be downloaded? Then the window says what, and where to get it
 
 #### Your disc image in the folder
 
-The device needs your disc image once, too. So before it starts, Fisticuffs Setup asks what should happen with it at the end:
+The device needs your disc image once, too. So before it starts, Fisticuffs Setup asks what should happen with it at the end. Changed your mind when it is done? Click
+**Game disc** to add it then.
 
 | Choice | What it does |
 |---|---|
@@ -143,8 +144,8 @@ The device needs your disc image once, too. So before it starts, Fisticuffs Setu
 It doesn't change your files, and nothing of yours is uploaded. You can read what it does: the file is plain text, and its sources are in `scripts/installer/`.
 
 > [!NOTE]
-> Tested so far: the window on one of GitHub's Windows computers, and its part in Ubuntu, both with stand-ins for the long build. A whole game pack made with it is still to
-> come. The game packs of all tests were made the manual way.
+> The owner has made a game pack with it on his own PC (December 26, 2026). Ubuntu and earlier builds were there already, so a first time on a PC without them, with the
+> installation of Ubuntu, is still untested. [Tell how it went](../README.md#report-a-problem).
 
 ### The manual way
 

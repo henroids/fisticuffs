@@ -66,8 +66,10 @@ $Downloads = $area
 $notes = New-Object Collections.ArrayList
 $opened = New-Object Collections.ArrayList
 $answer = $true
+$picked = ''
 function Show-Note([string]$text) { [void]$notes.Add($text) }
 function Read-YesNo([string]$text) { [void]$notes.Add($text); $answer }
+function Read-File([string]$title, [string]$filter) { $picked }
 function Start-Process([string]$program, [string]$with) { [void]$opened.Add("$program $with") }
 
 function Wait-For([string]$what, [scriptblock]$until) {
@@ -177,7 +179,7 @@ Push-Button $Ui.CopyChoice
 Wait-For 'work' { $State.Round -eq 3 -and $State.Percent -eq 62 }
 Test-That 'the gloves fill with the work' ($Gloves.Disc.Lit -eq [Math]::Floor($Gloves.Disc.Bulbs.Count * 0.317) -and $Gloves.Update.Lit -eq $Gloves.Disc.Lit)
 Test-That 'counting lines are one line' (@($LogLines | Where-Object { $_ -like '`[*Building*' }).Count -eq 1)
-Test-That 'the job' (([IO.File]::ReadAllLines((Join-Path $WorkFolder 'job.txt')) -join '|') -ceq "sam|$disc|$update|$Result|copy")
+Test-That 'the job' (([IO.File]::ReadAllLines((Join-Path $WorkFolder 'job.txt')) -join '|') -ceq "sam|$disc|$update|$Result")
 Save-Picture '07 at work'
 Push-Button $Ui.LogButton
 Save-Picture '08 the log'
@@ -271,7 +273,30 @@ Set-Mode 'missing'
 Push-Button $Ui.MainButton
 Wait-For 'the end without a driver' { $State.Phase -eq 'done' }
 Test-That 'it says what is missing' ($Ui.ClockNote.Text -like '*driver*')
-'ok      failures, and a second time without files'
+Test-That 'nothing about a disc image that is there' ($Ui.ClockNote.Text -notlike '*is not in it*')
+
+# The game is known, but the folder has no disc image: it asks, also when no file was picked yet.
+[IO.Directory]::Delete($Result, $true)
+Set-Mode 'again'
+$State.Disc = ''
+Find-Ubuntu
+Wait-For 'the third time' { $State.Phase -eq 'files' }
+Push-Button $Ui.MainButton
+Test-That 'it asks about the disc image' ($State.Phase -eq 'asking')
+Push-Button $Ui.CopyChoice
+Test-That 'no file picked, still asking' ($State.Phase -eq 'asking')
+Push-Button $Ui.NoneChoice
+Wait-For 'the end without a disc image' { $State.Phase -eq 'done' }
+Test-That 'it says so' ($Ui.ClockNote.Text -like '*is not in it*' -and $Ui.DiscCorner.IsHitTestVisible)
+Save-Picture '14 done, no disc image'
+$picked = New-Disc 'later.iso'
+Push-Button $Ui.DiscCorner
+Test-That 'it asks how' ($State.Phase -eq 'asking')
+Push-Button $Ui.CopyChoice
+Wait-For 'the disc image' { $State.Phase -eq 'done' }
+Test-That 'it is in the folder' ([IO.File]::Exists((Join-Path $Result 'later.iso')) -and [IO.File]::Exists($picked))
+Test-That 'all is well' ($Ui.ClockNote.Text -notlike '*is not in it*' -and -not $Ui.DiscCorner.IsHitTestVisible)
+'ok      failures, a second time without files, and the disc image added at the end'
 $Window.Close()
 [IO.Directory]::Delete($area, $true)
 exit 0

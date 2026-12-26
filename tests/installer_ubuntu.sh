@@ -59,11 +59,11 @@ job() {
     mkdir "$OUT/result"
     [ -z "$1" ] || echo disc > "$OUT/games/$1"
     echo update > "$OUT/games/Update (2).ZIP"
-    printf '%s\r\n' fisticuffs-test "${1:+$OUT/games/$1}" "$OUT/games/Update (2).ZIP" "$OUT/result" "$2" > job.txt
+    printf '%s\r\n' fisticuffs-test "${1:+$OUT/games/$1}" "$OUT/games/Update (2).ZIP" "$OUT/result" > job.txt
 }
 has() { grep -qF -- "$1" "$OUT/log" || fail "no \"$1\""; }
 
-job "Fight [Night] & 'Champion'.iso" none
+job "Fight [Night] & 'Champion'.iso"
 touch "$OUT/result/Fisticuffs-61.apk" "$OUT/result/Fisticuffs-mine.apk"
 bash make-game-pack.sh make > "$OUT/log" || fail "a whole run"
 for line in "##STEP 1" "##DISC" "##UPDATE" "##STEP 3" "##PERCENT 42" "##PERCENT 80" "##STEP 4" "##STEP 5" \
@@ -71,21 +71,21 @@ for line in "##STEP 1" "##DISC" "##UPDATE" "##STEP 3" "##PERCENT 42" "##PERCENT 
 grep -q "MISSING app" "$OUT/log" && fail "the app is missing"
 [ "$(cat "$OUT/result/Fisticuffs-70.apk")" = app ] && [ -s "$OUT/result/Fisticuffs-game.zip" ] &&
     [ ! -e "$OUT/result/Fisticuffs-61.apk" ] && [ -e "$OUT/result/Fisticuffs-mine.apk" ] &&
-    grep -q "is not in here" "$OUT/result/Read me first.txt" || fail "the folder"
+    grep -q "disc image" "$OUT/result/Read me first.txt" || fail "the folder"
 echo "ok      a whole run, with a difficult file name"
 
-job "wrong.iso" copy
+job "wrong.iso"
 bash make-game-pack.sh make > "$OUT/log" && fail "the wrong disc was taken"
 has "##STOP This disc image is another version of the game."
-job "offline.iso" copy
+job "offline.iso"
 bash make-game-pack.sh make > "$OUT/log" && fail "no internet"
 has "##STOP Ubuntu has no internet."
-printf '%s\n' fisticuffs-test "$OUT/games/none.iso" "" "$OUT/result" copy > job.txt
+printf '%s\n' fisticuffs-test "$OUT/games/none.iso" "" "$OUT/result" > job.txt
 bash make-game-pack.sh make > "$OUT/log" && fail "a disc image that isn't there"
 has "##STOP Ubuntu can't open your disc image."
 echo "ok      a wrong disc, no internet and a missing file"
 
-job "slow.iso" copy
+job "slow.iso"
 bash make-game-pack.sh make > "$OUT/log" &
 for _ in $(seq 100); do grep -q "##PERCENT 80" "$OUT/log" && break; sleep 0.1; done
 bash make-game-pack.sh stop
@@ -94,7 +94,7 @@ grep -q "##DONE" "$OUT/log" && fail "it went on"
 for _ in $(seq 50); do pgrep -u fisticuffs-test > /dev/null || break; sleep 0.1; done
 pgrep -u fisticuffs-test > /dev/null && fail "something still runs"
 [ ! -e /run/fisticuffs-setup.pid ] || fail "it left its mark"
-job "" copy
+job ""
 bash make-game-pack.sh make > "$OUT/log" || fail "going on after a stop"
 has "##DONE"
 echo "ok      stopping, and going on"

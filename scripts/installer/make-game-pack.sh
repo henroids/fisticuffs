@@ -5,8 +5,8 @@
 #   make-game-pack.sh make     as root: everything, from the tools to the finished folder
 #   make-game-pack.sh stop     as root: ends a "make" with all it started
 #
-# job.txt: the Ubuntu user, the disc image, title update 2, the folder to fill (Windows
-# paths, the first two may be empty), and copy, move or none for the disc image.
+# job.txt: the Ubuntu user, the disc image, title update 2 and the folder to fill (Windows
+# paths; the files may be empty). The window puts the disc image into the folder itself.
 #
 # Lines that start with ## are for the window, the rest goes to its log:
 #   ##STEP <1 to 6>  ##PERCENT <of the step>  ##DISC  ##UPDATE  ##MISSING <what>
@@ -151,7 +151,7 @@ fetch() {
 }
 
 fill_folder() {
-    local folder="$1" disc="$2" i number="" address="" sum="" pack="$home/fisticuffs/dist/Fisticuffs-game.zip"
+    local folder="$1" i number="" address="" sum="" pack="$home/fisticuffs/dist/Fisticuffs-game.zip"
     mkdir -p "$folder/Driver" && cp "$pack" "$folder/Fisticuffs-game.zip.part" &&
         mv -f "$folder/Fisticuffs-game.zip.part" "$folder/Fisticuffs-game.zip" || return 1
     percent 10
@@ -178,10 +178,8 @@ for asset in release["assets"]:
         echo
         echo "1. Copy this whole folder to your device, for example into its Download folder."
         echo "   A memory card has to be formatted as exFAT, because the disc image is so big."
-        if [ "$disc" = none ]; then
-            echo "   Your disc image (.iso) is not in here, as you wished. Copy it yourself. You"
-            echo "   only need it the first time."
-        fi
+        echo "   Is your disc image (.iso) not in here? Copy it to the device, too. It is only"
+        echo "   needed the first time."
         echo "2. On the device, open the folder and tap Fisticuffs-...apk to install the app."
         echo "   Android asks whether this source may install apps. Allow it."
         echo "3. Open Fisticuffs, tap \"Allow file access\" and turn it on."
@@ -200,11 +198,11 @@ for asset in release["assets"]:
 }
 
 make() {
-    local job=() user home iso update folder disc source="" packages=() source_name
+    local job=() user home iso update folder source="" packages=() source_name
     echo "$$" > "$PID_FILE"
     trap 'rm -f "$PID_FILE"' EXIT
     mapfile -t job < <(tr -d '\r' < "$HERE/job.txt")
-    user="${job[0]}" iso="${job[1]}" update="${job[2]}" folder="${job[3]}" disc="${job[4]}"
+    user="${job[0]}" iso="${job[1]}" update="${job[2]}" folder="${job[3]}"
     home="$(getent passwd "$user" | cut -d: -f6)"
     [ -n "$home" ] || stop "Ubuntu has no user named $user."
     folder="$(wslpath -u "$folder")" && [ -d "$folder" ] || stop "Ubuntu can't open the folder for the result."
@@ -242,7 +240,7 @@ make() {
     build ${iso:+"$iso"} || stop "$(why "$reason")"
 
     step 6
-    fill_folder "$folder" "$disc" || stop "The folder couldn't be filled. Is drive C: full?"
+    fill_folder "$folder" || stop "The folder couldn't be filled. Is drive C: full?"
     echo "##DONE"
 }
 

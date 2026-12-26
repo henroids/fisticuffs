@@ -21,7 +21,7 @@ The app checks that a pack was built against the same SDK headers (`scripts/pack
 | `scripts/installer/make-game-pack.sh` | The part in Ubuntu: packages (as root, so no password is asked for), the project, `build.sh`, and the folder. Reports in lines that start with `##` |
 | `scripts/packages.txt` | The packages the build needs, for `build.sh` and the window |
 | `tests/installer_ubuntu.sh` | The Ubuntu part with stand-ins, with every push |
-| `tests/installer_windows.ps1` | The window on a real Windows (`.github/workflows/installer.yml`), and a picture of every state. Try on the branch `installer-check` first; delete it afterwards |
+| `tests/installer_windows.ps1` | The window on a real Windows (`.github/workflows/installer.yml`), and a picture of every state. Try on the branch `installer-check` first; delete it afterwards. From `main` it adds the tested file to the newest release |
 
 The two drivers are downloaded from their makers and compared with the SHA-256 in `make-game-pack.sh`. A new driver needs a new line there.
 

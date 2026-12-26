@@ -1,11 +1,16 @@
 # Fisticuffs Setup on a real Windows: tests/installer_windows.ps1. Trials go to the branch
-# installer-check, where a failure sends no mail.
+# installer-check, where a failure sends no mail. When it works, it is added to the newest
+# release, also after each new one: releases/latest/download/Fisticuffs-Setup.cmd.
 name: Installer
 
 on:
   push:
     branches: [main, installer-check]
     paths: [Fisticuffs-Setup.cmd, scripts/installer/**, tests/installer_windows.ps1, .github/workflows/installer.yml]
+  workflow_run:
+    workflows: [Release app]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -19,3 +24,15 @@ jobs:
       - uses: actions/checkout@v4
       - shell: powershell
         run: ./tests/installer_windows.ps1
+
+  release:
+    needs: windows
+    if: github.ref_name == 'main' && needs.windows.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release upload "$(gh release view --json tagName --jq .tagName)" Fisticuffs-Setup.cmd --clobber

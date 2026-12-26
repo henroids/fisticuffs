@@ -23,7 +23,7 @@
 > [How this was made](#how-this-was-made) and [Credits](#credits-and-license).
 
 > [!TIP]
-> **New here? [Fisticuffs Setup](docs/INSTALL.md#the-easy-way-fisticuffs-setup) does the PC's part for you on Windows:** one file to double-click.
+> **New here? [Download Fisticuffs Setup](https://github.com/henroids/fisticuffs/releases/latest/download/Fisticuffs-Setup.cmd):** it does the PC's part for you on Windows. One file to double-click.
 > [The install guide](docs/INSTALL.md) goes from an empty PC to the first fight.
 
 ## Report a problem
@@ -216,8 +216,8 @@ trimmed XISO of the same disc give different hashes). If yours differs, check
 
 <p align="center"><img src="docs/setup.jpg" width="640" alt="Fisticuffs Setup at work: round 3 of 6, with two gloves that fill up with light"></p>
 
-1. **On the PC, once:** open the Windows installer, **[Fisticuffs-Setup.cmd](Fisticuffs-Setup.cmd)**, click its download button (*Download raw file*) and
-   double-click the file. It installs Ubuntu inside Windows if you need it, asks for your disc image and title update 2, makes your game pack, and puts everything for your device into
+1. **On the PC, once:** download the Windows installer, **[Fisticuffs-Setup.cmd](https://github.com/henroids/fisticuffs/releases/latest/download/Fisticuffs-Setup.cmd)**, and
+   double-click it. It installs Ubuntu inside Windows if you need it, asks for your disc image and title update 2, makes your game pack, and puts everything for your device into
    one folder, `Fisticuffs for your device` in Downloads. The first time takes one to a few hours. ([By hand, or on Ubuntu](docs/INSTALL.md#the-manual-way).)
 2. **On the device:** copy that folder to it and install the app from it. Open the app, tap **Allow file access**, and choose the game pack and your disc image.
 3. **Driver:** tap **Driver**, then **Add (.zip)**, and pick the one for your device from the folder `Driver`.

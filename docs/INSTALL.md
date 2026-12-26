@@ -91,8 +91,8 @@ for Ubuntu without Windows, or if you like typing commands. Both make the same g
 
 ![Fisticuffs Setup at work: round 3 of 6, 62%, with two gloves that fill up with light](setup.jpg)
 
-1. **Download it.** Open [Fisticuffs-Setup.cmd](../Fisticuffs-Setup.cmd) and click the **download button** at the top right of the file, the arrow pointing down
-   (*Download raw file*). It is one small file. If your browser warns about it, choose to keep it.
+1. **Download it:** [Fisticuffs-Setup.cmd](https://github.com/henroids/fisticuffs/releases/latest/download/Fisticuffs-Setup.cmd). It is one small file, and also in the newest
+   [release](https://github.com/henroids/fisticuffs/releases/latest), under **Assets**. If your browser warns about it, choose to keep it.
 2. **Double-click it.** Does Windows warn you? Click **Run**, or **More info** and then **Run anyway**. That comes up for files from the internet without a paid signature.
 3. **Choose your two files.** Click **Game disc** and pick your `.iso`. Title update 2 is found by itself if it is in your Downloads folder; if not, click its corner. A
    glove lights up for each file.

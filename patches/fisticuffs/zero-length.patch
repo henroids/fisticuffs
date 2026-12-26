@@ -1,0 +1,41 @@
+# Boxers and ropes gone after a rematch. The log of a Thor (build 71) had both boxers at "nan"
+# from the moment the new fight was set up. The game works out how to turn from one direction to
+# another (8243A210): axis = cross product, divided by its length, without a check for zero. For
+# two directions that are exactly the same that is 0 * infinity. zorcerer found this place after
+# fouls and made it rarer with a fused vnmsubfp; exactly equal directions remained.
+# In a test with the same arithmetic: equal directions level with the floor broke 480 times in
+# 2 million, those along an axis always; with this never, and no good result changed.
+# The recompiler applies it, so it comes with a new game pack. In the log: [FNC-NAN].
+--- a/src/codegen/builders/vector.cpp
++++ b/src/codegen/builders/vector.cpp
+@@ -140,10 +140,27 @@
+ }
+ 
+ bool build_vrsqrtefp(BuilderContext& ctx) {
+-  // TODO: see if we can use rsqrt safely
++  // 1 / sqrt(0) is infinity. The game normalizes with this and has no check for vectors without a
++  // length, so 0 * infinity made NaN of them, as a rotation axis for one, and boxers and ropes
++  // vanished. For 0 the largest finite result is used, that of the smallest normal number. A
++  // vector without a length then stays zero, and a rotation around it is none.
++  // NaN stays NaN, and the first ones are named in the log (project/src/fnc_nan.cpp).
+   ctx.emit_set_flush_mode(true);
+-  ctx.emit_vec_fp_unary_expr(
+-      "simde_mm_div_ps(simde_mm_set1_ps(1), simde_mm_sqrt_ps(simde_mm_load_ps({vA}.f32)))");
++  const auto vD = ctx.v(ctx.insn.operands[0]);
++  ctx.println("\t{{");
++  ctx.println("\t\tsimde__m128 x = simde_mm_load_ps({}.f32);", ctx.v(ctx.insn.operands[1]));
++  ctx.println("\t\tif (simde_mm_movemask_ps(simde_mm_cmpunord_ps(x, x))) [[unlikely]] {{");
++  ctx.println("\t\t\tvoid fnc_note_nan(uint32_t) __asm__(\"fnc_note_nan\");");
++  ctx.println("\t\t\tfnc_note_nan(0x{:08X});", ctx.base);
++  ctx.println("\t\t}}");
++  ctx.println(
++      "\t\tx = simde_mm_blendv_ps(x, simde_mm_set1_ps(1.17549435e-38f), "
++      "simde_mm_cmpeq_ps(x, simde_mm_setzero_ps()));");
++  ctx.println(
++      "\t\tsimde_mm_store_ps({}.f32, simde_mm_div_ps(simde_mm_set1_ps(1), "
++      "simde_mm_sqrt_ps(x)));",
++      vD);
++  ctx.println("\t}}");
+   return true;
+ }
+ 

@@ -276,6 +276,7 @@ One row per build and driver; several fights with the same build are averaged. A
 | 50 | Turnip Gen8 V39 | 30 | 12.8 min | 29.9 | 29.9 | 14.5 ms | 49% | 221% | 75 °C, at most 95 | 0% | 6 a minute |
 | 58 | Turnip Gen8 V39 | 30 | 6.2 min | 29.9 | 29.9 | 14.6 ms | 50% | 231% | 70 °C, at most 75 | 0% | 2 a minute |
 | 62, new game pack | Turnip Gen8 V39 | 30 | 11.0 min | 29.9 | 29.9 | 14.6 ms | 50% | **224%** | 65 °C, at most 82 | 0% | 4 a minute |
+| 71 | Turnip Gen8 V39 | 30 | 14.2 min | 29.9 | 29.6 | 14.4 ms | 49% | 247% | 60 °C, at most 74 | 0% | 19 a minute |
 
 ### Retroid Pocket Duo
 
@@ -309,6 +310,7 @@ One row per build and driver; several fights with the same build are averaged. A
 | 61, profiler off | Turnip Duo v5.1 | 30 | 7.0 min | 29.9 | 29.4 | – | – | **280%** | 66 °C, at most 70 | 0% | 6 a minute |
 | 62, new game pack, profiler off | Turnip Duo v5.1 | 30 | 8.0 min | 29.9 | 29.1 | – | – | 300% | 63 °C, at most 68 | 0% | 6 a minute |
 | 70, three fights | Turnip Duo v5.1 | 30 | 4.2 min | 29.8 | 29.2 | – | – | 295 to 321% | 63 to 70 °C | 0% | 7 to 8 a minute |
+| 71, profiler off | Turnip Duo v5.1 | 30 | 13.8 min | 29.9 | 29.4 | – | – | **296%** | 70 °C, at most 73 | 0% | 5 a minute |
 
 ### Sony Xperia 1 V (XQ-DQ62)
 
@@ -339,8 +341,8 @@ By the owner, on the devices:
 | A full match looked good to the end (Duo) | 45 | Works |
 | An orange head (Duo) | 50 | Same kind of damage as in 66 to 68. The change taken out in 51 was probably not the cause |
 | Heads fine with test A (Duo) | 58 | On for all since 60 |
-| Stripes on the canvas, patches on a boxer's skin and trunks, an orange head (Duo) | 66 to 69 | All four fights with 66 and 67, one of four with 68, the first with 69. Repairs in 68 and 69 were for other faults. With 70 three fights were fine |
-| No boxers and no ropes after a rematch (Duo) | 61 | Once. Cause not known. A rematch with build 62 was fine |
+| Stripes on the canvas, patches on a boxer's skin and trunks, an orange head (Duo) | 66 to 69 | All four fights with 66 and 67, one of four with 68, the first with 69. Repairs in 68 and 69 were for other faults. With 70 three fights were fine, and 14 minutes with 71 on each of the Duo and the Thor |
+| No boxers and no ropes after a rematch | 61 (Duo), 71 (Thor) | Twice. In 71 the log shows both boxers at `nan` from the start of the rematch. Repair in 72, not yet tried. Rematches on the Duo with 62 and 71 were fine |
 
 ## Not tested
 

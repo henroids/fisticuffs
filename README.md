@@ -181,7 +181,8 @@ Most of the work was not drawing, but imitating the console's video memory. How 
 | 68 | **A repair for damaged pictures:** stripes on the canvas, dotted patches on skin and trunks, orange faces. A texture is now watched for changes from before it is loaded, not from after | Duo: 3 of 4 fights were clean, one had damaged skin |
 | 69 | **A second repair for damaged pictures,** for memory the game frees and uses again, and a safety check: during a fight, textures are compared with the game's memory, and one that differs is loaded again | Duo: skin still damaged. The check found nothing wrong in memory, so the damage happens in the graphics chip |
 | 70 | **Textures are unpacked one size after the other,** no longer overlapping, and the finished texture in the graphics chip is compared with the game's memory. A wrong one is loaded again | Duo: three fights, all pictures fine. 8,227 textures compared in the chip, none wrong |
-| 71 | **The processor saving of builds 58 to 66 is back, and works all the time now.** Shapes the graphics chip already has aren't looked through again every frame. Before, it paused for 10 seconds whenever the game took memory. Two more ways a change in memory could be missed are repaired | Not tried yet |
+| 71 | **The processor saving of builds 58 to 66 is back, and works all the time now.** Shapes the graphics chip already has aren't looked through again every frame. Before, it paused for 10 seconds whenever the game took memory. Two more ways a change in memory could be missed are repaired | Duo: 14 minutes and a rematch, all fine, about 5% less load. Thor: 14 minutes at 30 FPS, then no boxers and no ropes after a rematch; see 72 |
+| 72 | **For missing boxers and ropes after a rematch (needs a new game pack):** the game worked out how to turn a boxer from one direction to another with a division by zero, if both directions were exactly the same. Such a turn is now no turn | Not tried yet |
 
 Every test round is written up in **[docs/DEVLOG.md](docs/DEVLOG.md)**.
 
@@ -332,7 +333,7 @@ Seen on the test devices, or not finished:
   [The numbers](docs/TESTS.md#the-duos-slow-spells).
 - **Turn the profiler off to play.** It takes 6 to 25% of a processor core for itself. [The numbers](docs/TESTS.md#what-measuring-costs).
 - **Up to build 69 a picture could be damaged** on the Retroid Pocket Duo: stripes on the canvas, patches on skin and trunks, an orange face. The cause is most likely the graphics chip unpacking a texture with leftover values. Build 70 works around that and checks the result: three fights on the Duo were clean, which is promising but not yet proof. If you still see it, [report it](#report-a-problem) with the logs.
-- **Once, after a rematch, there were no boxers and no ropes,** only the ring, the crowd and the commentary (Duo, build 61). Restarting the game helped. The cause isn't known. A rematch on the Duo with build 62 was fine. The log of build 62's game pack says where the boxers are, in case it happens again.
+- **After a rematch there could be no boxers and no ropes,** only the ring, the crowd and the commentary. Seen twice (Duo with build 61, Thor with 71), and [reported for the original FNC Reborn on Windows](https://github.com/whompay/FNCReborn/issues/28), too. Build 72 has a repair, which works **only with a new game pack**; not yet confirmed. Until then: close the game and start it again.
 - **The commentary breaks off for about 5 ms** now and then: 2 to 18 times a minute, most on the Duo.
 - **The game can stop when the break between rounds is skipped.** It froze once, on the Thor in build 23,
   and not since. From build 25 on the app would close instead and write down where it happened.

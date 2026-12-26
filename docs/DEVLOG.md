@@ -26,6 +26,21 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 72
+
+- **Build 71 on the Duo:** 14 minutes and a rematch, "It looked great" (owner). 296% of a core; in the same scenes 298 instead of 314% with 70. Shapes kept in every frame, 65 uploads, no missed write, 0 of 1,559 textures wrong. The damaged pictures count as solved.
+- **Build 71 on the Thor:** 14 minutes at 29.9 FPS, 14.4 ms of graphics work, so the waiting of 70 costs nothing there. 0 of 2,094 textures wrong.
+  - **Open:** 247% of a core instead of 226, and 19 commentary breaks a minute instead of 4. All of it is Job Thread 4, the sound: 42% instead of 24, from the menu on, evenly in all its functions. In a third of the samples it was on the small cores, in the earlier session never.
+    The simulation (43%) and the graphics thread (23%) are as before, and on the Duo the sound thread is the same with 62 and 71. So probably the system placed it differently that day. Compare with the next log.
+- **No boxers and no ropes after a rematch, for the second time** (Thor, owner, with video). `[FNC-BOXER]`, made for this, shows it: both heads are at `nan` from 02:14:19.8, the moment the old fight's replay files are deleted and the new one is set up.
+  So the drawing is fine, and the numbers of the simulation are broken. The same is [reported for FNC Reborn on Windows](https://github.com/whompay/FNCReborn/issues/28): not the device, the driver or this fork.
+- **The likely place** is known from zorcerer's repair of fighters that vanished after fouls: the function that builds the rotation from one direction to another (disc `82438450`, title update 2 `8243A210`). It normalizes the cross product and has no
+  check for zero. His fused `vnmsubfp` keeps a tiny rest for nearly equal directions, but for exactly equal ones there is none.
+- **Same arithmetic, 2 million tries each:** different directions, never broken. Equal ones level with the floor: 480. Equal ones along an axis, or one without a length: always. With the repair: 0 in all of them, and no good result changed. That fits a fault that comes only now and then.
+- **Repair** (`zero-length.patch`): the recompiler's `vrsqrtefp` gives the largest finite result for 0 instead of infinity. It covers all functions of the game that normalize this way, not only this one.
+- **Not proven:** that this is where the broken number began on the Thor. So `[FNC-NAN]` names the places a broken number reaches, in order (`fnc_nan.cpp`).
+- **Needs a new game pack.** Packs of build 62 go on working, without this repair.
+
 ## Build 71
 
 - **Build 70 on the Duo:** three fights, "Everything looks good" (owner). `[FNC-PIC]`: 8,227 textures compared inside the graphics chip, **0 wrong, 0 loaded again**. So the check never had to step in, and the waiting (`one-after-another.patch`) is

@@ -41,6 +41,11 @@ In `patches/rexglue-sdk.patch`, `src/codegen/builders/vector.cpp`:
   still reading the sources, which broke when the destination is also a source
   (as it always is in this game): green blocks in videos.
 
+In `patches/fisticuffs`:
+
+- **Vectors without a length** (`zero-length.patch`). The game divides a vector by its length (`vrsqrtefp`) without checking for zero, and got 0 * infinity, which is no number. Now the result for 0 is very large but finite, so such a vector stays zero.
+  All other results are the same as before, checked for every positive number. If a broken number comes from somewhere else, `[FNC-NAN]` in the log names the place in the game's code it reached first.
+
 ## Kernel and system
 
 - **64-bit arguments.** Kernel functions received only the low 32 bits of
@@ -164,6 +169,7 @@ table of it.
 | `[FNC-GPU]` | Profiler: the graphics chip's time per frame, by effect (vertex and pixel shader) |
 | `[FNC-STRIP]` | Profiler: how many draws come again for another strip of the scene |
 | `[FNC-REF]` | The referee is being hidden |
+| `[FNC-NAN]` | A broken number (NaN) reached this address in the game's code. Each place once; the first new one is closest to the cause |
 | `[FNC-BOXER]` | Where the boxers' heads are (feet), and how often one had no usable position |
 | `[FNC-UNLOCK]` | Which locked fighters are from the story, and unlocked |
 | `[FNC-DLC]` | What happened to each DLC package |
@@ -181,7 +187,7 @@ What it looks like, what it was, and the build that fixed it. "Open" means that 
 | Orange head, the same look (build 50) | Most likely the same fault as the stripes below | 70 | [51](DEVLOG.md#build-51) |
 | Stripes on the ring's canvas from some distance on, skin and trunks with dotted, sharp-edged patches, an orange face (Duo only) | Most likely: the graphics chip unpacks a small version of a texture with a value left over from the size before. The game's memory is right (69). A drawing made with that fault shows the same stripes. Two faults in ReXGlue were repaired on the way (68, 69) but weren't the cause | 70 | [70](DEVLOG.md#build-70) |
 | Black screen after another app covered the game, sound goes on; `BufferQueue has been abandoned` | Android throws the window's surface away, and the game drew to the old one | 28 | [28](DEVLOG.md#build-28) |
-| No boxers and no ropes after a rematch; the commentary runs | Not known. Seen once, on the Duo in build 61. Look at `[FNC-BOXER]` | Open | [62](DEVLOG.md#build-62) |
+| No boxers and no ropes after a rematch; the commentary runs, `[FNC-BOXER]` says `nan` | Most likely a division by zero in the game's animation: the axis between two directions that are exactly the same has no length. The broken number spreads through physics and bones | 72, with a new game pack. Not confirmed | [72](DEVLOG.md#build-72) |
 | Duo at 27 to 29 FPS, and the commentary crackles | The screen at 120 Hz. Has to be set to 60 Hz in Android; the app asks for it, but Android doesn't follow | Open, a setting | [57](DEVLOG.md#build-57), [56](DEVLOG.md#build-56) |
 | About 28% of the sound is silence (`audio stats` far below 187.5 frames a second) | Android empties two buffers almost at once, and the queue was shorter than that | 14 | [14](DEVLOG.md#build-14) |
 | No sound at all, then a crash minutes later (build 14) | Probably the memory barriers that were left out when the game was recompiled. Not seen since | 17, with a new game pack | [17](DEVLOG.md#build-17) |

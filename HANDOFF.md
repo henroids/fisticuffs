@@ -13,7 +13,7 @@ The launcher has the Sunflower Seeds "Scoreboard" look since build 10 (`Ui.java`
 `BulbBoard.java`): bulb board, purple strip, scoreboard cells, mint for the main button and the
 focus. Written new here (Sunflower Seeds is GPL). New screens and pop-ups should follow it.
 
-**Status (build 71: build 54's graphics engine, repairs for damaged textures (`watch-before-load`, `memory-taken-again`, `copies-are-writes`, `texture-check`, `one-after-another`, `picture-check`), shapes kept between frames (`refresh-when-needed`), and a request for 60 Hz; the numbers are build 62's):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 224% of a core,
+**Status (build 72, which differs from 71 only in the game pack: build 54's graphics engine, repairs for damaged textures (`watch-before-load`, `memory-taken-again`, `copies-are-writes`, `texture-check`, `one-after-another`, `picture-check`), shapes kept between frames (`refresh-when-needed`), and a request for 60 Hz; the numbers are build 62's):** 29.9 FPS in the ring on all three devices: Thor 14.6 ms of graphics work per picture and 224% of a core,
 Duo 24.5 ms (build 54) and 300%, Sony 265%. All numbers: `docs/TESTS.md`. Steps 1, 2, 4 and 7 of the plan are done.
 
 | Topic | Where it stands |
@@ -27,8 +27,8 @@ Duo 24.5 ms (build 54) and 300%, Sony 265%. All numbers: `docs/TESTS.md`. Steps 
 | Story fighters unlocked (owner's request) | Works, 16 of them. `fnc_unlock.cpp`: fighters in `boxer_unlockable`. What was sold comes from his own packages; the Legends Pack also needs its commentary files unpacked (see that project's notes) |
 | Stutters | Solved in 29: effects are kept between games (`keep-effects.patch`). Left: one picture shown twice every 24 s |
 | Graphics work | Copies, moves, clears and the three strips are done (`docs/PERFORMANCE.md`). What remains: an own renderer (5.4) |
-| Processor | The job threads spend a third of their time in the system's sleep and wake calls. Keeping shapes between frames saves about 4% on the Duo, 1 to 3% on the Thor; back since 71, now without the pause of 300 frames. **Read `[FNC-WATCH]`:** 300 of 300 frames, about 80 uploads, no "missed". Keeping textures, too (50), adds nothing. Waking one thread instead of all saved nothing in the game |
-| **Damaged pictures (Duo; 33, 50, 66 to 69)** | Canvas, vests, skin and trunks, orange heads: one fault. Only the small versions of textures. **Not in memory:** in 69 `[FNC-TEX]` compared some 25,000 times, 0 differences, and the skin was damaged. So it happens while the graphics chip unpacks. 70: `one-after-another.patch` and `picture-check.patch`. **Three fights clean, `[FNC-PIC]` 8,227 compared, 0 wrong.** Call it solved after some more clean fights. If it comes back, read `[FNC-PIC]`. Wrong ones listed: which sizes, how many blocks, whether loading again helped. None listed and the picture still damaged: the texture is right in the chip, so look at how it is drawn (sampler, driver version, `TU_DEBUG`) |
+| Processor | The job threads spend a third of their time in the system's sleep and wake calls. Keeping shapes between frames saves about 4% on the Duo, 1 to 3% on the Thor; back since 71, now without the pause of 300 frames. Confirmed on the Duo and the Thor: 300 of 300 frames, 65 uploads, nothing missed. Keeping textures, too (50), adds nothing. Waking one thread instead of all saved nothing in the game |
+| **Damaged pictures (Duo; 33, 50, 66 to 69)** | Canvas, vests, skin and trunks, orange heads: one fault. Only the small versions of textures. **Not in memory:** in 69 `[FNC-TEX]` compared some 25,000 times, 0 differences, and the skin was damaged. So it happens while the graphics chip unpacks. 70: `one-after-another.patch` and `picture-check.patch`. **Solved:** three fights with 70, 14 minutes each on the Duo and the Thor with 71, `[FNC-PIC]` 11,880 compared, 0 wrong. If it comes back, read `[FNC-PIC]`. Wrong ones listed: which sizes, how many blocks, whether loading again helped. None listed and the picture still damaged: the texture is right in the chip, so look at how it is drawn (sampler, driver version, `TU_DEBUG`) |
 
 Every round
 is in `docs/DEVLOG.md`; keep it, the tables in
@@ -483,12 +483,9 @@ and updates and logs over his Wi-Fi (`tools/home-share.ps1`, `PcShare`, `Downloa
 **Next:** the base is build 54, the owner's pick; build 56 is the same code. He wants it as it is: no change to how it runs without his word.
 - **Only if the owner wants more numbers: a fight on the Thor with the profiler off.** The Duo is done: 280 and 300% in two fights. Open is only whether it stands 120 Hz now. `SDLThread` in logs up to pack 32 is the profiler's own thread (10 to 25% of a core on the Duo), not the main thread,
   and its interruptions cost the game something, too. Load and frame rate are logged without it. Turn it on only to look for something.
-- **No boxers and no ropes after a rematch** (Duo, build 61, run `2026-12-25_11-23-24`, once, not seen again; a rematch with build 62 and its pack on the Duo was fine). First fight 11:24:10 to 11:26:20, rematch at 11:27:13, bug until he quit at 11:28:05, also
-  after another restart of the fight at 11:27:45. What the log says: frames, passes and draws as in a good fight (58 and about 530), so the game did send them; the simulation's load was normal; bass 0.00,
-  so nobody hit anybody; no error. **Most likely their positions were invalid numbers (NaN):** boxers and ropes are what the physics moves. That is an inference, it isn't in the log.
-  Not the cause: build 60's kept shapes (0 of 300 frames when the rematch began), the hidden referee (the graphics thread would have had less to do), the camera mod (not on).
-  FNC Reborn had vanishing fighters from 0/0 (`vmaddfp`, docs/HOW_IT_WORKS.md); look for another case like it. Build 62's pack writes the heads' positions to the log
-  (`[FNC-BOXER]`): look there first if it happens again.
+- **No boxers and no ropes after a rematch** (Duo, build 61, `2026-12-25_11-23-24`; Thor, build 71, `2026-12-27_01-59-02`). Both boxers at `nan` from the moment the rematch is set up. Repair in 72 (`zero-length.patch`), only with a new pack. Not confirmed, and the bug is rare:
+  it needs many rematches. If it comes back with pack 72: the first `[FNC-NAN]` lines after the rematch began name the place. Next suspects are divisions that aren't `vrsqrtefp` (`vrefp`, `frsqrte`, `fdivs`) and the ropes, which in the Windows report vanish first, in the victory scene.
+- **Thor: the sound thread took 42% instead of 24%** in that session. Compare with the next log (docs/DEVLOG.md, build 72).
 - **Fisticuffs Setup** (`Fisticuffs-Setup.cmd`, December 26) works on the owner's PC. Not tried: a PC without Ubuntu or an earlier build. How it is made: `docs/BUILDING.md`.
 - **Build 62 with its game pack works on all three devices** (December 25 and 26). The Thor and the Duo hold 30 FPS; on the Sony the phone gets too warm for a steady 30 FPS after about 35 minutes of play. The final numbers are in README and TESTS. The rematch bug hasn't come back; its cause is still not known.
 

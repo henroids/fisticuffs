@@ -277,6 +277,7 @@ One row per build and driver; several fights with the same build are averaged. A
 | 58 | Turnip Gen8 V39 | 30 | 6.2 min | 29.9 | 29.9 | 14.6 ms | 50% | 231% | 70 °C, at most 75 | 0% | 2 a minute |
 | 62, new game pack | Turnip Gen8 V39 | 30 | 11.0 min | 29.9 | 29.9 | 14.6 ms | 50% | **224%** | 65 °C, at most 82 | 0% | 4 a minute |
 | 71 | Turnip Gen8 V39 | 30 | 14.2 min | 29.9 | 29.6 | 14.4 ms | 49% | 247% | 60 °C, at most 74 | 0% | 19 a minute |
+| 73, fan at 100% | Turnip Gen8 V39 | 30 | 11.8 min | 29.9 | 29.4 | – | – | **225%** | 60 °C, at most 76 | 0% | 3 a minute |
 
 ### Retroid Pocket Duo
 

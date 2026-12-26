@@ -192,7 +192,7 @@
  
 --- a/src/kernel/xboxkrnl/xboxkrnl_rtl.cpp
 +++ b/src/kernel/xboxkrnl/xboxkrnl_rtl.cpp
-@@ -387,14 +387,22 @@
+@@ -387,14 +387,26 @@
      return;
    }
  
@@ -207,9 +207,13 @@
        cs->recursion_count = 1;
        return;
      }
++    // The struct is packed, so the compiler has to be told that the number is in line. Without
++    // that it calls __atomic_load of a library that isn't there on a PC.
++    const auto* const lock =
++        static_cast<const int32_t*>(__builtin_assume_aligned(&cs->lock_count, 4));
 +    int32_t lock_count;
 +    do {
-+      lock_count = __atomic_load_n(&cs->lock_count, __ATOMIC_RELAXED);
++      lock_count = __atomic_load_n(lock, __ATOMIC_RELAXED);
 +    } while (--spin_count && lock_count == 0);
 +    if (lock_count > 0) {
 +      break;

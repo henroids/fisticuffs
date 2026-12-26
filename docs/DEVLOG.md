@@ -26,6 +26,25 @@ means cooler. *Upload*: copying memory the game wrote to where the GPU can read 
 The two with other settings are from 10 to 30 seconds in the ring. Menus and scenes outside the ring are lighter:
 30 FPS with the GPU at 33 to 53%. `tools/log_summary.py` makes these numbers from a log zip.
 
+## Build 74
+
+- **Build 73 on the Thor: the sound is good again.** 12 minutes in the ring, same settings, fan at 100% in both sessions (owner):
+
+  | Thor | 62, good | 71 | **73** |
+  |---|---|---|---|
+  | Sound thread on slow cores | 0% | 31% | **1%** |
+  | Sound thread | 25% | 42% | **25%** |
+  | Longest decode, on average | 0.56 ms | 2.94 ms | **0.51 ms** |
+  | Commentary breaks a minute | 4.0 | 18.6 | **3.3** |
+  | Load of the app | 224% | 246% | **225%** |
+  | FPS | 29.9 | 29.9 | 29.9 |
+
+  - `[FNC-CPU]` shows the repair at work: the sound thread was allowed on cores 0 to 4 and 6, with 5 and 7 asleep, and got 3 to 7. The four busiest threads used core 6 as well this time, which they lacked with 71.
+  - The other job threads were on the fast cores, too, nearly all the time, although nothing asks for that. So part of the gain may be Android's. The next sessions will tell.
+  - 0 of 1,639 textures wrong, shapes kept in every frame, no boxer at `nan`. The game pack was still that of 62.
+- **Making the game pack stopped on the owner's PC** with ``undefined reference to `__atomic_load'``. The wait for a lock (`less-processor-work.patch`, build 38) reads a number in a packed struct, and for that the compiler calls a library that isn't linked on a PC. Nobody saw it, because the SDK's
+  tool is only built again when something in it changed, and 72 was the first to do so. The compiler is told now that the number is in line. Checked with the whole build of the tool from nothing, as on a new PC.
+
 ## Build 73
 
 - **The sound on the Thor** (owner: "Compare the last 30 logs and figure out the sound problem"). All 122 recorded runs were compared, 88 with a fight. The app and the engine do nothing different for this thread in 62 (good) and 71 (bad). What differs is **the core it runs on**:
